@@ -77,6 +77,24 @@ def fixtures():
     # B with a zero target on two regions: "Target 0" is rendered (#1138 S14).
     f['tile-b-zero-target'] = {'rows': trend_rows(target={'NSW': 0, 'TAS': 0, 'QLD': 2000}), 'objects': tile('wallCards'),
                                'formats': FMT, 'types': TYPES}
+    # B with a Target on every region and no Change Value (so the change is computed and the B key line shows),
+    # Up is Good: all-positive monthly orders, 12 month starts. The guide writer's g-b data (fictional), which at
+    # 1024x560 pushed the key line below the visual at 7f25e85 (#1138 W1). All-positive, so its trends also
+    # carry W2 (no zero inside any tile's range).
+    months = [f'@@date:{2025 + (m // 12)}-{m % 12 + 1:02d}-01' for m in range(10, 22)]
+    orders = {
+        'NSW': (4200, [3902, 3995, 3944, 4095, 4036, 4143, 4082, 4210, 4210, 4300, 4310, 4380]),
+        'VIC': (3650, [3372, 3436, 3384, 3493, 3435, 3508, 3447, 3538, 3525, 3585, 3580, 3510]),
+        'QLD': (2800, [2565, 2632, 2603, 2709, 2674, 2751, 2715, 2807, 2812, 2878, 2890, 2960]),
+        'WA': (1750, [1676, 1689, 1649, 1684, 1640, 1658, 1614, 1640, 1617, 1629, 1610, 1640]),
+        'SA': (1000, [983, 1005, 990, 1026, 1009, 1034, 1017, 1047, 1044, 1065, 1065, 1080]),
+        'TAS': (340, [314, 319, 314, 323, 316, 322, 316, 323, 321, 325, 324, 318]),
+        'ACT': (280, [270, 276, 272, 281, 276, 283, 278, 286, 285, 290, 290, 296]),
+        'NT': (175, [168, 169, 165, 167, 163, 164, 160, 162, 159, 160, 158, 151]),
+    }
+    f['tile-b-target'] = {'rows': [{'cardLabel': c, 'timeAxis': t, 'value': v, 'target': tg}
+                                   for c, (tg, vals) in orders.items() for t, v in zip(months, vals)],
+                          'objects': tile('wallCards', directionLogic='upIsGood'), 'formats': FMT, 'types': TYPES}
     # Cross-highlight: TAS and NT do not contribute.
     rows = trend_rows()
     for r in rows:

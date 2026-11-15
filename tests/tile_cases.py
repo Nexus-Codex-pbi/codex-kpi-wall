@@ -2635,6 +2635,53 @@ def s17(s, c):
     c.eq(len(found), 1, f'a broken word is still a finding ({found})')
 
 
+VFIT_JS = r"""
+() => { const root = document.querySelector('.codex-visual-root'), rr = root.getBoundingClientRect();
+  const bottom = rr.top + root.clientHeight;
+  const keys = Array.from(document.querySelectorAll('.kw-map-key-line')).map(k => { const b = k.getBoundingClientRect();
+    return { text: k.textContent, top: b.top - rr.top, bottom: b.bottom - rr.top, inside: b.top >= rr.top - 0.5 && b.bottom <= bottom + 0.5 }; });
+  const tilesOut = Array.from(document.querySelectorAll('.kw-tile')).filter(t => t.getBoundingClientRect().bottom > bottom + 0.5)
+    .map(t => t.getAttribute('aria-label').split(':')[0]);
+  const hb = document.querySelector('.kw-map .kw-tile-val-b:not(.kw-tile-nd)');
+  return { content: root.scrollHeight, viewport: root.clientHeight, keys, tilesOut,
+           headPx: hb ? parseFloat(getComputedStyle(hb).fontSize) : null }; }
+"""
+
+
+@case('W01', 'B wide: automatic headline growth never pushes content past the visual: total content height <= viewport, the key line and every tile fully inside (with-Target fixture, light/dark/hc); growth kept where it fits, skipped where 21px already overflows (W1)')
+def w01(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    seen = {}
+    for name in ('tile-b-target', 'tile-b', 'tile-b-bound', 'tile-b-highlight', 'tile-b-long'):
+        f = fx[name]
+        extra = dict(**({'highlight': True} if f.get('highlight') else {}))
+        for theme in ('light', 'dark', 'hc'):
+            m = s.mount(f['rows'], f['objects'], theme=theme, vp='wide', formats=f['formats'], types=f.get('types', DATE), **extra)
+            r = m.js(VFIT_JS)
+            what = f'{name} {theme} wide'
+            seen[what] = (r['content'], r['viewport'], r['headPx'])
+            c.true(r['content'] <= r['viewport'], f'{what}: content {r["content"]}px fits the {r["viewport"]}px visual')
+            c.true(all(k['inside'] for k in r['keys']), f'{what}: key line fully inside the visual ({r["keys"]})')
+            c.eq(r['tilesOut'], [], f'{what}: no tile cut at the bottom')
+            c.true(r['headPx'] is not None and 21 <= r['headPx'] <= 32, f'{what}: headline between 21 and 32px ({r["headPx"]})')
+            c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
+            c.clean(m, what)
+        if name == 'tile-b-target':
+            c.true(bool(m.js(VFIT_JS)['keys']), f'{name}: the computed-change key line is drawn (the line W1 must keep in view)')
+    # Growth is kept where the room exists (light tile-b at 1024x560 grows, S13) ...
+    c.true(seen['tile-b light wide'][2] > 21, f'tile-b light wide: the headline still grows ({seen["tile-b light wide"]})')
+    # ... and never added when the map already overflows at 21px (the overflow row at 1024x560): no growth, the root
+    # scrolls only by what the 21px layout needs.
+    f = fx['tile-b-overflow']
+    for theme in ('light', 'hc'):
+        m = s.mount(f['rows'], f['objects'], theme=theme, vp='wide', formats=f['formats'], types=f.get('types', DATE))
+        r = m.js(VFIT_JS)
+        seen[f'tile-b-overflow {theme} wide'] = (r['content'], r['viewport'], r['headPx'])
+        c.eq(r['headPx'], 21.0, f'tile-b-overflow {theme} wide: no growth when 21px already overflows ({r})')
+        c.clean(m, f'tile-b-overflow {theme}')
+    c.notes.append('W01 content/viewport/headPx: ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
+
+
 def KW_SEL(m):
     return m.js('() => KW.instances.host.visual.selectedKeys.size')
 
