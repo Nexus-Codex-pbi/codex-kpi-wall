@@ -37,5 +37,6 @@
     "TileMap_Aria_Target": "target {target}",
     "TileMap_Change_Previous": "vs previous",
     "TileMap_Target_Vs": "vs target {target}",
-    "TileMap_Target_To": "to target {target}"
+    "TileMap_Target_To": "to target {target}",
+    "Grid_Notice_Capped": "Showing {shown} of {total} cards."
 }

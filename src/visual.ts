@@ -50,7 +50,8 @@ function themeFor(hex: string): Theme {
     return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5 ? "dark" : "light";
 }
 
-const STRIP_SEGMENTS = 10;   // board: 10-segment quantised target strip
+const STRIP_SEGMENTS = 10;
+const GRID_CARD_CAP = 100;   // scope §4: Card grid draws at most 100 cards, with a notice   // board: 10-segment quantised target strip
 
 // Must match the DECLARED default of titleSettings.titleColor in settings.ts.
 // A drift between the two would make the title adapt when the user HAD set a
@@ -496,7 +497,12 @@ export class Visual implements IVisual {
         }
 
         if (out.some(c => c.sortOrder != null)) {
-            out.sort((a, b) => (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER));
+            // Explicit null-last (scope §4): a MAX_SAFE_INTEGER sentinel put a
+            // blank rank BEFORE a finite rank above 2^53. Ties keep delivered
+            // order (Array.prototype.sort is stable).
+            out.sort((a, b) => a.sortOrder == null ? (b.sortOrder == null ? 0 : 1)
+                : b.sortOrder == null ? -1
+                : a.sortOrder < b.sortOrder ? -1 : a.sortOrder > b.sortOrder ? 1 : 0);
         }
         return out;
     }
@@ -515,7 +521,8 @@ export class Visual implements IVisual {
 
     private textOf(card: Pick<CardData, "rawValue" | "highlight">): string | null {
         const raw = this.highlightActive && card.highlight != null ? card.highlight : card.rawValue;
-        return raw == null || String(raw) === "" ? null : String(raw);
+        // Whitespace-only text is no data, not a blank headline (scope §4).
+        return raw == null || String(raw).trim() === "" ? null : String(raw);
     }
 
     /** The report's Direction Logic. "Up is Good" is the declared default and
@@ -611,8 +618,20 @@ export class Visual implements IVisual {
             ? `repeat(auto-fit, minmax(${minWidth}px, 1fr))`
             : `repeat(${colsMode}, minmax(${minWidth}px, 1fr))`;
 
-        this.cardKeys = cards.map(c => this.keyOf(c.selectionId));
-        cards.forEach((card, i) => grid.appendChild(this.renderCard(card, i, theme, codex)));
+        // More than 100 cards: the first 100 in display order, with a stated
+        // notice (scope §4). Only that input reaches this branch.
+        const shown = cards.length > GRID_CARD_CAP ? cards.slice(0, GRID_CARD_CAP) : cards;
+        if (shown !== cards) {
+            const notice = document.createElement("div");
+            notice.className = "kw-grid-notice";
+            notice.setAttribute("role", "status");
+            notice.style.color = this.isHighContrast ? this.hcForeground
+                : mutedInk(this.wallInk(surfaceTokens("light").text), this.wallSurfaceHex);
+            notice.textContent = this.tileText("Grid_Notice_Capped", { shown: GRID_CARD_CAP, total: cards.length });
+            this.rootDiv.appendChild(notice);
+        }
+        this.cardKeys = shown.map(c => this.keyOf(c.selectionId));
+        shown.forEach((card, i) => grid.appendChild(this.renderCard(card, i, theme, codex)));
         this.rootDiv.appendChild(grid);
     }
 
