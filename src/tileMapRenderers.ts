@@ -1175,8 +1175,12 @@ function measureTiles(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles
  *  to one line with its full text in its title. False when even that leaves
  *  no whole row: the caller states that the visual is too small. */
 function keepMapRow(ctx: TileCtx, wrap: HTMLDivElement, body: HTMLDivElement, map: HTMLDivElement, laid: TileLaid): boolean {
-    const caption = map.classList.contains("kw-map-empty") ? body.querySelector(".kw-map-overflow-caption") as HTMLElement | null : null;
-    const need = (caption ? caption.getBoundingClientRect().height : laid.pad) + laid.rowH;
+    // An empty map's first row is the overflow row, under its caption: measure
+    // its offset in the region's content (at any scroll position) and its height
+    // (the overflow row's tiles hug their content, not the map's row track).
+    const first = map.classList.contains("kw-map-empty") ? body.querySelector(".kw-map-overflow-row .kw-tile") as HTMLElement | null : null;
+    const offset = first ? first.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientTop + body.scrollTop : laid.pad;
+    const need = offset + (first ? Math.max(laid.rowH, first.getBoundingClientRect().height) : laid.rowH);
     const short = (): boolean => body.clientHeight + 0.5 < need;
     if (!short()) return true;
     const notices = wrap.querySelector(".kw-map-notices") as HTMLDivElement | null;

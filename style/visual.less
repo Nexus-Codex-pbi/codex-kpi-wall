@@ -254,6 +254,9 @@
  * them (#1138 V3). */
 .kw-map-body.kw-map-vscroll { scroll-snap-type: y mandatory; scroll-padding-top: 8px; }
 .kw-map-vscroll .kw-map:not(.kw-map-scroll) .kw-tile, .kw-map-vscroll .kw-map-overflow-row .kw-tile { scroll-snap-align: start; }
+/* The overflow caption is a rest position too: an empty map's region starts at
+ * the caption, never snapped past it to the first overflow row (#1138 V2/V3). */
+.kw-map-vscroll .kw-map-overflow-caption { scroll-snap-align: start; }
 /* The vertical scroll cue: a fade over the edge with hidden content, only on
  * that side (as the sideways one, #1138 S4/V3). HC allows no opacity: a solid
  * 3px foreground edge, reserved on both sides so the box never changes height. */
