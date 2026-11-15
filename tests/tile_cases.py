@@ -1775,6 +1775,96 @@ def f10(s, c):
     c.true(rows and len(set(rows.split())) >= 1, f'trend map rows laid out ({rows})')
 
 
+FIT_JS = r"""
+() => {
+  const root = document.querySelector('.codex-visual-root'), map = document.querySelector('.kw-map');
+  const mr = map.getBoundingClientRect(), vw = window.innerWidth;
+  const view = { left: Math.max(mr.left, 0), right: Math.min(mr.left + map.clientWidth, vw) };
+  const hidden = e => { for (let x = e; x && x !== document.body; x = x.parentElement) { const cs = getComputedStyle(x);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return true; } return false; };
+  const cut = [];
+  for (const t of map.querySelectorAll('.kw-tile')) {
+    const tr = t.getBoundingClientRect();
+    const w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) {
+      if (!n.textContent.trim() || hidden(n.parentElement)) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n);
+      for (const r of rg.getClientRects()) {
+        if (!r.width) continue;
+        const inTile = r.left >= tr.left - 0.5 && r.right <= tr.right + 0.5;
+        // Text across the visible edge is allowed only under that edge's scroll cue (fade / HC dashed edge).
+        const cueR = map.classList.contains('kw-fade-r'), cueL = map.classList.contains('kw-fade-l');
+        const right = r.left < view.right - 0.5 && r.right > view.right + 0.5, left = r.left < view.left - 0.5 && r.right > view.left + 0.5;
+        if (!inTile) cut.push(`tile-cut ${n.textContent.trim()}`);
+        else if (right && !cueR || left && !cueL) cut.push(`edge-cut ${n.textContent.trim()}`);
+      }
+    }
+  }
+  const tiles = Array.from(map.querySelectorAll('.kw-tile')).map(t => ({ code: t.getAttribute('aria-label').split(',')[0],
+    col: t.style.gridColumnStart, row: t.style.gridRowStart }));
+  const shown = sel => Array.from(map.querySelectorAll(sel)).filter(e => !hidden(e)).length;
+  const notices = Array.from(document.querySelectorAll('.kw-map-notice')).map(e => e.textContent);
+  const cs = getComputedStyle(map);
+  return { compact: map.classList.contains('kw-map-compact'), scroll: map.classList.contains('kw-map-scroll'),
+           fadeR: map.classList.contains('kw-fade-r'), fadeL: map.classList.contains('kw-fade-l'),
+           mask: cs.webkitMaskImage || cs.maskImage || 'none', edge: cs.borderRightStyle,
+           mapOver: map.scrollWidth - map.clientWidth, rootOver: root.scrollWidth - root.clientWidth,
+           cut, tiles, src: shown('.kw-tile-src'), sub: shown('.kw-tile-sub'), notices };
+}
+"""
+
+ACT_VISIBLE_JS = r"""
+() => { const map = document.querySelector('.kw-map');
+  const act = Array.from(map.querySelectorAll('.kw-tile')).find(t => t.getAttribute('aria-label').startsWith('ACT'));
+  act.focus();
+  const a = act.getBoundingClientRect(), m = map.getBoundingClientRect();
+  return { focused: document.activeElement === act, inMap: a.left >= m.left - 0.5 && a.right <= m.left + map.clientWidth + 0.5,
+           inView: a.left >= -0.5 && a.right <= window.innerWidth + 0.5, scrollLeft: map.scrollLeft }; }
+"""
+
+
+@case('F09', 'Narrow widths 360/300/240, all styles: compact first, else map-only scroll with a visible cue; no cut text; ACT reachable')
+def f09(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    modes = {}
+    for L in 'ABC':
+        f = fx[f'tile-{L.lower()}']
+        wide = s.mount(f['rows'], f['objects'], formats=f['formats'], types=f.get('types', DATE))
+        place = {t['code']: (t['col'], t['row']) for t in wide.js(FIT_JS)['tiles']}
+        c.eq(wide.js(FIT_JS)['compact'], False, f'{L} wide: normal tiles (no compact)')
+        for theme in ('light', 'hc'):
+            for width in (360, 300, 240):
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=(width, 520), formats=f['formats'], types=f.get('types', DATE))
+                r = m.js(FIT_JS)
+                what = f'{L} {theme} {width}px'
+                mode = 'scroll' if r['scroll'] else 'compact' if r['compact'] else 'normal'
+                modes[(L, theme, width)] = mode
+                c.eq({t['code']: (t['col'], t['row']) for t in r['tiles']}, place, f'{what}: geography unchanged')
+                c.eq(r['cut'], [], f'{what}: no text cut by its tile, nor by a visible edge without a scroll cue')
+                c.true(r['rootOver'] <= 0, f'{what}: the visual root never scrolls sideways ({r["rootOver"]}px)')
+                if r['compact']:
+                    c.eq((r['src'], r['sub']), (0, 0), f'{what}: compact drops "vs previous" and target text')
+                if mode == 'scroll':
+                    c.true(r['mapOver'] > 0, f'{what}: the map scrolls')
+                    c.true(S('TileMap_Notice_Scroll') in r['notices'], f'{what}: scroll notice shown ({r["notices"]})')
+                    c.true(r['fadeR'], f'{what}: right edge cue at the start')
+                    if theme == 'hc':
+                        c.eq((r['mask'], r['edge']), ('none', 'dashed'), f'{what}: HC cue is a dashed edge, no fade (no opacity in HC)')
+                    else:
+                        c.true('gradient' in r['mask'], f'{what}: edge fade ({r["mask"][:40]})')
+                else:
+                    c.eq(r['mapOver'], 0, f'{what}: fits without scrolling')
+                    c.true(S('TileMap_Notice_Scroll') not in r['notices'], f'{what}: no scroll notice when everything fits')
+                a = m.js(ACT_VISIBLE_JS)
+                c.true(a['focused'] and a['inMap'] and a['inView'], f'{what}: keyboard focus brings ACT fully into view ({a})')
+                if mode == 'scroll':
+                    m.js('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
+                    r2 = m.js(FIT_JS)
+                    c.true(r2['fadeL'], f'{what}: after scrolling right the left edge cue shows')
+                c.clean(m, what)
+    c.notes.append('F09 modes: ' + ', '.join(f'{k[0]}/{k[1]}/{k[2]}={v}' for k, v in modes.items()))
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright

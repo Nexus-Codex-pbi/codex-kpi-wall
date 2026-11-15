@@ -29,6 +29,7 @@
     "TileMap_Notice_Duplicates_One": "{count} repeated region and period row: the first delivered row is shown, never summed.",
     "TileMap_Notice_Rejected_One": "{count} row has a Time axis value that is not a valid date or number and is left out.",
     "TileMap_Notice_NoMatch": "No region matched the {country} layout.",
+    "TileMap_Notice_Scroll": "Scroll sideways to see all regions.",
     "TileMap_Tip_Placement": "Placement",
     "TileMap_Duplicate": "Duplicate of {code}",
     "TileMap_Tip_Period": "Period",

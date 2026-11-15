@@ -355,6 +355,43 @@
 .kw-tile-b.kw-glassTube .kw-bar::after { left: 1px; width: 1.2px; }
 .kw-tile-b { padding-left: 12px; }
 
+/* Compact tiles (narrow widths, #1138 F9): captions and target text drop out,
+ * headlines shrink and A/C stack the value under the code. Inline sizes the
+ * report author set (applyTypography) still win. */
+.kw-map-compact .kw-tile { padding: 5px 6px; gap: 2px; }
+.kw-map-compact .kw-tile-b { padding-left: 8px; }
+.kw-map-compact .kw-tile .kw-tile-eye { font-size: 9.5px; letter-spacing: 0.04em; }
+.kw-map-compact .kw-tile-a .kw-tile-head, .kw-map-compact .kw-tile-c .kw-tile-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1px;
+}
+/* In the stacked head an overflow label takes the tile's width (it is out of
+ * the measuring pass, so it still never widens the column). */
+.kw-map-compact .kw-tile-a .kw-tile-eye-wrap, .kw-map-compact .kw-tile-c .kw-tile-eye-wrap { width: auto; flex: 0 0 auto; }
+.kw-map-compact .kw-tile .kw-tile-val-a, .kw-map-compact .kw-tile .kw-tile-val-c { font-size: 13px; }
+.kw-map-compact .kw-tile .kw-tile-val-b { font-size: 15px; }
+.kw-map-compact .kw-tile-b .kw-tile-pill { font-size: 9.5px; padding: 0 4px; }
+.kw-map-compact .kw-tile-src, .kw-map-compact .kw-tile-sub { display: none; }
+.kw-map-compact .kw-tile-b .kw-tile-dot { width: 6px; height: 6px; }
+
+/* Below the compact width only the map scrolls; the cue sits on the side with
+ * more to see (fade; HC: a dashed foreground edge, no opacity). */
+.kw-map-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-padding-inline: 28px;
+}
+.kw-map-scroll.kw-fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.kw-map-scroll.kw-fade-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
+.kw-map-scroll.kw-fade-l.kw-fade-r {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+.kw-map-hc.kw-map-scroll { -webkit-mask-image: none; mask-image: none; }
+.kw-map-hc.kw-map-scroll.kw-fade-r { border-right: 2px dashed var(--kw-edge); }
+.kw-map-hc.kw-map-scroll.kw-fade-l { border-left: 2px dashed var(--kw-edge); }
+
 /* High contrast: no opacity anywhere. Focus is a foreground ring; a dimmed
  * (non-contributing or non-selected) tile carries a dashed inner outline. */
 .kw-map-hc .kw-tile:focus-visible {

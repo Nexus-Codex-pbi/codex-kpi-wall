@@ -273,7 +273,7 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
         }
     }
 
-    fitTracks(ctx, model, map, tiles, over, overTiles);
+    if (fitTracks(ctx, model, map, tiles, over, overTiles) === "scroll") enableScroll(ctx, wrap, map);
     return { keyLines };
 }
 
@@ -770,27 +770,71 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
     out.trend = model.timeBound ? svg : null;
 }
 
+/** Padding and gap of a compact map: narrow widths give the space to tiles. */
+const COMPACT_SPACE = 8;
+type TileFit = "normal" | "compact" | "scroll";
+
 /** Fit the grid: measure every tile's natural size once, then raise the
  *  style's minimum column width and row height to fit the widest headline row
  *  and the tallest content, so nothing is ellipsised or clipped; the map
- *  stretches to fill (1fr) and the root scrolls below the minimum. */
+ *  stretches to fill (1fr). When the widest tile does not fit the columns'
+ *  share of the width, tiles go compact (captions dropped, smaller headline,
+ *  stacked head) and are measured again; if compact still does not fit, the
+ *  map alone scrolls sideways (enableScroll). Geography never moves (#1138 F9). */
 function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: HTMLDivElement[],
-    over: HTMLDivElement | null, overTiles: HTMLDivElement[]): void {
+    over: HTMLDivElement | null, overTiles: HTMLDivElement[]): TileFit {
+    const all = tiles.concat(overTiles);
+    // A map with no trend (static A/B) has nothing to flex into a tall row:
+    // rows hug the tallest tile's content and the map centres in its space,
+    // rather than stretching every tile around a blank body (#1138 F10).
+    const hug = !all.some(t => t.querySelector(".kw-trend"));
+    const cols = model.layout.cols;
+    const share = (pad: number, gap: number): number => (map.clientWidth - 2 * pad - (cols - 1) * gap) / cols;
+    let pad = Math.max(8, ctx.gap), gap = ctx.gap;
+    let size = measureTiles(ctx, model, map, tiles, over, overTiles, hug, false);
+    let fit: TileFit = "normal";
+    if (size.w > share(pad, gap)) {
+        fit = "compact";
+        pad = COMPACT_SPACE;
+        gap = Math.min(ctx.gap, COMPACT_SPACE);
+        for (const box of over ? [map, over] : [map]) box.classList.add("kw-map-compact");
+        map.style.gap = `${gap}px`;
+        map.style.padding = `${pad}px`;
+        if (over) {
+            over.style.gap = `${gap}px`;
+            over.style.padding = `0 ${pad}px ${pad}px`;
+        }
+        size = measureTiles(ctx, model, map, tiles, over, overTiles, hug, true);
+        if (size.w > share(pad, gap)) fit = "scroll";
+    }
+    const { w, h } = size;
+    map.style.gridTemplateColumns = `repeat(${cols}, minmax(${w}px, 1fr))`;
+    map.style.gridTemplateRows = hug ? `repeat(${model.layout.rows}, ${h}px)` : `repeat(${model.layout.rows}, minmax(${h}px, 1fr))`;
+    map.style.alignContent = hug ? "center" : "";
+    if (over) {
+        // Overflow labels are free text: a wider minimum keeps them to a few
+        // lines (clamped to two, never clipped mid-word); never wider than the row.
+        const room = Math.max(w, Math.floor(over.clientWidth - 2 * pad));
+        over.style.gridTemplateColumns = `repeat(auto-fill, minmax(${Math.min(Math.max(w, 150), room)}px, 1fr))`;
+        over.style.gridAutoRows = `minmax(${h}px, auto)`;
+    }
+    return fit;
+}
+
+/** One measuring pass: trends leave the flow (an SVG's intrinsic 300x150 would
+ *  otherwise size the tile); each tile with a trend adds the trend's minimum
+ *  height back. Compact tiles take no style minimum width (they are already
+ *  the smallest legible form). */
+function measureTiles(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: HTMLDivElement[],
+    over: HTMLDivElement | null, overTiles: HTMLDivElement[], hug: boolean, compact: boolean): { w: number; h: number } {
     const min = TILE_MIN[ctx.style];
-    // Measuring pass: trends leave the flow (an SVG's intrinsic 300x150 would
-    // otherwise size the tile); each tile with a trend adds the trend's
-    // minimum height back.
     map.classList.add("kw-measuring");
     if (over) over.classList.add("kw-measuring");
     map.style.gridTemplateColumns = `repeat(${model.layout.cols}, max-content)`;
     map.style.gridTemplateRows = `repeat(${model.layout.rows}, max-content)`;
     if (over) over.style.gridTemplateColumns = `repeat(${Math.max(1, overTiles.length)}, max-content)`;
     const trendMin = ctx.style === "sharedColumns" ? 34 : 18;
-    // A map with no trend (static A/B) has nothing to flex into a tall row:
-    // rows hug the tallest tile's content and the map centres in its space,
-    // rather than stretching every tile around a blank body (#1138 F10).
-    const hug = !tiles.concat(overTiles).some(t => t.querySelector(".kw-trend"));
-    let w = min.w, h = hug ? 0 : min.h;
+    let w = compact ? 0 : min.w, h = hug ? 0 : min.h;
     // Map tiles set both tracks. Overflow tiles only widen the column (their
     // wrapping label is out of the measure); their rows grow with content.
     for (const t of tiles.concat(overTiles)) {
@@ -801,15 +845,35 @@ function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: H
     }
     map.classList.remove("kw-measuring");
     if (over) over.classList.remove("kw-measuring");
-    w = Math.ceil(w);
-    h = Math.ceil(h);
-    map.style.gridTemplateColumns = `repeat(${model.layout.cols}, minmax(${w}px, 1fr))`;
-    map.style.gridTemplateRows = hug ? `repeat(${model.layout.rows}, ${h}px)` : `repeat(${model.layout.rows}, minmax(${h}px, 1fr))`;
-    map.style.alignContent = hug ? "center" : "";
-    if (over) {
-        // Overflow labels are free text: a wider minimum keeps them to a few
-        // lines (they wrap at word boundaries and are never clipped).
-        over.style.gridTemplateColumns = `repeat(auto-fill, minmax(${Math.max(w, 150)}px, 1fr))`;
-        over.style.gridAutoRows = `minmax(${h}px, auto)`;
+    return { w: Math.ceil(w), h: Math.ceil(h) };
+}
+
+/** Last resort below the compact width: the map (only) scrolls sideways, with
+ *  a persistent cue — a resource notice, and an edge fade on the side that has
+ *  more (a dashed foreground edge in high contrast, which allows no opacity).
+ *  Keyboard focus scrolls the focused tile clear of the cue. */
+function enableScroll(ctx: TileCtx, wrap: HTMLDivElement, map: HTMLDivElement): void {
+    map.classList.add("kw-map-scroll");
+    if (ctx.hc) map.style.setProperty("--kw-edge", ctx.fg);
+    let box = wrap.querySelector(".kw-map-notices") as HTMLDivElement | null;
+    if (!box) {
+        box = document.createElement("div");
+        box.className = "kw-map-notices";
+        box.setAttribute("role", "status");
+        wrap.insertBefore(box, map);
     }
+    const line = div("kw-map-notice kw-map-notice-scroll", box);
+    line.style.color = ctx.hc ? ctx.fg : ctx.wallMuted;
+    line.textContent = ctx.text("TileMap_Notice_Scroll");
+    const edges = (): void => {
+        map.classList.toggle("kw-fade-l", map.scrollLeft > 1);
+        map.classList.toggle("kw-fade-r", map.scrollLeft + map.clientWidth < map.scrollWidth - 1);
+    };
+    edges();
+    map.addEventListener("scroll", edges, { passive: true });
+    map.addEventListener("focusin", (e: FocusEvent) => {
+        const t = (e.target as Element | null)?.closest?.(".kw-tile") as HTMLElement | null;
+        if (t) t.scrollIntoView({ block: "nearest", inline: "nearest" });
+        edges();
+    });
 }
