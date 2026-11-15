@@ -607,20 +607,23 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     if ((showChange && ch.kind !== "none") || subOn) {
         const foot = div("kw-foot kw-tile-foot", el);
         if (showChange && (ch.kind === "bound" || ch.kind === "computed") && ch.value != null) {
-            const cv = ch.value;
-            const good = direction === "upIsGood" ? cv >= 0 : cv < 0;
-            const pillHex = hc ? ctx.fg : direction === "neutral" ? surf.muted : bandColor(good ? "success" : "danger", theme);
+            // -0 is zero. A zero change has no direction: no arrow, the muted
+            // token, never good or bad; HC marks it with a dashed outline (#1138 F7).
+            const cv = ch.value === 0 ? 0 : ch.value;
+            const zero = cv === 0;
+            const good = direction === "upIsGood" ? cv > 0 : cv < 0;
+            const pillHex = hc ? ctx.fg : direction === "neutral" || zero ? surf.muted : bandColor(good ? "success" : "danger", theme);
             const pill = document.createElement("span");
-            pill.className = "kw-pill kw-tile-pill";
-            const arrow = cv >= 0 ? "▲" : "▼";
+            pill.className = zero ? "kw-pill kw-tile-pill kw-tile-pill-zero" : "kw-pill kw-tile-pill";
+            const lead = zero ? "" : cv > 0 ? "▲ " : "▼ ";
             pill.textContent = ch.kind === "bound"
-                ? (ch.label != null ? `${arrow} ${ch.label}` : `${arrow} ${ctx.formatChangeBound(cv, cols.changeFmt)}`)
-                : `${arrow} ${ctx.formatModel(Math.abs(cv), cols.valueFmt)}`;
+                ? (ch.label != null ? `${lead}${ch.label}` : `${lead}${ctx.formatChangeBound(cv, cols.changeFmt)}`)
+                : `${lead}${ctx.formatModel(Math.abs(cv), cols.valueFmt)}`;
             const pillSurface = compositeOver(pillHex, 85, surf.card);
             pill.style.color = hc ? ctx.fg : contrastInk(pillSurface, pillHex, surf.text);
             pill.style.background = hc ? "transparent" : toRgba(pillHex, 85);
             if (!hc && codex.neon) pill.style.boxShadow = neonShadow(pillHex, codex.glow);
-            if (hc) pill.style.border = `1px solid ${ctx.fg}`;
+            if (hc) pill.style.border = `1px ${zero ? "dashed" : "solid"} ${ctx.fg}`;
             ctx.applyTypography(pill, cs, { on: "700", off: "500" });
             const m = marginsFor(String(cs.changeAlign?.value ?? "left"));
             pill.style.marginLeft = m.left;
