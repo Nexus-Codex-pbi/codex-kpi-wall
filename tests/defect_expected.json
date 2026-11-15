@@ -1,0 +1,79 @@
+{
+ "_about": "Task 5 (scope section 4) expected differences, written and committed BEFORE the fix. Judged by tests/defect_check.sh against tests/defect_baseline/ (recorded from main 857262a). Every case of every listed fixture is rendered light/dark x narrow/wide plus hc x narrow/wide. A fixture with differs=false must stay identical to main in DOM, PNG and host call log. A fixture with differs=true must differ from main AND match every assertion in `expected`, in every case. The legacy control (tests/control.sh, 318 cases) must stay identical: no fix may reach an input that does not trigger it.",
+ "cases": {
+  "defect-ws-text": {
+   "trigger": "Value Format = Text and a whitespace-only text value ('  ', '\\t ')",
+   "main": {
+    "card_order": ["Spaces", "Tab", "Text", "Empty"],
+    "no_data_cards": ["Empty"],
+    "aria_labels": ["Spaces:   ", "Tab: \t ", "Text: On call", "Empty: no data in current filter"],
+    "notice": null
+   },
+   "differs": true,
+   "expected": {
+    "card_order": ["Spaces", "Tab", "Text", "Empty"],
+    "no_data_cards": ["Spaces", "Tab", "Empty"],
+    "aria_labels": ["Spaces: no data in current filter", "Tab: no data in current filter", "Text: On call", "Empty: no data in current filter"],
+    "notice": null,
+    "localization_managers": 0
+   }
+  },
+  "defect-ws-model": {
+   "trigger": "none: Model format already reads whitespace as blank (num() trims), so the textOf fix must not reach it",
+   "main": {
+    "card_order": ["Spaces", "Tab", "Text", "Empty"],
+    "no_data_cards": ["Spaces", "Tab", "Text", "Empty"],
+    "notice": null
+   },
+   "differs": false
+  },
+  "defect-sort-1e16": {
+   "trigger": "a finite Sort Order above Number.MAX_SAFE_INTEGER (1e16) beside a blank Sort Order",
+   "main": {
+    "card_order": ["Five", "Absent", "Huge"],
+    "notice": null
+   },
+   "differs": true,
+   "expected": {
+    "card_order": ["Five", "Huge", "Absent"],
+    "aria_labels": ["Five: 3", "Huge: 1", "Absent: 2"],
+    "notice": null,
+    "localization_managers": 0
+   }
+  },
+  "defect-cards-101": {
+   "trigger": "more than 100 delivered cards (101)",
+   "main": {
+    "cards": 101,
+    "first": "K000",
+    "last": "K100",
+    "notice": null
+   },
+   "differs": true,
+   "expected": {
+    "cards": 100,
+    "first": "K000",
+    "last": "K099",
+    "notice": "Showing 100 of 101 cards.",
+    "localization_managers": 1
+   }
+  },
+  "defect-cards-150": {
+   "trigger": "more than 100 delivered cards (150)",
+   "main": {
+    "cards": 150,
+    "first": "K000",
+    "last": "K149",
+    "notice": null
+   },
+   "differs": true,
+   "expected": {
+    "cards": 100,
+    "first": "K000",
+    "last": "K099",
+    "notice": "Showing 100 of 150 cards.",
+    "localization_managers": 1
+   }
+  }
+ }
+}
