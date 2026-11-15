@@ -56,6 +56,7 @@ MT30-overflow-label-unclamped @@ style/visual.less @@ -webkit-line-clamp: 2; @@ 
 MT31-static-rows-stretch @@ src/tileMapRenderers.ts @@ const hug = !tiles.concat(overTiles).some(t => t.querySelector(".kw-trend")); @@ const hug = false; @@ F10
 MT32-no-compact-tiles @@ src/tileMapRenderers.ts @@ if (size.w > share(pad, gap)) { @@ if (size.w < 0) { @@ F09
 MT33-scroll-without-scroller @@ src/tileMapRenderers.ts @@ map.classList.add("kw-map-scroll"); @@ void map; @@ F09
+MT34-no-floor-tick @@ src/tileMapRenderers.ts @@ if (p.reading !== 0) { @@ if (p.reading !== p.reading) { @@ N01
 EOF
 )
 

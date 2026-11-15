@@ -729,6 +729,10 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
     };
     // Up to four batched paths: {history, latest} x {ink}. One subpath per column.
     const paths = new Map<string, string>();
+    // A floor tick per non-zero column: a 1.5px (non-scaling) ink mark on the
+    // zero line, so a small region on the shared scale never reads as empty.
+    // The bars themselves stay exactly proportional (#1138 nice-to-have).
+    const floors = new Map<string, string>();
     const end = r.endpoint;
     for (const p of r.obs) {
         if (p.reading == null) continue;
@@ -740,6 +744,10 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
         const y = p.reading >= 0 ? 50 - h : 50;
         const kind = `${p === end ? "latest" : "history"}|${inkFor(p.reading)}`;
         paths.set(kind, (paths.get(kind) || "") + `M${c3(x)} ${c3(y)}h${c3(bw)}v${c3(h)}h${c3(-bw)}Z`);
+        if (p.reading !== 0) {
+            const ink = hc ? ctx.fg : inkFor(p.reading);
+            floors.set(ink, (floors.get(ink) || "") + `M${c3(x)} 50h${c3(bw)}`);
+        }
     }
     paths.forEach((d, kind) => {
         const [which, ink] = kind.split("|");
@@ -766,6 +774,10 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
         svgEl("path", attrs, svg);
     });
     strokePath(svg, "M0 50H100", hc ? ctx.fg : surf.muted, 1, { class: "kw-cols-zero" });
+    // Over the zero line, so the tick is never hidden by it.
+    floors.forEach((d, ink) => {
+        svgEl("path", { d, class: "kw-col-floor", fill: "none", stroke: ink, "stroke-width": "1.5", "vector-effect": "non-scaling-stroke" }, svg);
+    });
     el.appendChild(svg);
     out.trend = model.timeBound ? svg : null;
 }

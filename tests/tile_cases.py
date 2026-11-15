@@ -1865,6 +1865,37 @@ def f09(s, c):
     c.notes.append('F09 modes: ' + ', '.join(f'{k[0]}/{k[1]}/{k[2]}={v}' for k, v in modes.items()))
 
 
+FLOOR_JS = r"""
+() => Array.from(document.querySelectorAll('.kw-tile-c')).map(t => { const svg = t.querySelector('svg.kw-cols');
+  const kids = Array.from(svg.children).map(e => e.getAttribute('class'));
+  const f = Array.from(svg.querySelectorAll('path.kw-col-floor'));
+  return { code: t.getAttribute('aria-label').split(',')[0], floors: f.map(p => [p.getAttribute('d'), p.getAttribute('stroke'), p.getAttribute('stroke-width'), p.getAttribute('vector-effect')]),
+           order: kids, cols: Array.from(svg.querySelectorAll('path.kw-col-latest, path.kw-col-history')).map(p => p.getAttribute('d')),
+           px: svg.getBoundingClientRect().height }; })
+"""
+
+
+@case('N01', 'C: every non-zero column gets a 1.5px non-scaling floor tick over the zero line; bars stay proportional; zero gets none')
+def n01(s, c):
+    rows = [{'cardLabel': k, 'value': v} for k, v in (('NSW', 10000), ('SA', 1), ('WA', -1), ('ACT', 0))]
+    for theme in ('light', 'hc'):
+        m = s.mount(rows, tile('sharedColumns'), theme=theme, formats=FMT)
+        f = {x['code']: x for x in m.js(FLOOR_JS)}
+        for code in ('NSW', 'SA', 'WA'):
+            fl = f[code]['floors']
+            c.eq(len(fl), 1, f'{theme} {code}: one floor tick')
+            if fl:
+                c.eq(fl[0][2:], ['1.5', 'non-scaling-stroke'], f'{theme} {code}: 1.5px non-scaling')
+                c.true(re.fullmatch(r'M[\d.]+ 50h[\d.]+', fl[0][0]) is not None, f'{theme} {code}: tick sits on the zero line ({fl[0][0]})')
+            c.true(f[code]['order'].index('kw-col-floor') > f[code]['order'].index('kw-cols-zero'), f'{theme} {code}: tick drawn over the zero line')
+        c.eq(f['ACT']['floors'], [], f'{theme} ACT zero: no tick')
+        # Proportional bars: SA's column height is exactly 1/10000 of NSW's (46 units at the max).
+        nsw = subpaths(f['NSW']['cols'][0], True)[0][1]
+        sa = subpaths(f['SA']['cols'][0], True)[0][1]
+        c.eq(sa, round(nsw / 10000, 3), f'{theme}: bar lengths stay proportional (SA = NSW / 10000 at the path precision of 3 dp)')
+        c.clean(m, theme)
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright
