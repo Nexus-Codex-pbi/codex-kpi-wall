@@ -1636,6 +1636,30 @@ def f08(s, c):
     c.eq(items.get(S('TileMap_Tip_ChangeComputed')), '(6)', 'B computed change -6 in the accounting format')
 
 
+@case('F12', 'B: a zero target shows a plain "Target 0" caption, no ratio/verdict/strip; missing target unchanged; aria agrees')
+def f12(s, c):
+    rows = [{'cardLabel': 'SA', 'value': 50, 'target': 0}, {'cardLabel': 'WA', 'value': 50},
+            {'cardLabel': 'QLD', 'value': 50, 'target': 100}, {'cardLabel': 'NT', 'value': -5, 'target': 0}]
+    fmt = {'value': '#,0', 'target': '#,##0.0'}
+    h = HEX['light']
+    for direction in ('upIsGood', 'downIsGood', 'neutral'):
+        m = s.mount(rows, tile('wallCards', directionLogic=direction), formats=fmt)
+        t = m.tiles()
+        strips = dict((x[0], x[1]) for x in m.js("() => Array.from(document.querySelectorAll('.kw-tile')).map(t => [t.getAttribute('aria-label').split(',')[0], !!t.querySelector('.kw-tile-strip')])"))
+        for code in ('SA', 'NT'):
+            x = by_aria(t, code)
+            c.eq(x['sub'], 'Target 0.0', f'{direction} {code}: plain zero-target caption in the target format')
+            c.true(x['aria'].endswith('target 0.0'), f'{direction} {code}: aria carries the same target ({x["aria"]!r})')
+            c.eq(x['bar'], by_aria(t, 'WA')['bar'], f'{direction} {code}: no verdict colour (same accent as a missing target)')
+            c.true(x['bar'] not in (rgb(h['success']), rgb(h['warning']), rgb(h['danger'])), f'{direction} {code}: no band colour')
+            c.eq(strips[code], False, f'{direction} {code}: no progress strip (no ratio)')
+        c.eq(by_aria(t, 'WA')['sub'], None, f'{direction}: missing target shows no caption (as before)')
+        c.true(by_aria(t, 'QLD')['sub'] in ('to target 100.0', 'vs target 100.0'), f'{direction}: positive target caption unchanged')
+        c.clean(m)
+    off = s.mount(rows, render.deep_merge(tile('wallCards'), {'kpiWall': {'showSub': False}}), formats=fmt)
+    c.eq(by_aria(off.tiles(), 'SA')['sub'], None, 'Target line off: no zero-target caption either')
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright

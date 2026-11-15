@@ -572,6 +572,9 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     const reading = e ? e.reading : null;
     const target = e ? e.target : null;
     const hasTarget = !textMode && !isEmpty && target != null && target > 0;
+    // A zero target has no ratio and no verdict (never divided by), but it is a
+    // supplied value: a plain caption distinguishes it from a missing target (#1138 F12).
+    const zeroTarget = !textMode && !isEmpty && target === 0;
     const direction = ctx.direction;
     const verdict: Band | null = hasTarget && direction !== "neutral" ? ctx.targetBand(reading as number, target as number, direction) : null;
     const bandHex = hc ? ctx.fg : isEmpty ? surf.muted : verdict ? bandColor(verdict, theme) : accentToken(theme);
@@ -610,7 +613,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
 
     const ch = r.change;
     const showChange = kw.showPill.value && !isEmpty && !textMode;
-    const subOn = kw.showSub.value && hasTarget;
+    const subOn = kw.showSub.value && (hasTarget || zeroTarget);
     if ((showChange && ch.kind !== "none") || subOn) {
         const foot = div("kw-foot kw-tile-foot", el);
         if (showChange && (ch.kind === "bound" || ch.kind === "computed") && ch.value != null) {
@@ -657,9 +660,9 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
             const subInk = ss.subtitleColor.value?.value ?? "";
             sub.style.color = hc ? ctx.fg : forcedInk(subInk, surf.muted, codex, !subInk);
             ctx.applyTypography(sub, ss, { on: "700", off: "400" });
-            const delta = (reading as number) / (target as number) - 1;
-            sub.textContent = ctx.text(delta >= 0 ? "TileMap_Target_Vs" : "TileMap_Target_To",
-                { target: ctx.formatModel(target as number, cols.targetFmt ?? cols.valueFmt) });
+            const targetText = ctx.formatModel(target as number, cols.targetFmt ?? cols.valueFmt);
+            sub.textContent = zeroTarget ? ctx.text("TileMap_Target_Zero", { target: targetText })
+                : ctx.text((reading as number) / (target as number) - 1 >= 0 ? "TileMap_Target_Vs" : "TileMap_Target_To", { target: targetText });
             foot.appendChild(sub);
         }
     }
