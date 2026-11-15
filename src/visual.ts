@@ -1310,7 +1310,8 @@ export class Visual implements IVisual {
                 if (r.width > 0 && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6) {
                     const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
                     let best = Infinity;
-                    w.tipX.forEach((x, k) => { const d = Math.abs(x - f); if (d < best) { best = d; i = k; } });
+                    // x < 0: the observation draws nothing; never picked.
+                    w.tipX.forEach((x, k) => { if (x < 0) return; const d = Math.abs(x - f); if (d < best) { best = d; i = k; } });
                 }
             }
             show(i, e.clientX, e.clientY);

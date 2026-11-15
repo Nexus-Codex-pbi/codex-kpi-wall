@@ -402,7 +402,7 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
     }
     if (dim) { if (hc) el.classList.add("kw-tile-dim"); else el.style.opacity = "0.35"; }
 
-    const tipX = r.obs.map((_, i) => cols.time ? xOf(i, r.obs.length) : -1);
+    const tipX = pointerXs(ctx, model, r, !!cols.time);
     const tipCache: Array<TileTip | undefined> = [];
     const tip = (i: number): TileTip | null => {
         if (i < 0 || i >= r.obs.length) return null;
@@ -434,6 +434,24 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
     });
     el.style.boxShadow = out.baseShadow;
     return el;
+}
+
+/** Where each observation sits across the tile's mark area, 0..1, for the
+ *  pointer: A and B draw point i at xOf(i, n) over the region's own buckets;
+ *  C draws every column in its SHARED period slot (centre of the slot), so a
+ *  sparse region's bars are not evenly spaced across its own observations.
+ *  An observation that draws nothing (blank, or before the shared slots) is
+ *  -1 and is never picked by the pointer. Static tiles are all -1. */
+function pointerXs(ctx: TileCtx, model: TileModel, r: TileRegionModel, timeBound: boolean): number[] {
+    if (!timeBound) return r.obs.map(() => -1);
+    if (ctx.style !== "sharedColumns") return r.obs.map((_, i) => xOf(i, r.obs.length));
+    const n = Math.max(1, model.slots.length);
+    const at = new Map<number, number>();
+    model.slots.forEach((t, i) => at.set(t, i));
+    return r.obs.map(p => {
+        const i = at.get(p.time as number);
+        return i === undefined || p.reading == null ? -1 : (i + 0.5) / n;
+    });
 }
 
 function signedHeadline(ctx: TileCtx, v: number, cols: Cols): string {

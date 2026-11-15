@@ -1343,6 +1343,63 @@ def h02(s, c):
                     c.true(r >= need, f'{name} {theme} {direction} {k["tile"]} {k["what"]}: {k["ink"]} on {k["bg"]} = {r:.2f}:1 (< {need})')
 
 
+# A real pointer move over a tile's mark area: f is the fraction across the trend/columns SVG (0..1), at its vertical
+# middle; f=None moves over the headline instead (off the marks). Returns the last tooltip shown, and how many.
+HOVER_JS = r"""
+async ([prefix, f]) => {
+  const t = Array.from(document.querySelectorAll('.kw-tile')).find(e => (e.getAttribute('aria-label') || '').split(/[,:]/)[0] === prefix);
+  if (!t) throw new Error('no tile ' + prefix);
+  const svg = t.querySelector('.kw-trend');
+  let x, y;
+  if (f === null || !svg) { const v = t.querySelector('.kw-tile-val').getBoundingClientRect(); x = v.left + v.width / 2; y = v.top + v.height / 2; }
+  else { const r = svg.getBoundingClientRect(); x = r.left + r.width * f; y = r.top + r.height / 2; }
+  const rx = KW.instances.host.receipts, before = rx.tooltipShows.length;
+  t.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+  await new Promise(r => setTimeout(r, 0));
+  return { shown: rx.tooltipShows.length - before, tip: rx.tooltipShows[rx.tooltipShows.length - 1] || null };
+}
+"""
+
+
+def col_centres(t):
+    """Centre (0..1 of the SVG) of every drawn C column in a tile: [(centre, height)], left to right."""
+    out = []
+    for x in t['cols']:
+        for x0, bw, h in re.findall(r'M([-\d.]+) [-\d.]+h([-\d.]+)v([-\d.]+)h', x['d']):
+            out.append(((float(x0) + float(bw) / 2) / 100, float(h)))
+    return sorted(out)
+
+
+@case('F01', 'C: pointer over a bar returns that bar (shared slots), incl. a sparse region; undrawn points never picked')
+def f01(s, c):
+    rows = [{'cardLabel': 'SA', 'timeAxis': t, 'value': t * 10} for t in (1, 2, 10)] + \
+           [{'cardLabel': 'VIC', 'timeAxis': t, 'value': t * 100} for t in range(1, 11)]
+    m = s.mount(rows, tile('sharedColumns'), types=NUM, formats=FMT)
+    tiles = {t['aria'].split(',')[0]: t for t in m.tiles()}
+    sa = col_centres(tiles['SA'])
+    c.eq([round(x, 3) for x, _ in sa], [0.05, 0.15, 0.95], 'SA bars sit in shared slots 1, 2 and 10 of 10')
+    for (x, _), period, value in zip(sa, (1, 2, 10), (10, 20, 100)):
+        r = m.js(HOVER_JS, ['SA', x])
+        items = dict(map(tuple, r['tip']['items'])) if r['tip'] else {}
+        c.eq((r['shown'], items.get('Period'), items.get('Value'), r['tip']['keys'] if r['tip'] else None),
+             (1, str(period), thousands(value), [f't.period=n:{period}&t.region=s:SA']),
+             f'SA hover on the period-{period} bar returns period {period}, value {value}, its joint identity')
+    # Between bars (slot 6, empty for SA): the nearest DRAWN bar answers, never an undrawn or invented period.
+    r = m.js(HOVER_JS, ['SA', 0.55])
+    c.true(r['tip'] and r['tip']['keys'][0] in ('t.period=n:2&t.region=s:SA', 't.period=n:10&t.region=s:SA'),
+           f'SA empty-slot hover answers a drawn neighbour: {r["tip"] and r["tip"]["keys"]}')
+    vic = col_centres(tiles['VIC'])
+    for k, (x, _) in enumerate(vic):
+        tip = m.js(HOVER_JS, ['VIC', x])['tip']
+        c.eq(tip['keys'] if tip else None, [f't.period=n:{k + 1}&t.region=s:VIC'], f'VIC bar {k + 1} hover')
+    # A blank observation draws no column and is not picked: NSW blank at slot 2 of [1, 2, 3].
+    rows = [{'cardLabel': 'NSW', 'timeAxis': t, 'value': v} for t, v in ((1, 5), (2, None), (3, 7))]
+    m = s.mount(rows, tile('sharedColumns'), types=NUM, formats=FMT)
+    tip = m.js(HOVER_JS, ['NSW', 0.5])['tip']
+    c.true(tip and tip['keys'][0] != 't.period=n:2&t.region=s:NSW', f'blank slot is never the hovered point: {tip and tip["keys"]}')
+    c.clean(m)
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright
