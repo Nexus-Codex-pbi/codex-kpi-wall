@@ -32,6 +32,7 @@
     "TileMap_Notice_Scroll": "Scroll sideways to see all regions.",
     "TileMap_Tip_Placement": "Placement",
     "TileMap_Duplicate": "Duplicate of {code}",
+    "TileMap_Target_Zero": "Target {target}",
     "TileMap_Tip_Period": "Period",
     "TileMap_NoData": "No data",
     "TileMap_Tip_Unfiltered": "{name} (unfiltered)",
@@ -46,6 +47,5 @@
     "TileMap_Change_Previous": "vs previous",
     "TileMap_Target_Vs": "vs target {target}",
     "TileMap_Target_To": "to target {target}",
-    "TileMap_Target_Zero": "Target {target}",
     "Grid_Notice_Capped": "Showing {shown} of {total} cards."
 }
