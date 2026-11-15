@@ -2960,7 +2960,9 @@ def z02(s, c):
     f = fx['tile-b-notices']
     m = s.mount(f['rows'], f['objects'], vp=(240, 200), types=f['types'], formats=f['formats'], segment=True)
     r = m.js(ZFIT_JS)
-    nb = m.js("() => { const b = document.querySelector('.kw-map-notices'); return { scrolls: b.scrollHeight > b.clientHeight + 1, overflowY: getComputedStyle(b).overflowY }; }")
+    # Null-safe: if the notices could not give way the map states it is too small (#1138 V1) and there is no box.
+    nb = m.js("() => { const b = document.querySelector('.kw-map-notices'); return b ? { scrolls: b.scrollHeight > b.clientHeight + 1, overflowY: getComputedStyle(b).overflowY } : null; }")
+    c.true(not m.js("() => !!document.querySelector('.kw-map-state')"), 'tile-b-notices 240x200: the map is shown (the notices give way), not the too-small state')
     c.true(r['content'] <= r['viewport'], f'tile-b-notices 240x200: the root never scrolls ({r["content"]} > {r["viewport"]})')
     c.eq([(k['text'], k['inside'], k['clipped']) for k in r['keys']], [(KEY_B_NOZERO, True, False)], 'tile-b-notices 240x200: key line whole and inside')
     c.eq(nb, {'scrolls': True, 'overflowY': 'auto'}, 'tile-b-notices 240x200: the notices box is the scroller for its own text')
