@@ -2990,7 +2990,7 @@ ROW_JS = r"""
 """
 
 
-@case('V01', 'Three notices at 300x200 and 300x140, every style, light/dark/hc: the map region keeps a whole tile row at rest (notices box capped to whole lines and scrolling in its own box, key line one ellipsised line with its full text in its title), or the stated too-small state; never slivers; no text line cut; 300x100 is too small in every style (V1)')
+@case('V01', 'Three notices at 300x200 and 300x140, every style, light/dark/hc: the map region keeps a whole tile row at rest (notices box capped to whole lines and scrolling in its own box, key line on one line, its short variant when the full one does not fit, with its full text in its title), or the stated too-small state; never slivers; no text line cut; 300x100 is too small in every style (V1)')
 def v01(s, c):
     fx = render.load_fixtures('fixtures_tile.json')
     too_small = [S('TileMap_State_Heading'), S('TileMap_State_TooSmall')]
@@ -3017,7 +3017,9 @@ def v01(s, c):
                         c.true(r['noticesScroll'], f'{what}: capped notices scroll inside their own box ({r})')
                     for k in r['keyLines']:
                         if r['keyOne']:
-                            c.eq((k['lines'], k['title']), (1, k['text']), f'{what}: the ellipsised key line is one line with its full text in its title ({k})')
+                            # Round 7 (U2): the line shows a short variant; the full text is in its title.
+                            c.eq(k['lines'], 1, f'{what}: the one-line key is one line ({k})')
+                            c.true(len(k['title']) >= len(k['text']) and not k['clipped'], f'{what}: the one-line key keeps its full text in its title and is not clipped ({k})')
                         else:
                             c.true(not k['clipped'], f'{what}: key line not clipped ({k})')
                     c.true(bool(r['keyLines']), f'{what}: a key line is drawn')
@@ -3026,8 +3028,10 @@ def v01(s, c):
                 if vp == (300, 200):
                     c.true(r['state'] is None and r['capped'], f'{what}: 300x200 keeps the map by capping the notices ({r})')
                 c.clean(m, what)
-    # The stated minimum, measured: A and C hold a compact row at 300x140; B's taller compact tile does not.
-    for L, want in (('A', False), ('B', True), ('C', False)):
+    # The stated minimum, measured: A holds a compact row at 300x140; B's and C's taller compact tiles do not.
+    # Round 7 (U3): the high-contrast tile border is reserved in every theme, so C (78px light / 80px HC tile) is
+    # too small at 300x140 in every theme; at 5f19853 light/dark showed tiles and HC the state.
+    for L, want in (('A', False), ('B', True), ('C', True)):
         c.eq(seen[f'tile-{L.lower()}-notices light 300x140'] == 'too small', want, f'{L} light 300x140: too-small state is {want} ({seen})')
     c.notes.append('V01 per case: ' + ', '.join(f'{k}: {v}' for k, v in seen.items()))
 
@@ -3161,6 +3165,144 @@ def v03(s, c):
     c.eq((r['scrolls'], r['ft'], r['fb'], r['mask']), (False, False, False, 'none'), f'tile-a light wide: nothing hidden, no cue ({r})')
     c.clean(m, 'tile-a light wide')
     c.notes.append('V03 checked: ' + ', '.join(checked))
+
+
+# U1-U3 (#1138 fix round 7): the end of vertical scroll rests on a row; a one-line key is a short true variant;
+# the too-small decision is the same in every theme.
+END_ROW_JS = r"""
+async () => {
+  const body = document.querySelector('.kw-map-body');
+  if (!body || document.querySelector('.kw-map-state')) return null;
+  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const rest0 = body.scrollTop;
+  body.scrollTo({ top: body.scrollHeight, behavior: 'instant' });
+  await frames(); await new Promise(r => setTimeout(r, 200)); await frames();
+  const b = body.getBoundingClientRect(), top = b.top + body.clientTop, bottom = top + body.clientHeight;
+  const tiles = Array.from(body.querySelectorAll('.kw-tile')).map(t => t.getBoundingClientRect());
+  const vis = tiles.filter(r => r.bottom > top + 1 && r.top < bottom - 1);
+  const firstTop = vis.length ? +(Math.min(...vis.map(r => r.top)) - top).toFixed(1) : null;
+  return { scrolls: body.scrollHeight > body.clientHeight + 1, rest0, top: body.scrollTop, rest: body.scrollHeight - body.clientHeight - body.scrollTop,
+           firstTop, cut: tiles.filter(r => r.top < top - 1 && r.bottom > top + 1).length,
+           below: tiles.filter(r => r.bottom > bottom + 1).length,
+           whole: tiles.some(r => r.top >= top - 0.5 && r.bottom <= bottom + 0.5),
+           rows: Array.from(new Set(tiles.map(r => +(r.top - top).toFixed(1)))).sort((x, y) => x - y),
+           pad: parseFloat(getComputedStyle(body).scrollPaddingTop) || 0 };
+}
+"""
+
+
+@case('U01', 'The end of vertical scroll rests on a tile row in every style: scrolled to its end the map region shows its first visible row whole at the scroll padding, no tile cut by its top edge; the rest position at the top is unchanged; literals for Wall cards with three notices at 480x360 (U1)')
+def u01(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    seen = {}
+    for name in ('tile-a-notices', 'tile-b-notices', 'tile-c-notices', 'tile-a-nomatch', 'tile-b-target'):
+        f = fx[name]
+        for theme in ('light', 'hc'):
+            for vp in ((480, 360), (360, 240), (300, 200), (800, 420), (300, 520), (240, 520)):
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f['types'], segment=bool(f.get('segment')))
+                what = f'{name} {theme} {vp[0]}x{vp[1]}'
+                r = m.js(END_ROW_JS)
+                if not r or not r['scrolls']:
+                    c.clean(m, what)
+                    continue
+                seen[what] = (r['top'], r['firstTop'], r['rows'][:3])
+                c.eq(r['rest0'], 0, f'{what}: at rest the map region is at its top')
+                # Mandatory snapping may rest just short of the largest position (hiding only the bottom padding).
+                c.eq(r['below'], 0, f'{what}: at the end nothing is left below the view ({r})')
+                c.eq(r['cut'], 0, f'{what}: at the end no tile is cut by the top edge ({r})')
+                c.true(r['whole'], f'{what}: at the end a whole tile row is in view ({r})')
+                c.true(r['firstTop'] is not None and -1 <= r['firstTop'] <= r['pad'] + 1, f'{what}: at the end the first visible row starts within the scroll padding ({r["pad"]}px): a row boundary ({r})')
+                c.clean(m, what)
+    # The guide writer's case: Wall cards, three notices, 480x360, light (at 5f19853: scrollTop 159, rows cut).
+    c.eq(seen.get('tile-b-notices light 480x360', (None,))[0:2], U01_END, 'tile-b-notices light 480x360: end scrollTop and first visible row offset (literal)')
+    c.true(len(seen) >= 20, f'at least 20 scrolling cases judged at their end ({len(seen)})')
+    c.notes.append('U01 end (scrollTop, firstTop, rows): ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
+
+
+# (scrollTop, first visible row's offset from the region's top) at the end, measured on the fixed build; at 5f19853
+# the end rested at scrollTop 159 with the top row cut through.
+U01_END = (194, 8)
+
+# U2 literals: the short key variants (resources) a one-line key uses instead of an ellipsis.
+KEY_A_FULL = 'Outline shows the sign of the latest period, not performance. Each trend has its own scale.'
+KEY_A_SHORT = 'Outline: latest sign, not performance.'
+KEY_C_FULL = 'All tiles share one scale: a full column is 4,380.'
+KEY_C_SHORT = 'Full column = 4,380.'
+KEY_B_SHORT = 'Change vs previous period; own-scale trends.'
+
+KEY_JS = r"""
+() => { const key = document.querySelector('.kw-map-key');
+  if (!key) return null;
+  return { one: key.classList.contains('kw-map-key-one'), state: !!document.querySelector('.kw-map-state'),
+           lines: Array.from(key.querySelectorAll('.kw-map-key-line')).map(e => ({ text: e.textContent, title: e.title, aria: e.getAttribute('aria-label'),
+             cut: e.scrollWidth > e.clientWidth + 1, h: Math.round(e.getBoundingClientRect().height) })) }; }
+"""
+
+
+@case('U02', 'A one-line key never ellipsises away its meaning: it uses the short resource variant that fits and stays true ("Outline: latest sign, not performance.", "Full column = 4,380.", B\'s short line), never a number cut mid-digits; the full text stays in title and aria-label; literals at 300x140 and 300x200 (plus B 300x170 and C 240x160, where their keys go to one line), every style, light/dark/hc (U2)')
+def u02(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    full = {'A': KEY_A_FULL, 'B': KEY_B_NOZERO, 'C': KEY_C_FULL}
+    short = {'A': KEY_A_SHORT, 'B': KEY_B_SHORT, 'C': KEY_C_SHORT}
+    seen = {}
+    for L in 'ABC':
+        f = fx[f'tile-{L.lower()}-notices']
+        for theme in ('light', 'dark', 'hc'):
+            for vp in ((300, 140), (300, 200)) + {'A': (), 'B': ((300, 170),), 'C': ((240, 160),)}[L]:
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f['types'], segment=True)
+                what = f'{L} {theme} {vp[0]}x{vp[1]}'
+                k = m.js(KEY_JS)
+                if k is None:  # the too-small state has no key line
+                    seen[what] = 'too small'
+                    c.clean(m, what)
+                    continue
+                seen[what] = ('one' if k['one'] else 'full', [x['text'] for x in k['lines']])
+                for x in k['lines']:
+                    c.true(not x['cut'], f'{what}: key line not ellipsised ({x})')
+                    if k['one']:
+                        c.eq((x['text'], x['title'], x['aria']), (short[L], full[L], full[L]), f'{what}: one-line key: short variant shown, full text in title and aria-label')
+                    else:
+                        c.eq(x['text'], full[L], f'{what}: full key text')
+                c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
+                c.clean(m, what)
+    # Where each style's key goes to one line (the guide writer saw A and C at 300x140; with the HC border reserved
+    # in every theme, U3, B and C are too small at 300x140 and go to one line at the sizes below).
+    for where in ('A light 300x140', 'A hc 300x140', 'B light 300x170', 'C light 240x160', 'C hc 240x160'):
+        c.eq(seen.get(where, ('?',))[0], 'one', f'{where}: the key is one line ({seen.get(where)})')
+    for where in ('B light 300x140', 'C light 300x140'):
+        c.eq(seen.get(where), 'too small', f'{where}: too small (the same in every theme, U3)')
+    c.notes.append('U02 key per case: ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
+
+
+STATE_JS = r"""
+() => { const body = document.querySelector('.kw-map-body'), nb = document.querySelector('.kw-map-notices');
+  return { state: !!document.querySelector('.kw-map-state'), bodyH: body ? body.clientHeight : null,
+           noticesH: nb ? Math.round(nb.getBoundingClientRect().height) : null,
+           keyOne: !!document.querySelector('.kw-map-key-one') }; }
+"""
+
+
+@case('U03', 'The too-small decision is size-based, never theme-based: each style (three notices) and the no-match map takes the same state, map region height, notices height and key mode in light, dark and HC at 300x140, 300x160, 300x180 and 300x200; and it is monotonic in height (once the map shows, it shows at every taller size) (U3)')
+def u03(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    seen = {}
+    for name in ('tile-a-notices', 'tile-b-notices', 'tile-c-notices', 'tile-a-nomatch'):
+        f = fx[name]
+        states = []
+        for vp in ((300, 140), (300, 160), (300, 180), (300, 200)):
+            got = {}
+            for theme in ('light', 'dark', 'hc'):
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f['types'], segment=bool(f.get('segment')))
+                got[theme] = m.js(STATE_JS)
+                c.clean(m, f'{name} {theme} {vp[0]}x{vp[1]}')
+            what = f'{name} {vp[0]}x{vp[1]}'
+            seen[what] = {t: ('too small' if g['state'] else g['bodyH']) for t, g in got.items()}
+            states.append(got['light']['state'])
+            c.eq([got[t]['state'] for t in ('light', 'dark', 'hc')], [got['light']['state']] * 3, f'{what}: the same state in light/dark/hc ({got})')
+            c.eq([(got[t]['bodyH'], got[t]['noticesH'], got[t]['keyOne']) for t in ('dark', 'hc')], [(got['light']['bodyH'], got['light']['noticesH'], got['light']['keyOne'])] * 2,
+                 f'{what}: the same map region height, notices height and key mode in every theme ({got})')
+        c.true(all(not (a is False and b is True) for a, b in zip(states, states[1:])), f'{name}: shown at one height, never too small at a taller one ({states} at 140/160/180/200)')
+    c.notes.append('U03 per size: ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
 
 
 def KW_SEL(m):

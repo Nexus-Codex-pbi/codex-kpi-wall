@@ -152,6 +152,33 @@ CHECK_JS = r"""
 """
 
 
+# 10 (#1138 U1): checks 8 and 9 judge the rest position at the top only. Scroll the map region to its end and let it
+# snap: a whole tile row is still in view, and no tile is cut by the region's top edge (the end rests on a row).
+# The page is scrolled back to the top afterwards.
+END_JS = r"""
+async () => {
+  const root = document.querySelector('.codex-visual-root'), body = root.querySelector('.kw-map-body');
+  if (!body || root.querySelector('.kw-map-state') || body.scrollHeight <= body.clientHeight + 1) return [];
+  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const settle = async () => { await frames(); await new Promise(r => setTimeout(r, 200)); await frames(); };
+  body.scrollTo({ top: body.scrollHeight, behavior: 'instant' });
+  await settle();
+  const out = [];
+  const b = body.getBoundingClientRect(), top = b.top + body.clientTop, bottom = top + body.clientHeight;
+  const tiles = Array.from(body.querySelectorAll('.kw-tile')).map(t => [t, t.getBoundingClientRect()]);
+  if (tiles.length && !tiles.some(([, r]) => r.top >= top - 0.5 && r.bottom <= bottom + 0.5))
+    out.push(`map region scrolled to the end shows no whole tile row (scrollTop ${Math.round(body.scrollTop)})`);
+  // 1px for sub-pixel row positions (a fractional row top snaps to a whole scrollTop).
+  const cut = tiles.filter(([, r]) => r.top < top - 1 && r.bottom > top + 1);
+  if (cut.length) out.push(`map region scrolled to the end rests mid-row: ${cut.length} tile(s) cut by its top edge, ` +
+    `${Math.round(top - cut[0][1].top)}px hidden (scrollTop ${Math.round(body.scrollTop)})`);
+  body.scrollTo({ top: 0, behavior: 'instant' });
+  await settle();
+  return out;
+}
+"""
+
+
 # Relative luminance (WCAG) of the first tile's background, or of the visual's own surface for state fixtures.
 SURFACE_JS = r"""
 () => {
@@ -205,7 +232,7 @@ def _worker(batch):
                 if inject:
                     page.add_style_tag(content=inject)
                 r = page.evaluate(CHECK_JS, keys)
-                f = list(r['findings'])
+                f = list(r['findings']) + list(page.evaluate(END_JS))
                 if vp == 'wide' and r['fill'] is not None and max(r['fill']['w'], r['fill']['h']) < 0.95:
                     f.append(f"map fill {r['fill']['w']:.3f} x {r['fill']['h']:.3f} of root (< 0.95 on both)")
                 if errors:

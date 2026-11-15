@@ -27,12 +27,18 @@ VIEWPORTS = {'narrow': (360, 520), 'wide': (1024, 560),
              # Geographic tiles only (render.py --narrow-widths, tile_overlap_check.py; never control.sh, #1138 S5):
              'w300': (300, 520), 'w240': (240, 520), 'w180mid': (180, 520),
              # Small and short sizes, notice-heavy fixtures only (render.py --narrow-widths, tile_overlap_check.py; #1138 V1-V3).
-             's300x140': (300, 140), 's300x200': (300, 200), 's480x360': (480, 360), 's800x420': (800, 420)}
+             's300x140': (300, 140), 's300x200': (300, 200), 's480x360': (480, 360), 's800x420': (800, 420),
+             's300x160': (300, 160), 's360x240': (360, 240)}
 # One scrolled-to-middle capture per tile style (vp 'w180mid': at 180px every style has a resting middle position).
 MID_FIXTURES = ('tile-a', 'tile-b', 'tile-c')
 # Fixtures captured and checked at the small sizes too, each in its own style, every theme (#1138 V1-V3).
 SMALL_FIXTURES = ('tile-a-notices', 'tile-b-notices', 'tile-c-notices', 'tile-a-nomatch')
-SMALL_VPS = ('s300x140', 's300x200', 's480x360', 's800x420')
+SMALL_VPS = ('s300x140', 's300x160', 's300x200', 's360x240', 's480x360', 's800x420')
+# The same sizes scrolled to the end of the map region (render.py --narrow-widths captures only; the overlap check
+# judges the end position inside every case, #1138 U1). A map region that does not scroll is captured at rest.
+SMALL_END_VPS = tuple(f'{vp}end' for vp in SMALL_VPS)
+for _vp in SMALL_VPS:
+    VIEWPORTS[f'{_vp}end'] = VIEWPORTS[_vp]
 # Scroll the map to its middle and let it snap; both edges must then have more to see.
 SCROLL_MID_JS = r"""
 async () => {
@@ -44,6 +50,24 @@ async () => {
   return { left: map.scrollLeft, right: map.scrollWidth - map.clientWidth - map.scrollLeft };
 }
 """
+
+
+# Scroll the map region (vertical) to its end and let it snap (#1138 U1).
+SCROLL_END_JS = r"""
+async () => {
+  const body = document.querySelector('.kw-map-body');
+  if (!body) return null;
+  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  body.scrollTo({ top: body.scrollHeight, behavior: 'instant' });
+  await frames(); await new Promise(r => setTimeout(r, 200)); await frames();
+  return { top: body.scrollTop, rest: body.scrollHeight - body.clientHeight - body.scrollTop, scrolls: body.scrollHeight > body.clientHeight + 1 };
+}
+"""
+
+
+def scroll_end(page):
+    """Scroll the map region to its end resting position (none when it does not scroll)."""
+    return page.evaluate(SCROLL_END_JS)
 
 
 def scroll_mid(page):
@@ -100,7 +124,7 @@ def case_matrix(fixtures, narrow_widths=False):
                     cases.append((f'{fx}__{theme}__{vp}', fx, theme, vp))
         cases += [(f'{fx}__hc__w180mid', fx, 'hc', 'w180mid') for fx in MID_FIXTURES if fx in fixtures]
         cases += [(f'{fx}__{theme}__{vp}', fx, theme, vp) for fx in SMALL_FIXTURES if fx in fixtures
-                  for theme in ('light', 'dark', 'hc') for vp in SMALL_VPS]
+                  for theme in ('light', 'dark', 'hc') for vp in SMALL_VPS + SMALL_END_VPS]
     return cases
 
 
@@ -148,6 +172,8 @@ def render_case(browser, bundle, name, fixture, theme, vp, overlay, out_dir, png
         page.evaluate('KW.settle()')
         if isinstance(vp, str) and vp.endswith('mid'):
             result['scroll'] = scroll_mid(page)
+        if isinstance(vp, str) and vp.endswith('end'):
+            result['scroll'] = scroll_end(page)
         dom = page.evaluate('kwSerialize()')
         (out_dir / 'dom').mkdir(parents=True, exist_ok=True)
         (out_dir / 'dom' / f'{name}.txt').write_text(dom)
