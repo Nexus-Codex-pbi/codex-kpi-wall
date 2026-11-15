@@ -786,7 +786,11 @@ function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: H
     map.style.gridTemplateRows = `repeat(${model.layout.rows}, max-content)`;
     if (over) over.style.gridTemplateColumns = `repeat(${Math.max(1, overTiles.length)}, max-content)`;
     const trendMin = ctx.style === "sharedColumns" ? 34 : 18;
-    let w = min.w, h = min.h;
+    // A map with no trend (static A/B) has nothing to flex into a tall row:
+    // rows hug the tallest tile's content and the map centres in its space,
+    // rather than stretching every tile around a blank body (#1138 F10).
+    const hug = !tiles.concat(overTiles).some(t => t.querySelector(".kw-trend"));
+    let w = min.w, h = hug ? 0 : min.h;
     // Map tiles set both tracks. Overflow tiles only widen the column (their
     // wrapping label is out of the measure); their rows grow with content.
     for (const t of tiles.concat(overTiles)) {
@@ -800,7 +804,8 @@ function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: H
     w = Math.ceil(w);
     h = Math.ceil(h);
     map.style.gridTemplateColumns = `repeat(${model.layout.cols}, minmax(${w}px, 1fr))`;
-    map.style.gridTemplateRows = `repeat(${model.layout.rows}, minmax(${h}px, 1fr))`;
+    map.style.gridTemplateRows = hug ? `repeat(${model.layout.rows}, ${h}px)` : `repeat(${model.layout.rows}, minmax(${h}px, 1fr))`;
+    map.style.alignContent = hug ? "center" : "";
     if (over) {
         // Overflow labels are free text: a wider minimum keeps them to a few
         // lines (they wrap at word boundaries and are never clipped).

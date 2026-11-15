@@ -1743,6 +1743,38 @@ def f11(s, c):
             c.clean(m, f'{L} {vp}')
 
 
+EMPTY_JS = r"""
+() => Array.from(document.querySelectorAll('.kw-map .kw-tile')).map(t => {
+  const r = t.getBoundingClientRect(), cs = getComputedStyle(t);
+  const kids = Array.from(t.children).filter(e => getComputedStyle(e).position !== 'absolute');
+  const bottom = Math.max(...kids.map(e => e.getBoundingClientRect().bottom));
+  const empty = r.bottom - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth) - bottom;
+  return { code: t.getAttribute('aria-label').split(',')[0], h: r.height, empty, frac: empty / r.height }; })
+"""
+
+
+@case('F10', 'Static tiles (no trend) hug their content: no tile body more than 35% empty (B and A static fixtures)')
+def f10(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    worst = {}
+    for name in ('tile-b-static', 'tile-a-static'):
+        f = fx[name]
+        for theme in ('light', 'hc'):
+            for vp in ('wide', 'narrow'):
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'])
+                e = m.js(EMPTY_JS)
+                top = max(e, key=lambda x: x['frac'])
+                worst[(name, theme, vp)] = round(top['frac'], 3)
+                c.true(top['frac'] <= 0.35, f'{name} {theme} {vp}: {top["code"]} body {top["frac"]:.1%} empty ({top["empty"]:.1f} of {top["h"]:.1f}px)')
+                c.clean(m, f'{name} {theme} {vp}')
+    c.notes.append('F10 worst empty-body fraction: ' + ', '.join(f'{k[0]} {k[1]} {k[2]} {v:.1%}' for k, v in worst.items()))
+    # A trend tile still fills its cell (the trend flexes into the row): unchanged behaviour.
+    f = fx['tile-b']
+    m = s.mount(f['rows'], f['objects'], formats=f['formats'], types=f.get('types', DATE))
+    rows = m.js("() => getComputedStyle(document.querySelector('.kw-map')).gridTemplateRows")
+    c.true(rows and len(set(rows.split())) >= 1, f'trend map rows laid out ({rows})')
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright

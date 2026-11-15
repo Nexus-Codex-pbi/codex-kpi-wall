@@ -53,6 +53,7 @@ MT27-hand-built-minus @@ src/tileMapRenderers.ts @@ const text = format(n); @@ c
 MT28-zero-target-reads-as-missing @@ src/tileMapRenderers.ts @@ const zeroTarget = !textMode && !isEmpty && target === 0; @@ const zeroTarget = false; @@ F12
 MT29-bracket-keeps-css-radius @@ src/tileMapRenderers.ts @@ bar.style.borderTopLeftRadius = innerRadius; @@ void innerRadius; @@ F13
 MT30-overflow-label-unclamped @@ style/visual.less @@ -webkit-line-clamp: 2; @@ -webkit-line-clamp: none; @@ F11
+MT31-static-rows-stretch @@ src/tileMapRenderers.ts @@ const hug = !tiles.concat(overTiles).some(t => t.querySelector(".kw-trend")); @@ const hug = false; @@ F10
 EOF
 )
 
