@@ -14,7 +14,7 @@ toolchain (TypeScript, webpack, less). `$KW_JOBS` sets render workers (default 1
 | `bash tests/mutation_check.sh` | The control can fail: a formatting-object positive control, two one-line legacy mutations (renderCard, parseCards) and a pane-label mutation must each change cases. Every anchor must match exactly once. | `MUTATION_EXIT 0` |
 | `node tests/schema_check.cjs` | P2: the capabilities delta against main (roles 7 to 8, mappings 1 to 2, objects 14 to 15, every other key deep-equal) and ajv validity against the installed `powerbi-visuals-api` schema. | `SCHEMA: 18/18 checks pass` |
 | `bash tests/defect_check.sh` | P4: the scope section 4 legacy-defect fixtures differ from `defect_baseline/` (main) exactly as `defect_expected.json` states (written before the fix), and nothing else moves. | `DEFECT_EXIT 0` |
-| `python3 tests/tile_cases.py` | P8: the 55 registered Geographic tiles cases (B01-B20, L01-L05, SA1-6/SB1-6/SC1-6, X01-X12). Literal values (P5, P7), semantic colours as hex per theme, and agreement with `tile_reference.py`. B14 also measures P11 (update ms and per-tile node counts at 100 regions x 120 points and 30,000 rows; `--perf-json FILE` keeps them). Desktop-only cases (B01, and the Desktop half of B20/SA6/SB6/SC6) are listed, never counted as passed. `--only B12,X03` runs a subset; `--list` prints the register. | `TILE_CASES: 55 registered, ... 0 failed, 0 harness errors` |
+| `python3 tests/tile_cases.py` | P8: the registered Geographic tiles cases: the plan's 55 (B01-B20, L01-L05, SA1-6/SB1-6/SC1-6, X01-X12) plus fix round 1 (H01-H02 dark and contrast, F-cases one per fix item). Literal values (P5, P7), semantic colours as hex per theme, and agreement with `tile_reference.py`. B14 also measures P11 (update ms and per-tile node counts at 100 regions x 120 points and 30,000 rows; `--perf-json FILE` keeps them). Desktop-only cases (B01, and the Desktop half of B20/SA6/SB6/SC6) are listed, never counted as passed. `--only B12,X03` runs a subset; `--list` prints the register. | `TILE_CASES: <n> registered, ... 0 failed, 0 harness errors` |
 | `bash tests/tile_mutations.sh` | P9: 17 named source mutations (endpoint choice, blank-endpoint fallback, text-sorted time, label-sorted overflow, identity from sorted index, change sign, blank operand skipped, C domain without overflow, A zero colour, HC opacity, Escape always consumed, wrong resource key, pane visibility, point cap, highlight population, point identity, alias whitespace), each at an anchor matching exactly once, rebuilt, and caught by its named case; plus the constant-identity host control that must turn B11 red (P6). | `TILE_MUTATIONS_EXIT 0` |
 | `python3 tests/tile_overlap_check.py` | P10: every tile fixture x style x light/dark/HC x narrow/wide: no text overlap, no clipping, no split word, no resource key as text, no NaN/Infinity in SVG, map fills 95% at wide. `--inject-css` is the sensitivity control (forced overlap must turn it red). | `OVERLAP: <n> cases, 0 findings, 0 harness errors` |
 
@@ -29,7 +29,19 @@ signature is rejected by the real ECDSA check. To reach the scope and expiry bra
 be produced here.
 
 Case matrix per fixture: light and dark at narrow 360x520 and wide 1024x560, plus high contrast at narrow
-and wide. Fixtures come from `python3 tests/make_fixtures.py` (`fixtures.json` legacy set,
+and wide.
+
+Dark: the visual paints its own surface from the shared Background card, so a dark page alone renders the LIGHT
+theme. The recorded legacy matrix (`control.sh`, `baselines/`) was captured that way, so its `dark` cases are
+light-theme duplicates; it keeps that input forever (baselines are never re-recorded). Everything written for the
+tiles uses a real dark surface (`objects.background.backgroundColor`, `render.DARK_OBJECTS`): `render.py
+--real-dark`, `tile_overlap_check.py` (a dark case whose surface is not dark is a finding) and `tile_cases.py`
+(Codex Dark plus the dark Background). H01 guards it (dark PNG differs from light and the tile surface is dark, for
+every fixture, on the Auto and the forced-Codex path); H02 asserts WCAG contrast, text 4.5:1 and marks 3:1 against
+the colour each sits on, in light and dark.
+
+`bash tests/render_matrix.sh DIR` renders the review matrix: every tile fixture (light, real dark, HC; narrow,
+wide) plus Card grid captures from the control fixtures, so tiles and cards can be compared side by side. Fixtures come from `python3 tests/make_fixtures.py` (`fixtures.json` legacy set,
 `fixtures_defect.json` the scope section 4 legacy-defect set, captured from main before any fix).
 
 What a baseline holds: `dom/<case>.txt` (normalised DOM, `normalize.js`), `calls/<case>.json` (the host

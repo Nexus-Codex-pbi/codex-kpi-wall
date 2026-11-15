@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Geographic tiles: the 55 registered cases of plan 261115-kw1 (P8), mapped one-to-one to scope section 3
-(B01-B20), section 8 (L01-L05), section 9 per-style (SA1-6, SB1-6, SC1-6) and section 9 semantic (X01-X12).
+(B01-B20), section 8 (L01-L05), section 9 per-style (SA1-6, SB1-6, SC1-6) and section 9 semantic (X01-X12),
+plus fix round 1: H01-H02 (real dark, contrast) and one F-case per fix item.
 
 Every case mounts the BUILT bundle ($KW_OUT/bundle/visual.js, `node tests/build.cjs`) through the mock host
 in headless Chromium and asserts LITERAL values (P5, P7, semantic colours as hex per theme) and agreement
@@ -12,7 +13,7 @@ half does run here).
 
   python3 tests/tile_cases.py [--only B12,X03] [--jobs N] [--list] [--perf-json FILE]
 Prints one line per case and
-  TILE_CASES: 55 registered, <p> passed, <f> failed, <e> harness errors, <d> desktop-only (G7)
+  TILE_CASES: <n> registered, <p> passed, <f> failed, <e> harness errors, <d> desktop-only (G7)
 Exit 0 every harness-runnable case passed, 1 a case failed, 2 harness error (never reported as a pass).
 """
 import argparse
@@ -240,12 +241,13 @@ class Session:
         page.add_script_tag(path=str(HERE / 'normalize.js'))
         return context, page, errors
 
-    def mount(self, rows, objects=None, theme='light', vp='wide', before=None, settle=True, secure=False, **opts):
+    def mount(self, rows, objects=None, theme='light', vp='wide', before=None, settle=True, secure=False, codex=True, **opts):
         width, height = render.VIEWPORTS[vp] if isinstance(vp, str) else vp
         if os.environ.get('KW_CONSTANT_IDENTITY'):  # negative control: every selection id the same key
             opts.setdefault('constantIdentity', True)
-        fixture = dict({'rows': rows, 'objects': render.deep_merge(theme_obj(theme), objects or {})}, **opts)
-        config = render.mount_config(fixture, theme, width, height)
+        # codex=False: the Auto theme path (no forced Codex theme); dark then comes only from objects.background.
+        fixture = dict({'rows': rows, 'objects': render.deep_merge(theme_obj(theme) if codex else {}, objects or {})}, **opts)
+        config = render.mount_config(fixture, theme, width, height, real_dark=True)
         if secure:
             context, page, errors = self.secure_page(width, height)
         else:
@@ -1217,6 +1219,128 @@ def x12(s, c):
     c.eq((rx['started'], rx['failed']), (rx['finished'], []), 'rendering events balanced across every switch')
     c.true(sum(1 for h in rx['tooltipHides'] if h['immediately']) >= 4, 'every style/mode change hid the tooltip immediately')
     c.clean(m)
+
+
+# ─── Fix round 1 (H0, F1-F13) ───────────────────────────────────────────────────────────────────────
+# WCAG 2.x relative luminance and contrast, written here from the formula (not read from src/).
+def lum(css):
+    m = re.match(r'rgba?\((\d+), (\d+), (\d+)', css or '')
+    if not m:
+        return None
+
+    def lin(c):
+        c = int(c) / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    return 0.2126 * lin(m.group(1)) + 0.7152 * lin(m.group(2)) + 0.0722 * lin(m.group(3))
+
+
+def contrast(a, b):
+    la, lb = lum(a), lum(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+TEXT_MIN, NONTEXT_MIN = 4.5, 3.0  # WCAG 1.4.3 (AA text) and 1.4.11 (non-text), literal thresholds
+
+# Every visible text run and every meaningful non-text mark in each tile, with the colour it is SEEN against: the
+# composite of every ancestor background (rgba layered over the page) up to the visual's host element.
+INK_JS = r"""
+() => {
+  const parse = s => {
+    s = (s || '').trim();
+    const h = s.match(/^#([0-9a-f]{6})$/i);
+    if (h) return [parseInt(h[1].slice(0, 2), 16), parseInt(h[1].slice(2, 4), 16), parseInt(h[1].slice(4, 6), 16), 1];
+    const m = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)/);
+    return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
+  const css = c => `rgb(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])})`;
+  const over = (top, under) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat([1]);
+  const behind = el => {
+    const layers = [];
+    for (let e = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c[3] > 0) layers.push(c); if (c && c[3] >= 1) break; }
+    let acc = parse(getComputedStyle(document.body).backgroundColor) || [255, 255, 255, 1];
+    for (let i = layers.length - 1; i >= 0; i--) acc = over(layers[i], acc);
+    return acc;
+  };
+  const out = [];
+  for (const t of document.querySelectorAll('.kw-tile')) {
+    if (t.classList.contains('kw-tile-dim') || (t.style.opacity && +t.style.opacity < 1)) continue;
+    const name = (t.getAttribute('aria-label') || '').split(':')[0];
+    const surf = behind(t);
+    const walker = document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      if (!n.textContent.trim()) continue;
+      const el = n.parentElement, cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+      const ink = parse(cs.color);
+      out.push({ tile: name, kind: 'text', what: el.className + ' "' + n.textContent.trim().slice(0, 24) + '"',
+                 ink: css(ink[3] < 1 ? over(ink, behind(el)) : ink), bg: css(behind(el)) });
+    }
+    const mark = (what, color) => { const c = parse(color); if (c && c[3] > 0) out.push({ tile: name, kind: 'mark', what,
+      ink: css(c[3] < 1 ? over(c, surf) : c), bg: css(surf) }); };
+    if (t.dataset.sign && t.dataset.sign !== 'none') mark('A sign outline', getComputedStyle(t).borderTopColor);
+    for (const p of t.querySelectorAll('.kw-trend-line, .kw-trend-dot, .kw-trend-zero, .kw-cols-zero')) mark(p.getAttribute('class'), p.getAttribute('stroke'));
+    for (const p of t.querySelectorAll('path.kw-col-latest, path.kw-col-history')) {
+      // A column's shape is carried by its edge when it has one (HC and C history), else by its fill.
+      const st = p.getAttribute('stroke');
+      if (st && st !== 'none') mark(p.getAttribute('class') + ' edge', st); else mark(p.getAttribute('class') + ' fill', p.getAttribute('fill'));
+    }
+    const bar = t.querySelector('.kw-bar');
+    if (bar && getComputedStyle(bar).borderTopStyle !== 'none') mark('B corner mark', getComputedStyle(bar).borderTopColor);
+    // Lit strip segments carry the accent (the corner mark's colour); unlit ones are the track, which is not
+    // needed to read the ratio (the lit run against the surface is).
+    const acc = bar ? getComputedStyle(bar).borderTopColor : null;
+    for (const seg of t.querySelectorAll('.kw-tile-strip span')) if (acc && getComputedStyle(seg).backgroundColor === acc)
+      mark('B strip segment', acc);
+  }
+  return out;
+}
+"""
+
+
+@case('H01', 'Dark is real: every tile fixture renders a dark surface whose PNG differs from light')
+def h01(s, c):
+    fixtures = render.load_fixtures('fixtures_tile.json')
+    for name, fx in fixtures.items():
+        extra = dict(types=fx.get('types'), formats=fx.get('formats'),
+                     **({'segment': True} if fx.get('segment') else {}), **({'highlight': True} if fx.get('highlight') else {}))
+        for path in ('auto', 'forced'):
+            shots, surf = {}, {}
+            for theme in ('light', 'dark'):
+                m = s.mount(fx['rows'], fx.get('objects'), theme=theme, codex=(path == 'forced'), **extra)
+                shots[theme] = render.sha(m.page.screenshot())
+                surf[theme] = m.js("() => { const el = document.querySelector('.kw-tile') || document.getElementById('host');"
+                                   " return getComputedStyle(el).backgroundColor; }")
+            c.true(shots['light'] != shots['dark'], f'{name} {path}: dark PNG is byte-identical to light')
+            c.true(lum(surf['dark']) is not None and lum(surf['dark']) < 0.2, f'{name} {path}: dark surface {surf["dark"]} is not dark')
+            c.true(lum(surf['light']) is not None and lum(surf['light']) > 0.6, f'{name} {path}: light surface {surf["light"]} is not light')
+    cfg = render.mount_config(fixtures['tile-b'], 'dark', 1024, 560, real_dark=True)
+    c.eq(cfg['objects'].get('background'), render.DARK_OBJECTS['background'], 'real dark sets objects.background.backgroundColor')
+    c.eq(cfg['objects'].get('codexTheme'), None, 'render/overlap dark is the Auto path (no forced Codex theme)')
+    legacy = render.mount_config(fixtures['tile-b'], 'dark', 1024, 560)
+    c.eq(legacy['objects'].get('background'), None, 'the legacy control matrix (control.sh) is unchanged: no background object')
+
+
+@case('H02', 'Contrast: tile text >= 4.5:1 and meaningful marks >= 3:1 against what they sit on, light and dark')
+def h02(s, c):
+    fixtures = render.load_fixtures('fixtures_tile.json')
+    for name in ('tile-a', 'tile-b', 'tile-b-bound', 'tile-b-static', 'tile-c', 'tile-a-overflow', 'tile-c-highlight'):
+        fx = fixtures[name]
+        for theme in ('light', 'dark'):
+            for direction in (('neutral', 'upIsGood') if name in ('tile-b', 'tile-c') else ('neutral',)):
+                objects = render.deep_merge(fx.get('objects'), {'tileMap': {'directionLogic': direction}}) if direction != 'neutral' else fx.get('objects')
+                m = s.mount(fx['rows'], objects, theme=theme, types=fx.get('types'), formats=fx.get('formats'),
+                            **({'highlight': True} if fx.get('highlight') else {}))
+                marks = m.js(INK_JS)
+                kinds = {k['what'].split(' ')[0] if k['kind'] == 'mark' else 'text' for k in marks}
+                want = {'tile-a': {'text', 'A', 'kw-trend-line', 'kw-trend-dot', 'kw-trend-zero'},
+                        'tile-b': {'text', 'B', 'kw-trend-line', 'kw-trend-dot', 'kw-trend-zero'},
+                        'tile-b-bound': {'text', 'B'}, 'tile-c': {'text', 'kw-col-latest', 'kw-col-history', 'kw-cols-zero'}}.get(name, {'text'})
+                c.true(want <= kinds, f'{name} {theme}: measured kinds {sorted(kinds)} miss {sorted(want - kinds)}')
+                for k in marks:
+                    need = TEXT_MIN if k['kind'] == 'text' else NONTEXT_MIN
+                    r = contrast(k['ink'], k['bg'])
+                    c.true(r >= need, f'{name} {theme} {direction} {k["tile"]} {k["what"]}: {k["ink"]} on {k["bg"]} = {r:.2f}:1 (< {need})')
 
 
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────

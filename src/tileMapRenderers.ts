@@ -692,8 +692,17 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
             attrs.stroke = ctx.fg;
             attrs["stroke-width"] = "1";
             attrs["vector-effect"] = "non-scaling-stroke";
+        } else if (latest) {
+            attrs.fill = ink;
         } else {
-            attrs.fill = latest ? ink : toRgba(ink, 30);
+            // History: a light tint inside a full-ink 1px edge. A 70% tint alone
+            // measured 2.56:1 on the light C surface (WCAG 1.4.11 needs 3:1);
+            // the edge carries the shape at the ink's own contrast and the tint
+            // keeps history visibly lighter than the solid latest column.
+            attrs.fill = toRgba(ink, 60);
+            attrs.stroke = ink;
+            attrs["stroke-width"] = "1";
+            attrs["vector-effect"] = "non-scaling-stroke";
         }
         svgEl("path", attrs, svg);
     });

@@ -29,6 +29,13 @@ THEMES = {
     'dark': {'pageBackground': '#07071a'},
     'hc': {'pageBackground': '#000000', 'highContrast': True},
 }
+# The visual paints its own surface from the shared Background card (visual.ts themeFor(background.backgroundColor)),
+# so a dark PAGE alone renders the light theme: every `dark` PNG of the recorded legacy matrix is byte-identical to
+# its light twin. `real_dark` (render.py --real-dark; always on in the tile overlap check and tile cases) also sets
+# objects.background.backgroundColor, which is what a customer does. The legacy control (control.sh) does NOT pass
+# it: baselines/ were recorded without it and are never re-recorded.
+DARK_SURFACE = '#07071a'
+DARK_OBJECTS = {'background': {'backgroundColor': {'solid': {'color': DARK_SURFACE}}}}
 # Fixture keys copied verbatim into the mount config (everything except rows/objects).
 PASSTHROUGH = ('segment', 'formats', 'types', 'noDataView', 'noValues', 'licencePlans', 'noLicenseManager',
                'licenceReject', 'licenceThrow', 'licenceDelayMs', 'categoryOrder', 'highlight', 'noIdentity',
@@ -81,9 +88,12 @@ def make_page(browser, width, height, bundle):
     return context, page, errors
 
 
-def mount_config(fixture, theme, width, height, overlay=None, extra=None):
+def mount_config(fixture, theme, width, height, overlay=None, extra=None, real_dark=False):
+    objects = deep_merge(fixture.get('objects', {}), overlay or {})
+    if real_dark and theme == 'dark':
+        objects = deep_merge(DARK_OBJECTS, objects)  # a fixture's own Background setting still wins
     config = deep_merge({'width': width, 'height': height, 'rows': fixture['rows'],
-                         'objects': deep_merge(fixture.get('objects', {}), overlay or {}), 'strings': strings()}, THEMES[theme])
+                         'objects': objects, 'strings': strings()}, THEMES[theme])
     for key in PASSTHROUGH:
         if key in fixture:
             config[key] = fixture[key]
@@ -91,9 +101,9 @@ def mount_config(fixture, theme, width, height, overlay=None, extra=None):
     return config
 
 
-def render_case(browser, bundle, name, fixture, theme, vp, overlay, out_dir, png=True):
+def render_case(browser, bundle, name, fixture, theme, vp, overlay, out_dir, png=True, real_dark=False):
     width, height = VIEWPORTS[vp] if isinstance(vp, str) else vp
-    config = mount_config(fixture, theme, width, height, overlay)
+    config = mount_config(fixture, theme, width, height, overlay, real_dark=real_dark)
     context, page, errors = make_page(browser, width, height, bundle)
     result = {'case': name, 'pageErrors': errors}
     try:
@@ -124,12 +134,12 @@ def render_case(browser, bundle, name, fixture, theme, vp, overlay, out_dir, png
 
 def _worker(batch):
     from playwright.sync_api import sync_playwright
-    cases, fixtures, bundle, overlay, out_dir, png = batch
+    cases, fixtures, bundle, overlay, out_dir, png, real_dark = batch
     out = []
     with sync_playwright() as runner:
         browser = runner.chromium.launch(executable_path=CHROME, headless=True, args=['--no-sandbox'])
         for name, fx, theme, vp in cases:
-            out.append(render_case(browser, Path(bundle), name, fixtures[fx], theme, vp, overlay, Path(out_dir), png))
+            out.append(render_case(browser, Path(bundle), name, fixtures[fx], theme, vp, overlay, Path(out_dir), png, real_dark))
         browser.close()
     return out
 
@@ -144,6 +154,8 @@ def main():
     ap.add_argument('--bundle', default='')
     ap.add_argument('--jobs', type=int, default=int(os.environ.get('KW_JOBS', '12')))
     ap.add_argument('--no-png', action='store_true')
+    ap.add_argument('--real-dark', action='store_true',
+                    help='dark cases also set objects.background.backgroundColor (never used by control.sh)')
     args = ap.parse_args()
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -156,7 +168,7 @@ def main():
     if not bundle.exists():
         sys.exit(f'missing bundle {bundle}: run node tests/build.cjs first')
     jobs = max(1, min(args.jobs, len(cases)))
-    batches = [(cases[i::jobs], fixtures, str(bundle), overlay, str(out_dir), not args.no_png) for i in range(jobs)]
+    batches = [(cases[i::jobs], fixtures, str(bundle), overlay, str(out_dir), not args.no_png, args.real_dark) for i in range(jobs)]
     results = []
     with ProcessPoolExecutor(max_workers=jobs) as pool:
         for part in pool.map(_worker, batches):

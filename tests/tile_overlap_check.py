@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """P10: overlap and clipping check for Geographic tiles.
 
-Runs every fixture in tests/fixtures_tile.json (or --fixtures) in every style x light, dark and high
+Runs every fixture in tests/fixtures_tile.json (or --fixtures) in every style x light, dark (a REAL dark surface:
+objects.background.backgroundColor, render.DARK_OBJECTS; a dark case whose surface is not dark is a finding) and high
 contrast x narrow 360x520 and wide 1024x560 (HC at both), mounted through the real bundle and mock host,
 and asserts on the laid-out DOM:
   1. no text overlaps other text (per text node, client rects of a Range; 0.5px tolerance);
@@ -94,6 +95,18 @@ CHECK_JS = r"""
 """
 
 
+# Relative luminance (WCAG) of the first tile's background, or of the visual's own surface for state fixtures.
+SURFACE_JS = r"""
+() => {
+  const el = document.querySelector('.kw-tile') || document.getElementById('host');
+  const m = (getComputedStyle(el).backgroundColor || '').match(/rgba?\((\d+), (\d+), (\d+)/);
+  if (!m) return null;
+  const lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  return 0.2126 * lin(+m[1]) + 0.7152 * lin(+m[2]) + 0.0722 * lin(+m[3]);
+}
+"""
+
+
 def cases_for(fixtures, names):
     out = []
     for fx in names:
@@ -115,7 +128,7 @@ def _worker(batch):
             name = f'{fx}__{style or "-"}__{theme}__{vp}'
             width, height = render.VIEWPORTS[vp]
             overlay = {'tileMap': {'style': style}} if style else {}
-            config = render.mount_config(fixtures[fx], theme, width, height, overlay)
+            config = render.mount_config(fixtures[fx], theme, width, height, overlay, real_dark=True)
             context, page, errors = render.make_page(browser, width, height, Path(bundle))
             try:
                 page.evaluate('c => KW.mountVisual(c)', config)
@@ -128,6 +141,10 @@ def _worker(batch):
                     f.append(f"map fill {r['fill']['w']:.3f} x {r['fill']['h']:.3f} of root (< 0.95 on both)")
                 if errors:
                     f.append(f'page errors: {errors[:2]}')
+                # H0 guard: a dark case must actually render dark (the surface comes from objects.background).
+                lum = page.evaluate(SURFACE_JS)
+                if theme == 'dark' and not (lum is not None and lum < 0.2):
+                    f.append(f'dark case rendered a light surface (relative luminance {lum})')
                 results.append({'case': name, 'findings': f, 'fill': r['fill'], 'tiles': r['tiles'], 'texts': r['texts']})
             except Exception as error:
                 results.append({'case': name, 'error': str(error)})

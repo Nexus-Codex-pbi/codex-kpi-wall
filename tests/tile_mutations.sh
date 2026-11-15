@@ -7,6 +7,8 @@
 #   * a host-level negative control (constant selection identity) must turn B11 red (P6).
 # Each file is restored with `git checkout -- <file>`; src must be clean before and after.
 #   bash tests/tile_mutations.sh       prints TILE_MUTATIONS_EXIT 0 when every mutation was caught
+#   KW_MUT_ONLY=MT18,MT19 bash tests/tile_mutations.sh   runs only those mutations (and their targets' pre-flight);
+#   a subset run is never the final evidence: the full run is.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
@@ -38,6 +40,8 @@ MT14-point-cap-keeps-oldest @@ src/tileMap.ts @@ obs = obs.slice(obs.length - TI
 MT15-highlight-population-ignored @@ src/tileMap.ts @@ reading: highlighting ? highlight : value, @@ reading: value, @@ B07
 MT16-point-identity-region-only @@ src/tileMapRenderers.ts @@ const ids = cols.time ? ctx.selectionId([cols.label, cols.time], p.row) : ctx.selectionId([cols.label], p.row); @@ const ids = ctx.selectionId([cols.label], p.row); @@ B16
 MT17-alias-whitespace-not-collapsed @@ src/tileLayouts.ts @@ return label.trim().replace(/\s+/g, " ").toUpperCase(); @@ return label.trim().toUpperCase(); @@ B15
+MT18-tiles-ignore-theme @@ src/visual.ts @@ renderTileMap(this.tileCtx(theme, codex), dv as DataView, model, wrap); @@ renderTileMap(this.tileCtx("light", codex), dv as DataView, model, wrap); @@ H01
+MT19-history-tint-without-edge @@ src/tileMapRenderers.ts @@ attrs.stroke = ink; @@ attrs.stroke = "none"; @@ H02
 EOF
 )
 
@@ -48,6 +52,11 @@ run_cases() {  # $1 = comma list -> exit code of tile_cases.py
 
 # Pre-flight: the unmutated build and every target case must pass.
 node "$HERE/build.cjs" > "$KW_OUT/build.log" 2>&1 || { cat "$KW_OUT/build.log"; echo "TILE_MUTATIONS: base build failed"; echo "TILE_MUTATIONS_EXIT 2"; exit 2; }
+if [ -n "${KW_MUT_ONLY:-}" ]; then
+  MUTATIONS=$(echo "$MUTATIONS" | awk -F$'\x1f' -v only=",$KW_MUT_ONLY," '{ split($1, a, "-"); if (index(only, "," a[1] ",")) print }')
+  [ -n "$MUTATIONS" ] || { echo "TILE_MUTATIONS: KW_MUT_ONLY matched nothing"; echo "TILE_MUTATIONS_EXIT 2"; exit 2; }
+  echo "SUBSET: $KW_MUT_ONLY"
+fi
 targets=$(echo "$MUTATIONS" | awk -F$'\x1f' '{print $NF}' | sort -u | paste -sd, -)
 run_cases "B11,$targets"; rc=$?
 if [ $rc -ne 0 ]; then
