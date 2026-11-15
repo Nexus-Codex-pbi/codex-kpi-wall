@@ -629,8 +629,11 @@ def b15(s, c):
     rows = [{'cardLabel': lab, 'value': i + 1} for i, lab in enumerate(labels)]
     m = s.mount(rows, tile('wallCards'), formats=FMT)
     c.agree(m.model(), ref.build(rows))
-    for t, lab in zip(m.tiles(), labels):
+    tiles = m.tiles()
+    for lab in labels:
+        # Looked up by code, not DOM position: tiles join the DOM in map order (W8), not delivery order.
         code = ref.au_lookup(lab)
+        t = by_aria(tiles, code)
         _, col, row = ref.AU[code]
         c.eq((t['gridColumn'], t['gridRow'], t['over']), (str(col + 1), str(row + 1), False), f'{lab!r} placed as {code}')
     rows = [{'cardLabel': i + 1, 'value': i + 1} for i in range(8)]
@@ -1602,7 +1605,8 @@ def f07(s, c):
         one = '1' if kind == 'computed' else '50.0%'
         c.eq((p['WA']['text'], rgb_part(p['WA']['bg'])), (f'{UP} {one}', rgb(h['success'])), f'{kind} WA visible rise: up arrow, success')
         if kind == 'computed':
-            m.act('.kw-tile', 1, 'focus')
+            # VIC by code, not DOM position (tiles join the DOM in map order, W8).
+            m.act('.kw-tile', [x['aria'].split(',')[0] for x in m.tiles()].index('VIC'), 'focus')
             items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
             c.eq(items.get(S('TileMap_Tip_ChangeComputed')), '0', 'VIC -0 computed change reads 0 in the tooltip (never -0)')
         hm = s.mount(rows, tile('wallCards', directionLogic='upIsGood'), theme='hc', types=NUM, formats=fmt)
