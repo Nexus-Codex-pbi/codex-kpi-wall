@@ -93,7 +93,9 @@ export interface TileCtx {
     /** Wall-level inks (notices, key lines, overflow caption). */
     wallInk: string;
     wallMuted: string;
-    border: { width: number; color: string; radius: number | null };
+    /** hcWidth: the tile border width high contrast uses at the same settings
+     *  (the too-small decision reserves it in every theme, #1138 U3). */
+    border: { width: number; hcWidth: number; color: string; radius: number | null };
     gap: number;
     locale: string | undefined;
     text(key: string, vars?: Record<string, string | number>): string;
@@ -297,13 +299,23 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
     }
 
     const keyLines: string[] = [];
+    // Each key line's short variant (resources): what a one-line key shows
+    // instead of an ellipsis that would cut its meaning or a number (#1138 U2).
+    const keyShort: string[] = [];
     // "dashed line is zero" only when a tile drew one: trends use their own
     // range, so all-positive or all-negative data draws none (#1138 W2).
-    if (ctx.style === "signedTrend") keyLines.push(ctx.text(keyState.zero ? "TileMap_Key_A" : "TileMap_Key_A_NoZero"));
+    if (ctx.style === "signedTrend") {
+        keyLines.push(ctx.text(keyState.zero ? "TileMap_Key_A" : "TileMap_Key_A_NoZero"));
+        keyShort.push(ctx.text("TileMap_Key_A_Short"));
+    }
     if (ctx.style === "sharedColumns") {
-        keyLines.push(ctx.valueFormatType() === "text" ? ctx.text("TileMap_Key_C_Text")
+        const text = ctx.valueFormatType() === "text", M = text || model.cDomain.zero ? "" : headlineOf(ctx, model.cDomain.M, null, cols);
+        keyLines.push(text ? ctx.text("TileMap_Key_C_Text")
             : model.cDomain.zero ? ctx.text("TileMap_Key_C_Zero")
-            : ctx.text("TileMap_Key_C", { M: headlineOf(ctx, model.cDomain.M, null, cols) }));
+            : ctx.text("TileMap_Key_C", { M }));
+        keyShort.push(text ? ctx.text("TileMap_Key_C_Text_Short")
+            : model.cDomain.zero ? ctx.text("TileMap_Key_C_Zero_Short")
+            : ctx.text("TileMap_Key_C_Short", { M }));
     }
     // B: what the change pill compares (a computed change only), then that each
     // trend has its own scale, with "dashed line is zero" only when a tile drew
@@ -312,23 +324,36 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
         const parts: string[] = [];
         if (keyState.computed) parts.push(ctx.text("TileMap_Key_B"));
         if (keyState.trend) parts.push(ctx.text(keyState.zero ? "TileMap_Key_B_Trend" : "TileMap_Key_B_TrendNoZero"));
-        if (parts.length) keyLines.push(parts.join(" "));
+        if (parts.length) {
+            keyLines.push(parts.join(" "));
+            keyShort.push(keyState.computed && keyState.trend ? ctx.text("TileMap_Key_B_Short")
+                : keyState.trend ? ctx.text("TileMap_Key_B_TrendNoZero") : parts[0]);
+        }
     }
     if (keyLines.length) {
         const key = div("kw-map-key", wrap);
-        for (const line of keyLines) {
+        keyLines.forEach((line, i) => {
             const p = div("kw-map-key-line", key);
             p.style.color = ctx.hc ? ctx.fg : ctx.wallMuted;
             p.textContent = line;
-        }
+            p.dataset.short = keyShort[i];
+        });
     }
 
-    const laid = fitTracks(ctx, model, body, map, tiles, over, overTiles);
-    if (laid.fit === "scroll") enableScroll(ctx, wrap, body, map);
+    let laid = fitTracks(ctx, model, body, map, tiles, over, overTiles);
+    if (laid.fit === "scroll") {
+        enableScroll(ctx, wrap, body, map);
+        // The sideways notice takes height from the map region after the fit:
+        // fit again, so the region scrolls rather than hiding its last row (#1138 U1).
+        if (!body.classList.contains("kw-map-vscroll") && body.scrollHeight > body.clientHeight + 1) {
+            laid = fitTracks(ctx, model, body, map, tiles, over, overTiles);
+        }
+    }
     if (!keepMapRow(ctx, wrap, body, map, laid)) {
         renderTooSmall(ctx, wrap);
         return { keyLines };
     }
+    endOnRow(body);
     enableVCue(body);
     return { keyLines };
 }
@@ -831,6 +856,9 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
             pill.style.background = hc ? "transparent" : toRgba(pillHex, 85);
             if (!hc && codex.neon) pill.style.boxShadow = neonShadow(pillHex, codex.glow);
             if (hc) pill.style.border = `1px ${zero ? "dashed" : "solid"} ${ctx.fg}`;
+            // High contrast outlines the pill (1px a side), so its row is 2px taller
+            // there: the too-small decision counts it in every theme (#1138 U3).
+            el.dataset.hcGrow = String(Number(el.dataset.hcGrow || 0) + 2);
             ctx.applyTypography(pill, cs, { on: "700", off: "500" });
             const m = marginsFor(String(cs.changeAlign?.value ?? "left"));
             pill.style.marginLeft = m.left;
@@ -875,6 +903,8 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
             }
             strip.appendChild(seg);
         }
+        // An unlit segment is outlined in high contrast (#1138 U3, as the pill).
+        if (lit < 10) el.dataset.hcGrow = String(Number(el.dataset.hcGrow || 0) + 2);
     }
     if (ctx.showTrend && r.obs.length > 1) {
         const svg = trendSvg("kw-trend kw-trend-b");
@@ -1171,8 +1201,9 @@ function measureTiles(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles
 /** One whole tile row stays in the map region (#1138 V1): when the region is
  *  shorter than the top padding plus one row (the overflow caption too when no
  *  region is placed), the notices box is capped to whole lines (at least one;
- *  the rest scroll in its own box, with its cue), then the key line ellipsises
- *  to one line with its full text in its title. False when even that leaves
+ *  the rest scroll in its own box, with its cue), then the key line goes to
+ *  one line (its short variant when the full one does not fit, #1138 U2) with
+ *  its full text in its title. False when even that leaves
  *  no whole row: the caller states that the visual is too small. */
 function keepMapRow(ctx: TileCtx, wrap: HTMLDivElement, body: HTMLDivElement, map: HTMLDivElement, laid: TileLaid): boolean {
     // An empty map's first row is the overflow row, under its caption: measure
@@ -1180,7 +1211,12 @@ function keepMapRow(ctx: TileCtx, wrap: HTMLDivElement, body: HTMLDivElement, ma
     // (the overflow row's tiles hug their content, not the map's row track).
     const first = map.classList.contains("kw-map-empty") ? body.querySelector(".kw-map-overflow-row .kw-tile") as HTMLElement | null : null;
     const offset = first ? first.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientTop + body.scrollTop : laid.pad;
-    const need = offset + (first ? Math.max(laid.rowH, first.getBoundingClientRect().height) : laid.rowH);
+    // Theme-independent (#1138 U3): a row is as tall as its high-contrast tile
+    // (a wider border, and the pill and unlit strip outlines its tiles mark), so
+    // switching theme never changes the decision.
+    const hcGrow = Math.max(0, ...(Array.from(body.querySelectorAll(".kw-tile")) as HTMLElement[]).map(t => Number(t.dataset.hcGrow || 0)));
+    const hcExtra = ctx.hc ? 0 : 2 * Math.max(0, ctx.border.hcWidth - ctx.border.width) + hcGrow;
+    const need = offset + (first ? Math.max(laid.rowH, first.getBoundingClientRect().height) : laid.rowH) + hcExtra;
     const short = (): boolean => body.clientHeight + 0.5 < need;
     if (!short()) return true;
     const notices = wrap.querySelector(".kw-map-notices") as HTMLDivElement | null;
@@ -1195,10 +1231,37 @@ function keepMapRow(ctx: TileCtx, wrap: HTMLDivElement, body: HTMLDivElement, ma
         const key = wrap.querySelector(".kw-map-key") as HTMLDivElement | null;
         if (key) {
             key.classList.add("kw-map-key-one");
-            for (const line of Array.from(key.querySelectorAll(".kw-map-key-line")) as HTMLElement[]) line.title = line.textContent || "";
+            for (const line of Array.from(key.querySelectorAll(".kw-map-key-line")) as HTMLElement[]) {
+                // The full text stays in the title and the accessible name; an
+                // ellipsis would cut the meaning or a number, so the short
+                // variant shows instead when the full line does not fit (#1138 U2).
+                const full = line.textContent || "";
+                line.title = full;
+                line.setAttribute("role", "note");
+                line.setAttribute("aria-label", full);
+                if (line.scrollWidth > line.clientWidth + 1 && line.dataset.short) line.textContent = line.dataset.short;
+            }
         }
     }
     return !short();
+}
+
+/** The end of vertical scroll rests on a tile row (#1138 U1): when the
+ *  region's largest scroll position falls inside a row, an end spacer
+ *  stretches it to the next snap position (a tile or the overflow caption at
+ *  the scroll padding), so every resting position is a row boundary. */
+function endOnRow(body: HTMLDivElement): void {
+    if (!body.classList.contains("kw-map-vscroll")) return;
+    const max = body.scrollHeight - body.clientHeight;
+    if (max <= 1) return;
+    const pad = parseFloat(getComputedStyle(body).scrollPaddingTop) || 0;
+    const origin = body.getBoundingClientRect().top + body.clientTop - body.scrollTop;
+    const stops = (Array.from(body.querySelectorAll(".kw-tile, .kw-map-overflow-caption")) as HTMLElement[])
+        .map(e => e.getBoundingClientRect().top - origin - pad).filter(y => y >= max - 0.5).sort((a, b) => a - b);
+    if (!stops.length || stops[0] - max <= 0.5) return;
+    const spacer = div("kw-map-endpad", body);
+    spacer.setAttribute("aria-hidden", "true");
+    spacer.style.height = `${stops[0] - max}px`;
 }
 
 /** Cap a scrolling text box to whole lines within `budget` px (never fewer
@@ -1215,7 +1278,9 @@ function capLines(box: HTMLDivElement, budget: number): void {
     if (!bottoms.length) return;
     bottoms.sort((a, b) => a - b);
     let h = bottoms[0];
-    for (const b of bottoms) if (b <= budget) h = b;
+    // The budget is the whole box: its top and bottom borders count (#1138 U3).
+    const frame = box.offsetHeight - box.clientHeight;
+    for (const b of bottoms) if (b + frame <= budget) h = b;
     box.style.maxHeight = `${h + box.clientTop + (box.offsetHeight - box.clientHeight - box.clientTop)}px`;
 }
 

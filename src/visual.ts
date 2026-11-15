@@ -1234,7 +1234,7 @@ export class Visual implements IVisual {
             highlightActive: this.highlightActive,
             wallInk: ink,
             wallMuted: mutedInk(ink, this.wallSurfaceHex),
-            border: { width: cellBorder ? cellBorder.width : (hc ? 2 : 1), color: borderColor, radius: cellBorder ? cellBorder.radius : null },
+            border: { width: cellBorder ? cellBorder.width : (hc ? 2 : 1), hcWidth: cellBorder ? cellBorder.width : 2, color: borderColor, radius: cellBorder ? cellBorder.radius : null },
             gap: this.formattingSettings.layout.cardGap.value ?? 14,
             locale: this.host?.locale,
             text: (key, vars) => this.tileText(key, vars),

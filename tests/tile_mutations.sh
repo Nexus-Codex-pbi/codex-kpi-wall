@@ -73,7 +73,7 @@ MT47-c-null-slot-unpickable @@ src/tileMapRenderers.ts @@ return i === undefined
 MT48-cap-delivered-order-only @@ src/tileMap.ts @@ order = all.filter(key => first.has(key) || room-- > 0); @@ order = all.slice(0, TILE_REGION_CAP + 0 * room); @@ S08
 MT49-no-match-ignores-row-cap @@ src/tileMapRenderers.ts @@ if (model.noMatch) out.push(n.droppedRows > 0 @@ if (model.noMatch) out.push(n.droppedRows < 0 @@ S08
 MT50-c-tooltip-model-format @@ src/tileMapRenderers.ts @@ const valueText = (v: number): string => ctx.style === "sharedColumns" ? headlineFull @@ const valueText = (v: number): string => ctx.style === "sharedColumnsX" ? headlineFull @@ S09
-MT51-c-text-key-zero-claim @@ src/tileMapRenderers.ts @@ keyLines.push(ctx.valueFormatType() === "text" ? ctx.text("TileMap_Key_C_Text") @@ keyLines.push(ctx.valueFormatType() === "textX" ? ctx.text("TileMap_Key_C_Text") @@ S09
+MT51-c-text-key-zero-claim @@ src/tileMapRenderers.ts @@ const text = ctx.valueFormatType() === "text", M = @@ const text = ctx.valueFormatType() === "textX", M = @@ S09
 MT52-blank-label-empty @@ src/tileMapRenderers.ts @@ if (raw == null || String(raw).trim() === "") return ctx.text("TileMap_Label_Blank"); @@ if (raw == null) return r.label; @@ S10
 MT53-rounded-zero-keeps-minus @@ src/tileMapRenderers.ts @@ return n !== 0 && !shownNonZero(text) ? fmt(0) : text; @@ return text; @@ S11
 MT54-A-rounded-zero-signed @@ src/tileMapRenderers.ts @@ shownNonZero(headlineOf(ctx, reading, undefined, cols)) ? reading : 0; @@ shownNonZero("1") ? reading : 0; @@ S11
@@ -111,19 +111,28 @@ MT85-b-key-no-trend-clause @@ src/tileMapRenderers.ts @@ if (keyState.trend) par
 MT86-b-key-always-claims-zero @@ src/tileMapRenderers.ts @@ ctx.text(keyState.zero ? "TileMap_Key_B_Trend" : "TileMap_Key_B_TrendNoZero") @@ ctx.text(keyState.zero || true ? "TileMap_Key_B_Trend" : "TileMap_Key_B_TrendNoZero") @@ Z02
 MT87-b-key-drops-change-source @@ src/tileMapRenderers.ts @@ if (keyState.computed) parts.push(ctx.text("TileMap_Key_B")); @@ if (keyState.computed && false) parts.push(ctx.text("TileMap_Key_B")); @@ Z02
 MT88-map-row-never-kept @@ src/tileMapRenderers.ts @@ const short = (): boolean => body.clientHeight + 0.5 < need; @@ const short = (): boolean => false; @@ V01
-MT89-notices-cap-cuts-a-line @@ src/tileMapRenderers.ts @@ for (const b of bottoms) if (b <= budget) h = b; @@ for (const b of bottoms) if (b <= budget) h = b; h -= 6; @@ V01
+MT89-notices-cap-cuts-a-line @@ src/tileMapRenderers.ts @@ for (const b of bottoms) if (b + frame <= budget) h = b; @@ for (const b of bottoms) if (b + frame <= budget) h = b; h -= 6; @@ V01
 MT90-too-small-keeps-slivers @@ src/tileMapRenderers.ts @@ renderTooSmall(ctx, wrap); @@ void renderTooSmall; @@ V01
-MT91-one-line-key-loses-its-text @@ src/tileMapRenderers.ts @@ line.title = line.textContent || ""; @@ line.title = ""; @@ V01
+MT91-one-line-key-loses-its-text @@ src/tileMapRenderers.ts @@ line.title = full; @@ line.title = ""; @@ V01
 MT92-empty-map-keeps-height @@ style/visual.less @@ .kw-map.kw-map-empty { @@ .kw-map.kw-map-empty-off { @@ V02
 MT93-empty-map-never-flagged @@ src/tileMapRenderers.ts @@ map.classList.toggle("kw-map-empty", model.placed.length === 0); @@ map.classList.toggle("kw-map-empty", model.placed.length === -1); @@ V02
 MT94-vcue-below-always @@ src/tileMapRenderers.ts @@ box.classList.toggle("kw-fade-b", rest > 1); @@ box.classList.toggle("kw-fade-b", true); @@ V03
 MT95-vcue-not-updated-on-scroll @@ src/tileMapRenderers.ts @@ box.addEventListener("scroll", edges, { passive: true }); @@ void edges; @@ V03
 MT96-map-region-has-no-vcue @@ src/tileMapRenderers.ts @@ enableVCue(body); @@ void body; @@ V03
 MT97-hc-vcue-fades @@ style/visual.less @@ .kw-vcue-hc.kw-vcue.kw-fade-t, .kw-vcue-hc.kw-vcue.kw-fade-b { -webkit-mask-image: none; mask-image: none; } @@ .kw-vcue-hc-off { mask-image: none; } @@ V03
-MT98-hc-edge-below-specificity @@ style/visual.less @@ .kw-vcue.kw-vcue-hc.kw-fade-b.kw-fade-b { border-bottom-color: var(--kw-edge); } @@ .kw-vcue-hc.kw-fade-b { border-bottom-color: var(--kw-edge); } @@ V03
+MT98-hc-edge-below-specificity @@ style/visual.less @@ .kw-vcue.kw-vcue-hc.kw-fade-b.kw-fade-b { border-bottom-color: var(--kw-edge); } @@ .kw-fade-b { border-bottom-color: var(--kw-edge); } @@ V03
 MT99-rows-never-snap @@ style/visual.less @@ .kw-map-body.kw-map-vscroll { scroll-snap-type: y mandatory; scroll-padding-top: 8px; } @@ .kw-map-body.kw-map-vscroll { scroll-snap-type: none; } @@ V03
 MT100-caption-not-a-rest-position @@ style/visual.less @@ .kw-map-vscroll .kw-map-overflow-caption { scroll-snap-align: start; } @@ .kw-map-vscroll .kw-map-overflow-caption { scroll-snap-align: none; } @@ V02
-MT101-empty-map-row-from-track-height @@ src/tileMapRenderers.ts @@ const need = offset + (first ? Math.max(laid.rowH, first.getBoundingClientRect().height) : laid.rowH); @@ const need = offset + laid.rowH; @@ V02
+MT101-empty-map-row-from-track-height @@ src/tileMapRenderers.ts @@ const need = offset + (first ? Math.max(laid.rowH, first.getBoundingClientRect().height) : laid.rowH) + hcExtra; @@ const need = offset + laid.rowH + hcExtra; @@ V02
+MT102-end-not-on-a-row @@ src/tileMapRenderers.ts @@ endOnRow(body); @@ void endOnRow; @@ U01
+MT103-end-spacer-half @@ src/tileMapRenderers.ts @@ spacer.style.height = `${stops[0] - max}px`; @@ spacer.style.height = `${(stops[0] - max) / 2}px`; @@ U01
+MT104-sideways-notice-no-refit @@ src/tileMapRenderers.ts @@ if (!body.classList.contains("kw-map-vscroll") && body.scrollHeight > body.clientHeight + 1) { @@ if (false) { @@ U01
+MT105-one-line-key-ellipsises @@ src/tileMapRenderers.ts @@ if (line.scrollWidth > line.clientWidth + 1 && line.dataset.short) line.textContent = line.dataset.short; @@ void line.dataset.short; @@ U02
+MT106-a-short-is-the-full-key @@ src/tileMapRenderers.ts @@ keyShort.push(ctx.text("TileMap_Key_A_Short")); @@ keyShort.push(ctx.text("TileMap_Key_A")); @@ U02
+MT107-decision-follows-theme @@ src/tileMapRenderers.ts @@ const hcExtra = ctx.hc ? 0 : 2 * Math.max(0, ctx.border.hcWidth - ctx.border.width) + hcGrow; @@ const hcExtra = ctx.hc ? 0 : 0 * hcGrow; @@ U03
+MT108-strip-outline-not-counted @@ src/tileMapRenderers.ts @@ if (lit < 10) el.dataset.hcGrow @@ if (lit < 0) el.dataset.hcGrow @@ U03
+MT109-reserve-hc-only @@ style/visual.less @@ .kw-map-body.kw-map-vscroll, .kw-map-notices.kw-map-notices-capped { @@ .kw-map-body.kw-map-vscroll.kw-vcue-hc, .kw-map-notices-capped.kw-vcue-hc { @@ U03
+MT110-cap-ignores-frame @@ src/tileMapRenderers.ts @@ const frame = box.offsetHeight - box.clientHeight; @@ const frame = 0; @@ U03
 EOF
 )
 
