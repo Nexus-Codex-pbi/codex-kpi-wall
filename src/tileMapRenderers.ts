@@ -54,6 +54,10 @@ export interface TileWire {
     tipCount: number;
     /** Horizontal position of each point across the trend, 0..1; -1 static. */
     tipX: number[];
+    /** C only: the shared period slot count. The pointer then answers the slot
+     *  under it (a blank observation too, as "No data"), and an empty slot
+     *  shows no tooltip; 0 = nearest drawn point (A, B) (#1138 S7). */
+    tipSlots: number;
     /** The tooltip at point i, built on first show and kept: building every
      *  point's tooltip up front cost seconds at 100 regions x 120 points. */
     tip: (i: number) => TileTip | null;
@@ -468,6 +472,7 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
         ariaLabel: aria,
         tipCount: r.obs.length,
         tipX,
+        tipSlots: ctx.style === "sharedColumns" && cols.time ? Math.max(1, model.slots.length) : 0,
         tip,
         endTip: r.obs.length - 1,
         focusRing: hc ? ctx.fg : accentToken(ctx.theme),
@@ -483,9 +488,10 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
 /** Where each observation sits across the tile's mark area, 0..1, for the
  *  pointer: A and B draw point i at xOf(i, n) over the region's own buckets;
  *  C draws every column in its SHARED period slot (centre of the slot), so a
- *  sparse region's bars are not evenly spaced across its own observations.
- *  An observation that draws nothing (blank, or before the shared slots) is
- *  -1 and is never picked by the pointer. Static tiles are all -1. */
+ *  sparse region's bars are not evenly spaced across its own observations;
+ *  a blank C observation keeps its slot (the pointer answers "No data" there,
+ *  #1138 S7). An observation outside the shared slots is -1 and is never
+ *  picked by the pointer. Static tiles are all -1. */
 function pointerXs(ctx: TileCtx, model: TileModel, r: TileRegionModel, timeBound: boolean): number[] {
     if (!timeBound) return r.obs.map(() => -1);
     if (ctx.style !== "sharedColumns") return r.obs.map((_, i) => xOf(i, r.obs.length));
@@ -494,7 +500,7 @@ function pointerXs(ctx: TileCtx, model: TileModel, r: TileRegionModel, timeBound
     model.slots.forEach((t, i) => at.set(t, i));
     return r.obs.map(p => {
         const i = at.get(p.time as number);
-        return i === undefined || p.reading == null ? -1 : (i + 0.5) / n;
+        return i === undefined ? -1 : (i + 0.5) / n;
     });
 }
 

@@ -1312,9 +1312,17 @@ export class Visual implements IVisual {
                 const r = w.trend.getBoundingClientRect();
                 if (r.width > 0 && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6) {
                     const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-                    let best = Infinity;
-                    // x < 0: the observation draws nothing; never picked.
-                    w.tipX.forEach((x, k) => { if (x < 0) return; const d = Math.abs(x - f); if (d < best) { best = d; i = k; } });
+                    if (w.tipSlots > 0) {
+                        // C: the slot under the pointer, or nothing over an empty slot (#1138 S7).
+                        const n = w.tipSlots;
+                        const centre = (Math.min(n - 1, Math.floor(f * n)) + 0.5) / n;
+                        i = w.tipX.findIndex(x => x >= 0 && Math.abs(x - centre) < 1e-9);
+                        if (i < 0) { if (this.tileTipOpen) hide(); return; }
+                    } else {
+                        let best = Infinity;
+                        // x < 0: the observation draws nothing; never picked.
+                        w.tipX.forEach((x, k) => { if (x < 0) return; const d = Math.abs(x - f); if (d < best) { best = d; i = k; } });
+                    }
                 }
             }
             show(i, e.clientX, e.clientY);

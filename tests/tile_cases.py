@@ -1370,7 +1370,7 @@ def col_centres(t):
     return sorted(out)
 
 
-@case('F01', 'C: pointer over a bar returns that bar (shared slots), incl. a sparse region; undrawn points never picked')
+@case('F01', 'C: pointer over a bar returns that bar (shared slots), incl. a sparse region; a blank slot answers itself, an empty one nothing')
 def f01(s, c):
     rows = [{'cardLabel': 'SA', 'timeAxis': t, 'value': t * 10} for t in (1, 2, 10)] + \
            [{'cardLabel': 'VIC', 'timeAxis': t, 'value': t * 100} for t in range(1, 11)]
@@ -1384,19 +1384,18 @@ def f01(s, c):
         c.eq((r['shown'], items.get('Period'), items.get('Value'), r['tip']['keys'] if r['tip'] else None),
              (1, str(period), thousands(value), [f't.period=n:{period}&t.region=s:SA']),
              f'SA hover on the period-{period} bar returns period {period}, value {value}, its joint identity')
-    # Between bars (slot 6, empty for SA): the nearest DRAWN bar answers, never an undrawn or invented period.
+    # Between bars (slot 6, empty for SA): no tooltip at all, never an invented or neighbouring period (S7).
     r = m.js(HOVER_JS, ['SA', 0.55])
-    c.true(r['tip'] and r['tip']['keys'][0] in ('t.period=n:2&t.region=s:SA', 't.period=n:10&t.region=s:SA'),
-           f'SA empty-slot hover answers a drawn neighbour: {r["tip"] and r["tip"]["keys"]}')
+    c.eq(r['shown'], 0, f'SA empty-slot hover shows no tooltip: {r["tip"] and r["tip"]["keys"]}')
     vic = col_centres(tiles['VIC'])
     for k, (x, _) in enumerate(vic):
         tip = m.js(HOVER_JS, ['VIC', x])['tip']
         c.eq(tip['keys'] if tip else None, [f't.period=n:{k + 1}&t.region=s:VIC'], f'VIC bar {k + 1} hover')
-    # A blank observation draws no column and is not picked: NSW blank at slot 2 of [1, 2, 3].
+    # A blank observation draws no column, but its slot answers its own period as "No data" (S7).
     rows = [{'cardLabel': 'NSW', 'timeAxis': t, 'value': v} for t, v in ((1, 5), (2, None), (3, 7))]
     m = s.mount(rows, tile('sharedColumns'), types=NUM, formats=FMT)
     tip = m.js(HOVER_JS, ['NSW', 0.5])['tip']
-    c.true(tip and tip['keys'][0] != 't.period=n:2&t.region=s:NSW', f'blank slot is never the hovered point: {tip and tip["keys"]}')
+    c.eq(tip['keys'] if tip else None, ['t.period=n:2&t.region=s:NSW'], 'blank slot answers its own period')
     c.clean(m)
 
 
@@ -2133,6 +2132,30 @@ def s06(s, c):
     m.act('.kw-tile', 0, 'focus')
     c.eq(dict(map(tuple, m.rx()['tooltipShows'][-1]['items'])).get('Period'), '2,000.5', 'fractional period keeps the formatter')
     c.clean(m)
+
+
+@case('S07', 'C: a null slot shows its own period with "No data"; an empty slot shows no tooltip (and hides an open one)')
+def s07(s, c):
+    # SA: periods 1..5 with period 3 null and period 4 absent (no row): slot 3 is null, slot 4 is empty.
+    rows = [{'cardLabel': 'SA', 'timeAxis': t, 'value': v} for t, v in ((1, 10), (2, 20), (3, None), (5, 50))] + \
+           [{'cardLabel': 'VIC', 'timeAxis': t, 'value': t * 100} for t in range(1, 6)]
+    for theme in ('light', 'hc'):
+        m = s.mount(rows, tile('sharedColumns'), theme=theme, types=NUM, formats=FMT)
+        slot = lambda k: (k - 0.5) / 5
+        r = m.js(HOVER_JS, ['SA', slot(2)])
+        c.eq((r['shown'], r['tip']['keys']), (1, ['t.period=n:2&t.region=s:SA']), f'{theme}: a drawn slot answers itself')
+        r = m.js(HOVER_JS, ['SA', slot(3)])
+        items = dict(map(tuple, r['tip']['items'])) if r['tip'] else {}
+        c.eq((r['shown'], r['tip']['keys'] if r['tip'] else None, items.get('Period'), items.get('Value')),
+             (1, ['t.period=n:3&t.region=s:SA'], '3', S('TileMap_NoData')), f'{theme}: the null slot shows its own period, "No data"')
+        hides = len(m.rx()['tooltipHides'])
+        r = m.js(HOVER_JS, ['SA', slot(4)])
+        c.eq((r['shown'], len(m.rx()['tooltipHides']) - hides), (0, 1), f'{theme}: the empty slot shows nothing and hides the open tooltip')
+        r = m.js(HOVER_JS, ['SA', slot(4) + 0.03])
+        c.eq((r['shown'], len(m.rx()['tooltipHides']) - hides), (0, 1), f'{theme}: moving within the empty slot stays quiet (no repeated hides)')
+        r = m.js(HOVER_JS, ['SA', slot(5)])
+        c.eq((r['shown'], r['tip']['keys']), (1, ['t.period=n:5&t.region=s:SA']), f'{theme}: the next drawn slot answers again')
+        c.clean(m, theme)
 
 
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────

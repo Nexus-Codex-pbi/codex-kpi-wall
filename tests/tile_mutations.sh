@@ -68,6 +68,8 @@ MT42-overlap-skips-240 @@ tests/tile_overlap_check.py @@ for vp in ('narrow', 'w
 MT43-no-scroll-edge-check @@ tests/tile_overlap_check.py @@ if (sm) { @@ if (sm && sm.x) { @@ S05
 MT44-matrix-skips-240 @@ tests/render.py @@ for vp in ('w300', 'w240'): @@ for vp in ('w300',): @@ S05
 MT45-integer-period-grouped @@ src/tileMapRenderers.ts @@ return !format && Number.isInteger(raw) ? String(raw) : ctx.formatModel(raw, format); @@ return ctx.formatModel(raw, format); @@ S06
+MT46-c-pointer-nearest @@ src/tileMapRenderers.ts @@ tipSlots: ctx.style === "sharedColumns" && cols.time ? Math.max(1, model.slots.length) : 0, @@ tipSlots: 0, @@ S07
+MT47-c-null-slot-unpickable @@ src/tileMapRenderers.ts @@ return i === undefined ? -1 : (i + 0.5) / n; @@ return i === undefined || p.reading == null ? -1 : (i + 0.5) / n; @@ S07
 EOF
 )
 
