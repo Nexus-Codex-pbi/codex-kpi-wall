@@ -70,6 +70,8 @@ MT44-matrix-skips-240 @@ tests/render.py @@ for vp in ('w300', 'w240'): @@ for v
 MT45-integer-period-grouped @@ src/tileMapRenderers.ts @@ return !format && Number.isInteger(raw) ? String(raw) : ctx.formatModel(raw, format); @@ return ctx.formatModel(raw, format); @@ S06
 MT46-c-pointer-nearest @@ src/tileMapRenderers.ts @@ tipSlots: ctx.style === "sharedColumns" && cols.time ? Math.max(1, model.slots.length) : 0, @@ tipSlots: 0, @@ S07
 MT47-c-null-slot-unpickable @@ src/tileMapRenderers.ts @@ return i === undefined ? -1 : (i + 0.5) / n; @@ return i === undefined || p.reading == null ? -1 : (i + 0.5) / n; @@ S07
+MT48-cap-delivered-order-only @@ src/tileMap.ts @@ order = all.filter(key => first.has(key) || room-- > 0); @@ order = all.slice(0, TILE_REGION_CAP + 0 * room); @@ S08
+MT49-no-match-ignores-row-cap @@ src/tileMapRenderers.ts @@ if (model.noMatch) out.push(n.droppedRows > 0 @@ if (model.noMatch) out.push(n.droppedRows < 0 @@ S08
 EOF
 )
 

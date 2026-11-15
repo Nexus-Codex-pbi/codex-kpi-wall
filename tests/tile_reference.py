@@ -154,17 +154,33 @@ def build(rows, time_kind=None, highlight=False, change_source='boundOrPrevious'
     kept = rows[:ROW_CAP]
     notices = {'inputRows': n, 'droppedRows': n - len(kept), 'droppedRegions': 0, 'cappedRegions': 0,
                'droppedPoints': 0, 'rejectedTime': 0, 'duplicates': 0, 'slotClipped': 0}
-    order, members = [], {}
+    every, members = [], {}
     for i, row in enumerate(kept):
         k = region_key(row)
         if k not in members:
-            members[k] = None if len(order) >= REGION_CAP else []
-            if members[k] is not None:
+            members[k] = []
+            every.append(k)
+        members[k].append(i)
+    # Over the cap, the first region delivered for each layout code comes before any other (#1138 S8); the
+    # rest fill the remaining room in delivered order; kept regions stay in delivered order.
+    order = every
+    if len(every) > REGION_CAP:
+        codes, first = set(), set()
+        for k in every:
+            code = au_lookup(decode(kept[members[k][0]].get('cardLabel')))
+            if code and code not in codes:
+                codes.add(code)
+                first.add(k)
+        room = REGION_CAP - len(first)
+        order = []
+        for k in every:
+            if k in first:
                 order.append(k)
-        if members[k] is not None:
-            members[k].append(i)
-    notices['totalRegions'] = len(members)
-    notices['droppedRegions'] = len(members) - len(order)
+            elif room > 0:
+                order.append(k)
+                room -= 1
+    notices['totalRegions'] = len(every)
+    notices['droppedRegions'] = len(every) - len(order)
     change_bound = any('changeValue' in r for r in rows)
 
     def observe(i, t):

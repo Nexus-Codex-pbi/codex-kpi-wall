@@ -237,21 +237,33 @@ export function buildTileModel(dv: DataView | undefined, o: TileModelOptions): T
     const limit = Math.min(n, TILE_INPUT_ROW_CAP);
     notices.droppedRows = n - limit;
 
-    // Group rows by region identity, first delivered first; keep the first TILE_REGION_CAP.
-    const order: string[] = [];
+    // Group rows by region identity, first delivered first.
+    const all: string[] = [];
     const rowsOf = new Map<string, number[]>();
-    const seen = new Set<string>();
     for (let i = 0; i < limit; i++) {
         const key = identityKeyOf(labelCol, i);
-        if (!seen.has(key)) {
-            seen.add(key);
-            if (order.length < TILE_REGION_CAP) { order.push(key); rowsOf.set(key, []); }
-        }
-        const list = rowsOf.get(key);
-        if (list) list.push(i);
+        let list = rowsOf.get(key);
+        if (!list) { list = []; rowsOf.set(key, list); all.push(key); }
+        list.push(i);
     }
-    notices.totalRegions = seen.size;
-    notices.droppedRegions = seen.size - order.length;
+    // Keep TILE_REGION_CAP regions. Over the cap, the first region delivered
+    // for each layout code is kept before any other, so the cap never drops a
+    // region the map can place in favour of an overflow label; the rest fill
+    // the remaining room in delivered order (#1138 S8). Kept regions stay in
+    // delivered order.
+    let order = all;
+    if (all.length > TILE_REGION_CAP) {
+        const first = new Set<string>();
+        const codes = new Set<string>();
+        for (const key of all) {
+            const place = lookupRegion(o.layout, labelCol.values?.[(rowsOf.get(key) as number[])[0]] ?? null);
+            if (place && !codes.has(place.code)) { codes.add(place.code); first.add(key); }
+        }
+        let room = TILE_REGION_CAP - first.size;
+        order = all.filter(key => first.has(key) || room-- > 0);
+    }
+    notices.totalRegions = all.length;
+    notices.droppedRegions = all.length - order.length;
 
     const observe = (i: number, time: number | null): TileObservation => {
         const value = tileNum(valueCol.values?.[i]);

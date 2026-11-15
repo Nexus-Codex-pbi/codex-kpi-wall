@@ -292,13 +292,16 @@ function noticeLines(ctx: TileCtx, model: TileModel): string[] {
     const out: string[] = [];
     if (n.segment) out.push(ctx.text("TileMap_Notice_Segment"));
     if (n.droppedRows > 0) out.push(ctx.text("TileMap_Notice_Rows", { shown: n.inputRows - n.droppedRows, total: n.inputRows }));
-    if (n.droppedRegions > 0) out.push(ctx.text("TileMap_Notice_Regions", { shown: n.totalRegions - n.droppedRegions, total: n.totalRegions }));
+    if (n.droppedRegions > 0) out.push(ctx.text("TileMap_Notice_Regions", { shown: n.totalRegions - n.droppedRegions, total: n.totalRegions, country: model.layout.countryName }));
     if (n.cappedRegions > 0) out.push(plural(ctx, "TileMap_Notice_Points", n.cappedRegions,
         { regions: n.cappedRegions, hidden: plural(ctx, "TileMap_Notice_PointsHidden", n.droppedPoints, { dropped: n.droppedPoints }) }));
     if (n.slotClipped > 0 && ctx.style === "sharedColumns") out.push(plural(ctx, "TileMap_Notice_Slots", n.slotClipped, { dropped: n.slotClipped }));
     if (n.duplicates > 0) out.push(plural(ctx, "TileMap_Notice_Duplicates", n.duplicates, { count: n.duplicates }));
     if (n.rejectedTime > 0) out.push(plural(ctx, "TileMap_Notice_Rejected", n.rejectedTime, { count: n.rejectedTime }));
-    if (model.noMatch) out.push(ctx.text("TileMap_Notice_NoMatch", { country: model.layout.countryName }));
+    // Rows past the row cap were never read: say so rather than claim no region matched (#1138 S8).
+    if (model.noMatch) out.push(n.droppedRows > 0
+        ? ctx.text("TileMap_Notice_NoMatchRows", { shown: n.inputRows - n.droppedRows, country: model.layout.countryName })
+        : ctx.text("TileMap_Notice_NoMatch", { country: model.layout.countryName }));
     return out;
 }
 

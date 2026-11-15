@@ -500,7 +500,7 @@ def b10(s, c):
     m = s.mount(rows, tile('wallCards'), formats=FMT)
     w = m.wall()
     c.eq(w['tiles'], 100, 'tiles drawn')
-    c.true(S('TileMap_Notice_Regions', shown=100, total=101) in w['notices'], f'region notice in {w["notices"]}')
+    c.true(S('TileMap_Notice_Regions', shown=100, total=101, country='Australia') in w['notices'], f'region notice in {w["notices"]}')
     c.agree(m.model(), ref.build(rows))
     rows = [{'cardLabel': 'NSW', 'timeAxis': i + 1, 'value': i % 7} for i in range(30001)]
     m = s.mount(rows, tile('signedTrend'), types=NUM, formats=FMT)
@@ -2156,6 +2156,39 @@ def s07(s, c):
         r = m.js(HOVER_JS, ['SA', slot(5)])
         c.eq((r['shown'], r['tip']['keys']), (1, ['t.period=n:5&t.region=s:SA']), f'{theme}: the next drawn slot answers again')
         c.clean(m, theme)
+
+
+@case('S08', 'Region cap keeps known-layout regions first; the no-match notice says what happened when the row cap hid rows')
+def s08(s, c):
+    unknown = [{'cardLabel': f'R{i:03d}', 'value': i} for i in range(100)]
+    known = [{'cardLabel': lab, 'value': 1000 + i} for i, lab in enumerate(['NSW', 'Victoria', 'QLD', 'VIC', 'sa'])]
+    rows = unknown + known
+    for L in 'ABC':
+        m = s.mount(rows, tile(STYLE[L]), formats=FMT)
+        c.agree(m.model(), ref.build(rows), f'{L} reference')
+        w = m.wall()
+        placed = sorted(t['aria'].split(',')[0] for t in m.tiles() if not t['over'])
+        c.eq(placed, ['NSW', 'QLD', 'SA', 'VIC'], f'{L}: every known region delivered after 100 unknown ones is on the map')
+        c.eq(w['tiles'], 100, f'{L}: still 100 tiles')
+        c.true(S('TileMap_Notice_Regions', shown=100, total=105, country='Australia') in w['notices'], f'{L}: cap notice ({w["notices"]})')
+        c.true(S('TileMap_Notice_NoMatch', country='Australia') not in w['notices'], f'{L}: no false "no region matched"')
+        over = [t['eye'] for t in m.tiles() if t['over']]
+        c.eq((len(over), 'R095' in over, 'R096' in over, 'VIC' in over), (96, True, False, False),
+             f'{L}: the remaining 96 slots are the first unknown regions in delivered order; a duplicate code is not prioritised')
+        c.clean(m, L)
+    # Under the cap nothing is reordered: the first-delivered rule alone.
+    rows = unknown[:50] + known
+    m = s.mount(rows, tile('wallCards'), formats=FMT)
+    c.agree(m.model(), ref.build(rows), 'under the cap')
+    c.eq([n for n in m.wall()['notices'] if 'regions' in n], [], 'under the cap: no region notice')
+    c.clean(m)
+    # The row cap hid the only matching region: the notice names the rows read, not a blanket no-match.
+    rows = [{'cardLabel': 'Zed', 'value': 1}] * 30000 + [{'cardLabel': 'NSW', 'value': 2}]
+    m = s.mount(rows, tile('wallCards'), formats=FMT)
+    w = m.wall()
+    c.true(S('TileMap_Notice_NoMatchRows', shown=30000, country='Australia') in w['notices'], f'row-capped no-match names the rows read ({w["notices"]})')
+    c.true(S('TileMap_Notice_NoMatch', country='Australia') not in w['notices'], 'no blanket no-match when rows were never read')
+    c.clean(m)
 
 
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
