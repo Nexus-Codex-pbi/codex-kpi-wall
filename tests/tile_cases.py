@@ -1718,6 +1718,7 @@ OVERROW_JS = r"""
   const ecs = getComputedStyle(eye), lh = parseFloat(ecs.lineHeight);
   return { aria: t.getAttribute('aria-label'), title: eye.title, text: eye.textContent, clamp: ecs.webkitLineClamp,
            eyeH: eye.clientHeight, eyeScrollH: eye.scrollHeight, lineH: lh, valBottom: val.getBoundingClientRect().bottom - tr.top,
+           dupe: t.classList.contains('kw-tile-dupe'), dupH: t.querySelector('.kw-tile-dup') ? t.querySelector('.kw-tile-dup').clientHeight : 0,
            valRow: Math.round(tr.top) }; })
 """
 
@@ -1732,8 +1733,13 @@ def f11(s, c):
             o = m.js(OVERROW_JS)
             c.true(len(o) >= 3, f'{L} {vp}: overflow tiles present ({len(o)})')
             for t in o:
-                c.eq(t['clamp'], '2', f'{L} {vp} {t["title"]!r}: two-line clamp')
                 c.true(t['title'] and t['aria'].startswith(t['title']), f'{L} {vp}: full label in title and aria ({t["title"]!r} / {t["aria"]!r})')
+                if t['dupe']:
+                    # B duplicate (T2): a one-line label plus its tag fill the two-line label box.
+                    c.eq((L, t['clamp']), ('B', '1'), f'{L} {vp} {t["title"]!r}: duplicate label clamps to one line')
+                    c.true(abs(t['eyeH'] + t['dupH'] - 2 * t['lineH']) <= 1, f'{L} {vp} {t["title"]!r}: label + tag are two lines tall ({t["eyeH"]} + {t["dupH"]} vs 2 x {t["lineH"]})')
+                    continue
+                c.eq(t['clamp'], '2', f'{L} {vp} {t["title"]!r}: two-line clamp')
                 c.true(abs(t['eyeH'] - 2 * t['lineH']) <= 1, f'{L} {vp} {t["title"]!r}: label box is two lines tall ({t["eyeH"]} vs 2 x {t["lineH"]})')
             longest = max(o, key=lambda t: len(t['title']))
             c.true(longest['eyeScrollH'] > longest['eyeH'] + 1, f'{L} {vp}: the longest label is actually clamped ({longest["title"]!r})')
@@ -2563,6 +2569,70 @@ def s16(s, c):
                 c.eq(r['top'], want, f'{L} {theme} {vp}: first tile row {want}px below the map top ({r})')
                 c.clean(m, f'{L} {theme} {vp}')
     c.notes.append('S16 first-row offsets: ' + ', '.join(f'{k[0]}/{k[1]}/{k[2]}={v}' for k, v in got.items()))
+
+
+DUPGEO_JS = r"""
+() => Array.from(document.querySelectorAll('.kw-map-overflow-row .kw-tile')).map(t => {
+  const tr = t.getBoundingClientRect(), q = s => t.querySelector(s);
+  const text = e => { if (!e) return null; const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect();
+    return { top: b.top - tr.top, bottom: b.bottom - tr.top }; };
+  const box = e => e ? { top: e.getBoundingClientRect().top - tr.top, bottom: e.getBoundingClientRect().bottom - tr.top } : null;
+  const eye = q('.kw-tile-eye'), dup = q('.kw-tile-dup'), val = q('.kw-tile-val'), dot = q('.kw-tile-dot');
+  return { code: eye.textContent, dupText: dup ? dup.textContent : null, eyeText: text(eye), eyeBox: box(eye), dup: text(dup), dupBox: box(dup),
+           val: text(val), valBox: box(val), dot: box(dot), dupCut: dup ? dup.scrollWidth > dup.clientWidth + 1 : null }; })
+"""
+
+
+@case('S17', 'B overflow duplicate tile: the "Duplicate of" tag sits directly under the label with no blank band, above the headline, on the row baseline; A/C order pinned; split words still flagged (T2)')
+def s17(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    r2 = lambda v: round(v, 2)
+    for L in 'ABC':
+        f = fx[f'tile-{L.lower()}-overflow']
+        for vp in ('wide', 'narrow', (240, 560)):
+            m = s.mount(f['rows'], f['objects'], vp=vp, formats=f['formats'], types=f.get('types', DATE))
+            g = m.js(DUPGEO_JS)
+            what = f'{L} {vp}'
+            dups = [t for t in g if t['dupText']]
+            c.eq([t['dupText'] for t in dups], [S('TileMap_Duplicate', code='NSW')], f'{what}: one duplicate tile')
+            if not dups:
+                continue
+            d = dups[0]
+            if L == 'B':
+                # Label text, then the tag, then the headline (T2).
+                c.true(d['eyeText']['bottom'] <= d['dup']['top'] + 0.5 and d['dup']['bottom'] <= d['val']['top'] + 0.5,
+                       f'{what}: label, then tag, then headline ({d})')
+            else:
+                # A and C (unchanged): the head holds the label and the value; the tag follows the head.
+                c.true(d['eyeText']['bottom'] <= d['val']['top'] + 0.5 and d['val']['bottom'] <= d['dup']['top'] + 0.5,
+                       f'{what}: label, then headline, then tag (A/C as shipped) ({d})')
+            if L == 'B':
+                # No blank band: the tag box starts where the one-line label box ends (0px), and the headline
+                # follows the tag box by the tile gap (4px; compact 2px).
+                gap = 2.0 if vp != 'wide' else 4.0
+                c.eq(r2(d['dupBox']['top'] - d['eyeBox']['bottom']), 0.0, f'{what}: tag directly under the label box ({d})')
+                c.eq(r2(d['valBox']['top'] - d['dupBox']['bottom']), gap, f'{what}: headline {gap}px under the tag ({d})')
+                c.eq(r2(d['dupBox']['bottom'] - d['dupBox']['top']), r2(d['eyeBox']['bottom'] - d['eyeBox']['top']), f'{what}: tag one label line tall')
+                c.eq(d['dupCut'], False, f'{what}: the tag fits unclipped')
+                for t in g:
+                    if t['dot']:
+                        c.true(t['dot']['bottom'] <= t['eyeBox']['bottom'] + 0.5 and t['dot']['top'] >= t['eyeBox']['top'] - 0.5,
+                               f'{what} {t["code"]!r}: the dot sits on the label line, no band of its own ({t["dot"]} vs {t["eyeBox"]})')
+                # Every B overflow headline (duplicate or not) shares one top within a row.
+                rows = {}
+                for t in g:
+                    rows.setdefault(round(t['eyeBox']['top']), []).append(t['valBox']['top'])
+                for top, vt in rows.items():
+                    c.true(max(vt) - min(vt) <= 0.5, f'{what}: headlines on one line ({vt})')
+            c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
+            c.clean(m, what)
+    # The overlap check still flags a word genuinely broken across two lines (its per-line dedupe, T2).
+    f = fx['tile-b-overflow']
+    m = s.mount(f['rows'], f['objects'], vp='narrow', formats=f['formats'], types=f.get('types', DATE))
+    m.js("() => { const d = document.createElement('div'); d.textContent = 'Supercalifragilistic'; d.style.cssText = 'width:40px;word-break:break-all;font-size:11px';"
+         " document.querySelector('.kw-map-overflow-row .kw-tile').appendChild(d); }")
+    found = [x for x in m.js(CHECK_JS, [])['findings'] if x.startswith('word split across lines: "Supercalifragilistic"')]
+    c.eq(len(found), 1, f'a broken word is still a finding ({found})')
 
 
 def KW_SEL(m):

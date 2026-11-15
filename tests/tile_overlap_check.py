@@ -74,7 +74,8 @@ CHECK_JS = r"""
       const wr = document.createRange();
       wr.setStart(n, m.index); wr.setEnd(n, m.index + m[0].length);
       const wrs = Array.from(wr.getClientRects()).filter(r => r.width > 0 && r.height > 0);
-      if (wrs.length > 1) out.push(`word split across lines: "${m[0]}" in "${s.trim().slice(0, 60)}"`);
+      // Lines, not rects: Chromium reports a word on a clamped, ellipsised line twice at the same top.
+      if (new Set(wrs.map(r => Math.round(r.top))).size > 1) out.push(`word split across lines: "${m[0]}" in "${s.trim().slice(0, 60)}"`);
     }
     // 2: clipped by its own tile
     const tile = el.closest('.kw-tile');

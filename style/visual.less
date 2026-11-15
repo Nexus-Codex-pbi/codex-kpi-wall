@@ -304,6 +304,22 @@
     line-height: 1.2;
     white-space: normal;
 }
+/* B overflow: the dot stays on the label's first line (no band of its own),
+ * and a duplicate's tag sits directly under a one-line label, filling the
+ * two-line label box exactly (tile gap cancelled), so its headline keeps the
+ * row's shared baseline (#1138 T2). */
+.kw-tile-over.kw-tile-b .kw-tile-eye-wrap { flex: 1 1 0; }
+.kw-tile-over.kw-tile-b .kw-tile-dot { align-self: flex-start; margin-top: 3px; }
+.kw-tile-over.kw-tile-b.kw-tile-dupe .kw-tile-eye-wrap { -webkit-line-clamp: 1; height: 1.25em; }
+.kw-tile-over.kw-tile-b.kw-tile-dupe .kw-tile-dup {
+    margin-top: -4px;
+    height: 1.25em;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.kw-map-compact .kw-tile-over.kw-tile-b.kw-tile-dupe .kw-tile-dup { margin-top: -2px; }
 .kw-tile .kw-tile-val {
     font-weight: 700;
     font-feature-settings: "tnum";

@@ -530,9 +530,16 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
         tag.className = "kw-tile-dup";
         tag.style.color = hc ? ctx.fg : surf.muted;
         tag.textContent = ctx.text("TileMap_Duplicate", { code: r.duplicateOf });
-        // After the headline (B's sits below its head), so a duplicate tag never
-        // pushes one overflow value off the row's shared baseline.
-        const anchor = el.querySelector(".kw-tile-val-b") || el.querySelector(".kw-tile-head");
+        // Directly under the label, as in A and C. In B's overflow row the
+        // label clamps to one line and the tag takes the label box's second
+        // line (CSS .kw-tile-dupe), so the headline keeps the row's shared
+        // baseline with no blank band (#1138 T2).
+        const bOver = ctx.style === "wallCards" && r.overflow;
+        if (bOver) {
+            el.classList.add("kw-tile-dupe");
+            tag.title = tag.textContent;
+        }
+        const anchor = (bOver ? null : el.querySelector(".kw-tile-val-b")) || el.querySelector(".kw-tile-head");
         if (anchor && anchor.nextSibling) el.insertBefore(tag, anchor.nextSibling); else el.appendChild(tag);
     }
     if (dim) { if (hc) el.classList.add("kw-tile-dim"); else el.style.opacity = "0.35"; }
