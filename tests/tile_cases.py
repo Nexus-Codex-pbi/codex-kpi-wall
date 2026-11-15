@@ -635,6 +635,9 @@ def b15(s, c):
         code = ref.au_lookup(lab)
         t = by_aria(tiles, code)
         _, col, row = ref.AU[code]
+        if t is None:  # a missing tile is a finding, never a harness error
+            c.eq(None, (str(col + 1), str(row + 1), False), f'{lab!r} placed as {code}: no tile named {code}')
+            continue
         c.eq((t['gridColumn'], t['gridRow'], t['over']), (str(col + 1), str(row + 1), False), f'{lab!r} placed as {code}')
     rows = [{'cardLabel': i + 1, 'value': i + 1} for i in range(8)]
     m = s.mount(rows, tile('wallCards'), formats=FMT)
@@ -1606,7 +1609,9 @@ def f07(s, c):
         c.eq((p['WA']['text'], rgb_part(p['WA']['bg'])), (f'{UP} {one}', rgb(h['success'])), f'{kind} WA visible rise: up arrow, success')
         if kind == 'computed':
             # VIC by code, not DOM position (tiles join the DOM in map order, W8).
-            m.act('.kw-tile', [x['aria'].split(',')[0] for x in m.tiles()].index('VIC'), 'focus')
+            names = [(x['aria'] or '').split(',')[0] for x in m.tiles()]
+            c.true('VIC' in names, f'computed VIC tile present: got {names}')
+            m.act('.kw-tile', names.index('VIC') if 'VIC' in names else 1, 'focus')
             items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
             c.eq(items.get(S('TileMap_Tip_ChangeComputed')), '0', 'VIC -0 computed change reads 0 in the tooltip (never -0)')
         hm = s.mount(rows, tile('wallCards', directionLogic='upIsGood'), theme='hc', types=NUM, formats=fmt)
