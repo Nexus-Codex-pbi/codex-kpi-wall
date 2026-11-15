@@ -57,6 +57,7 @@ MT31-static-rows-stretch @@ src/tileMapRenderers.ts @@ const hug = !all.some(t =
 MT32-no-compact-tiles @@ src/tileMapRenderers.ts @@ if (size.w > share(pad, gap)) { @@ if (size.w < 0) { @@ F09
 MT33-scroll-without-scroller @@ src/tileMapRenderers.ts @@ map.classList.add("kw-map-scroll"); @@ void map; @@ F09
 MT34-no-floor-tick @@ src/tileMapRenderers.ts @@ if (p.reading !== 0) { @@ if (p.reading !== p.reading) { @@ N01
+MT35-no-local-midnight-date @@ src/tileMapRenderers.ts @@ if (raw instanceof Date && d.getHours() === 0 @@ if (raw === null && d.getHours() === 0 @@ S01
 EOF
 )
 

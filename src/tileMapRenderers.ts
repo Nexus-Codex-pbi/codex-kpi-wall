@@ -315,10 +315,21 @@ function textReading(ctx: TileCtx, p: TileObservation | null): string | null {
 function periodText(ctx: TileCtx, cols: Cols, p: TileObservation): string {
     const raw = p.timeRaw;
     if (raw instanceof Date || (typeof raw === "string" && p.time != null && cols.time?.source?.type?.dateTime)) {
-        const d = new Date(p.time as number);
-        const hasTime = d.getUTCHours() + d.getUTCMinutes() + d.getUTCSeconds() !== 0;
-        return d.toLocaleDateString(ctx.locale, Object.assign({ year: "numeric", month: "short", day: "numeric", timeZone: "UTC" },
-            hasTime ? { hour: "2-digit", minute: "2-digit" } : {}) as Intl.DateTimeFormatOptions);
+        // Printing only; sorting and the endpoint stay by instant (#1138 S1).
+        // 1. A Date object at LOCAL midnight is a date-only value (Desktop
+        //    builds dates in the viewer's zone): its local calendar date.
+        // 2. Otherwise an instant at UTC midnight is date-only: its UTC date.
+        // 3. Otherwise date and 24-hour time, always in UTC and labelled so.
+        const d = raw instanceof Date ? raw : new Date(p.time as number);
+        const date: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", day: "numeric" };
+        if (raw instanceof Date && d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0 && d.getMilliseconds() === 0) {
+            return d.toLocaleDateString(ctx.locale, date);
+        }
+        const utc = new Date(p.time as number);
+        if (utc.getUTCHours() === 0 && utc.getUTCMinutes() === 0 && utc.getUTCSeconds() === 0 && utc.getUTCMilliseconds() === 0) {
+            return utc.toLocaleDateString(ctx.locale, Object.assign({ timeZone: "UTC" }, date));
+        }
+        return utc.toLocaleString(ctx.locale, Object.assign({ timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short" }, date) as Intl.DateTimeFormatOptions);
     }
     return typeof raw === "number" ? ctx.formatModel(raw, cols.time?.source?.format ?? null) : String(raw ?? "");
 }

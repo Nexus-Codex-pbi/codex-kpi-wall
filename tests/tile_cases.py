@@ -1897,6 +1897,31 @@ def n01(s, c):
         c.clean(m, theme)
 
 
+@case('S01', 'Period text: local-midnight Date and UTC-midnight instants print the same date-only text in every zone; other times in UTC',
+      split='Whether Desktop delivers Time axis dates as local-midnight Date objects (vs UTC) is Desktop-only (Desktop-only list item 3).')
+def s01(s, c):
+    def tip(rows, zone):
+        m = s.mount(rows, tile('wallCards'), types=DATE, formats=FMT, zone=zone)
+        m.act('.kw-tile', 0, 'focus')
+        items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+        c.clean(m, zone)
+        return items.get('Period'), items.get(S('TileMap_Tip_Operands'))
+    inputs = {
+        'local midnight Date': ['@@date:2024-01-01T00:00:00', '@@date:2024-04-01T00:00:00'],
+        'UTC midnight Date': ['@@date:2024-01-01T00:00:00Z', '@@date:2024-04-01T00:00:00Z'],
+        'UTC midnight string': ['2024-01-01T00:00:00Z', '2024-04-01'],
+    }
+    want = ('Apr 1, 2024', S('TileMap_Tip_OperandsValue', latest='20', previous='10', period='Jan 1, 2024'))
+    for kind, times in inputs.items():
+        rows = [{'cardLabel': 'SA', 'timeAxis': t, 'value': v} for t, v in zip(times, (10, 20))]
+        for zone in ('UTC', 'America/New_York', 'Australia/Adelaide'):
+            c.eq(tip(rows, zone), want, f'{kind} in {zone}: date only, no time, same calendar date')
+    # Not midnight in either sense: date and 24-hour time in UTC, labelled, identical in every zone.
+    rows = [{'cardLabel': 'SA', 'timeAxis': t, 'value': v} for t, v in (('@@date:2024-01-01T00:00:00Z', 10), ('@@date:2024-04-01T13:45:00Z', 20))]
+    for zone in ('UTC', 'America/New_York', 'Australia/Adelaide'):
+        c.eq(tip(rows, zone)[0], 'Apr 1, 2024, 13:45 UTC', f'13:45Z in {zone}: date and UTC time, stated')
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright
