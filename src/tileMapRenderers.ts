@@ -974,8 +974,14 @@ function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: H
         over.style.gridTemplateColumns = `repeat(auto-fill, minmax(${Math.min(Math.max(w, 150), room)}px, 1fr))`;
     }
     if (fit === "normal") {
-        const grown = growHeadlines(ctx, map, over, all);
-        if (grown > 0) rowsAt(h + grown);
+        // Growth only into vertical room: the visual's root (the scroller)
+        // must still hold every row, the overflow row and the key line after
+        // the rows take on the added height (#1138 W1).
+        const root = map.closest(".codex-visual-root") as HTMLElement | null;
+        growHeadlines(ctx, map, over, all, (grown: number): boolean => {
+            rowsAt(h + grown);
+            return !root || root.scrollHeight <= root.clientHeight;
+        });
     }
     markCut(all);
     return fit;
@@ -987,12 +993,17 @@ const HEAD_B_MAX = 32;
 
 /** B on a wide map: the headline grows into the room its tile has, by one
  *  shared factor (every tile the same size), up to HEAD_B_MAX; an author's
- *  own Value font size is never overridden. Returns the added line height,
- *  which the rows take on (#1138 S13). */
-function growHeadlines(ctx: TileCtx, map: HTMLDivElement, over: HTMLDivElement | null, tiles: HTMLDivElement[]): number {
-    if (ctx.style !== "wallCards" || ctx.s.valueStyle.fontSize?.value) return 0;
+ *  own Value font size is never overridden. The rows take on the added line
+ *  height (#1138 S13), and `fits(added)` applies that row height and says
+ *  whether the visual still holds everything: growth is bounded by the
+ *  available height as well as the width, so the key line is never pushed
+ *  out of view (#1138 W1). The largest half-pixel size that fits is kept;
+ *  none fitting (or 21px already overflowing) keeps the CSS size. */
+function growHeadlines(ctx: TileCtx, map: HTMLDivElement, over: HTMLDivElement | null, tiles: HTMLDivElement[],
+    fits: (added: number) => boolean): void {
+    if (ctx.style !== "wallCards" || ctx.s.valueStyle.fontSize?.value) return;
     const vals = tiles.map(t => t.querySelector(".kw-tile-val-b:not(.kw-tile-nd)") as HTMLElement | null).filter((v): v is HTMLElement => !!v);
-    if (!vals.length) return 0;
+    if (!vals.length) return;
     let scale = HEAD_B_MAX / HEAD_B;
     for (const v of vals) {
         const range = document.createRange();
@@ -1004,10 +1015,26 @@ function growHeadlines(ctx: TileCtx, map: HTMLDivElement, over: HTMLDivElement |
         if (text > 0) scale = Math.min(scale, room / text);
     }
     const size = Math.floor(HEAD_B * scale * 2) / 2;
-    if (size <= HEAD_B) return 0;
+    if (size <= HEAD_B) return;
+    const boxes = over ? [map, over] : [map];
     const before = vals[0].getBoundingClientRect().height;
-    for (const box of over ? [map, over] : [map]) box.style.setProperty("--kw-head-b", `${size}px`);
-    return Math.ceil(vals[0].getBoundingClientRect().height - before);
+    if (!fits(0)) return;
+    // Try a size: set it, let the rows take on its added height, test the fit.
+    const tryAt = (px: number): boolean => {
+        for (const box of boxes) box.style.setProperty("--kw-head-b", `${px}px`);
+        return fits(Math.ceil(vals[0].getBoundingClientRect().height - before));
+    };
+    if (tryAt(size)) return;
+    // Binary search over half-pixel steps in (HEAD_B, size): the added height
+    // grows with the size, so the fitting sizes form a prefix.
+    let lo = 0, hi = Math.round((size - HEAD_B) * 2);   // step counts: lo fits (0 = CSS size), hi does not
+    while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (tryAt(HEAD_B + mid / 2)) lo = mid; else hi = mid;
+    }
+    if (lo > 0) { tryAt(HEAD_B + lo / 2); return; }
+    for (const box of boxes) box.style.removeProperty("--kw-head-b");
+    fits(0);
 }
 
 /** A tile text that does not fit its capped tile ellipsises, and carries its

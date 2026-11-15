@@ -91,6 +91,7 @@ MT65-escape-on-root-only @@ src/visual.ts @@ this.rootDiv.ownerDocument.addEvent
 MT66-escape-skips-selection @@ src/visual.ts @@ if (!this.tileTipOpen && !this.selectedKeys.size) return; @@ if (!this.tileTipOpen) return; @@ S15
 MT67-static-a-centred @@ src/tileMapRenderers.ts @@ map.style.alignContent = hug ? "start" : ""; @@ map.style.alignContent = hug ? (ctx.style === "signedTrend" ? "center" : "start") : ""; @@ S16
 MT68-b-dup-under-headline @@ src/tileMapRenderers.ts @@ const anchor = (bOver ? null : el.querySelector(".kw-tile-val-b")) || el.querySelector(".kw-tile-head"); @@ const anchor = el.querySelector(".kw-tile-val-b") || el.querySelector(".kw-tile-head"); @@ S17
+MT69-growth-ignores-height @@ src/tileMapRenderers.ts @@ return !root || root.scrollHeight <= root.clientHeight; @@ return true || !root; @@ W01
 EOF
 )
 
