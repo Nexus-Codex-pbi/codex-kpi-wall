@@ -3062,6 +3062,23 @@ def v02(s, c):
             c.true(all(t['inside'] for t in r['firstRow']) and len(r['firstRow']) >= 2, f'{what}: the first overflow row is whole inside the visual ({r["firstRow"]})')
             c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
             c.clean(m, what)
+    # Short enough that the map region scrolls: at rest it shows the caption, never snapped past it to the first row.
+    for theme in ('light', 'hc'):
+        for vp in ((300, 200), (300, 140)):
+            m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f['types'])
+            what = f'tile-a-nomatch {theme} {vp[0]}x{vp[1]}'
+            r = m.js("""() => { const b = document.querySelector('.kw-map-body'), cap = document.querySelector('.kw-map-overflow-caption');
+              if (!b || !cap) return { body: !!b, cap: !!cap, state: !!document.querySelector('.kw-map-state') };
+              const bb = b.getBoundingClientRect(), cb = cap.getBoundingClientRect(), top = bb.top + b.clientTop;
+              return { body: true, cap: true, scrolls: b.scrollHeight > b.clientHeight + 1, scrollTop: b.scrollTop,
+                       capInside: cb.top >= top - 0.5 && cb.bottom <= top + b.clientHeight + 0.5 }; }""")
+            measured[what] = r
+            if r.get('state'):
+                c.notes.append(f'{what}: too-small state')
+            else:
+                c.eq((r['scrollTop'], r['capInside']), (0, True), f'{what}: at rest the map region is at its top and the caption is in view ({r})')
+            c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
+            c.clean(m, what)
     c.notes.append('V02 measured: ' + json.dumps(measured))
 
 
