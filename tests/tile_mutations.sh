@@ -74,6 +74,7 @@ MT48-cap-delivered-order-only @@ src/tileMap.ts @@ order = all.filter(key => fir
 MT49-no-match-ignores-row-cap @@ src/tileMapRenderers.ts @@ if (model.noMatch) out.push(n.droppedRows > 0 @@ if (model.noMatch) out.push(n.droppedRows < 0 @@ S08
 MT50-c-tooltip-model-format @@ src/tileMapRenderers.ts @@ const valueText = (v: number): string => ctx.style === "sharedColumns" ? headlineOf @@ const valueText = (v: number): string => ctx.style === "sharedColumnsX" ? headlineOf @@ S09
 MT51-c-text-key-zero-claim @@ src/tileMapRenderers.ts @@ keyLines.push(ctx.valueFormatType() === "text" ? ctx.text("TileMap_Key_C_Text") @@ keyLines.push(ctx.valueFormatType() === "textX" ? ctx.text("TileMap_Key_C_Text") @@ S09
+MT52-blank-label-empty @@ src/tileMapRenderers.ts @@ if (raw == null || String(raw).trim() === "") return ctx.text("TileMap_Label_Blank"); @@ if (raw == null) return r.label; @@ S10
 EOF
 )
 

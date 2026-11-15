@@ -10,6 +10,7 @@
     "TileMap_State_NoRows": "There are no rows to show in the current filter.",
     "TileMap_Map_Label": "{country} tile map",
     "TileMap_Overflow_Caption": "Not on the {country} layout ({count})",
+    "TileMap_Label_Blank": "(Blank)",
     "TileMap_Key_A": "Outline shows the sign of the latest period, not performance. Each trend has its own scale; dashed line is zero.",
     "TileMap_Key_C": "All tiles share one scale: a full column is {M}.",
     "TileMap_Key_C_Zero": "All tiles share one scale, and every value is zero or blank.",

@@ -2218,6 +2218,31 @@ def s09(s, c):
     c.clean(m)
 
 
+@case('S10', 'Overflow labels that are blank, null, whitespace, numeric or a date get a legible eyebrow: "(Blank)" (resource), the number, the date')
+def s10(s, c):
+    labels = ['NSW', None, '', '   ', 2026, 12345.5, '@@date:2024-04-01T00:00:00']
+    want = [S('TileMap_Label_Blank')] * 3 + ['2026', '12345.5', 'Apr 1, 2024']
+    rows = [{'cardLabel': lab, 'value': i + 1} for i, lab in enumerate(labels)]
+    for L in 'ABC':
+        for upper in (True, False):
+            objs = tile(STYLE[L])
+            if not upper:
+                objs['labelStyle'] = {'uppercase': False}
+            m = s.mount(rows, objs, formats=FMT, zone='UTC')  # the reference reads '@@date:' as UTC
+            c.agree(m.model(), ref.build(rows), f'{L} reference')
+            over = [t for t in m.tiles() if t['over']]
+            shown = [w.upper() if upper else w for w in want]
+            c.eq([t['eye'] for t in over], shown, f'{L} upper={upper}: overflow eyebrows')
+            c.eq([t['aria'].split(':')[0] for t in over], want, f'{L} upper={upper}: aria names carry the shown label')
+            titles = m.js("() => Array.from(document.querySelectorAll('.kw-tile-over .kw-tile-eye')).map(e => e.title)")
+            c.eq(titles, want, f'{L} upper={upper}: titles carry the full shown label')
+            k = [t['over'] for t in m.tiles()].index(True)
+            m.act('.kw-tile', k, 'focus')
+            c.eq(m.rx()['tooltipShows'][-1]['items'][0], ['Region', want[0]], f'{L} upper={upper}: tooltip region names the blank label')
+            c.eq(m.js(CHECK_JS, [])['findings'], [], f'{L} upper={upper}: overlap findings')
+            c.clean(m, f'{L} {upper}')
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright

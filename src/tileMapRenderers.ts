@@ -348,9 +348,22 @@ function periodText(ctx: TileCtx, cols: Cols, p: TileObservation): string {
     return String(raw ?? "");
 }
 
-function regionTitle(r: TileRegionModel): string {
-    return r.place && r.label.trim().toUpperCase() !== r.place.name.toUpperCase()
-        ? `${r.label} (${r.place.name})` : r.label;
+function regionTitle(ctx: TileCtx, r: TileRegionModel): string {
+    if (!r.place) return shownLabel(ctx, r);
+    return r.label.trim().toUpperCase() !== r.place.name.toUpperCase() ? `${r.label} (${r.place.name})` : r.label;
+}
+
+/** An unplaced region's label as shown (eyebrow, title, aria, tooltip): a
+ *  blank, null or whitespace label reads as the "(Blank)" resource; a date
+ *  as its calendar date; a number as itself, ungrouped (#1138 S10). */
+function shownLabel(ctx: TileCtx, r: TileRegionModel): string {
+    const raw = r.rawLabel;
+    if (raw == null || String(raw).trim() === "") return ctx.text("TileMap_Label_Blank");
+    if (raw instanceof Date) {
+        const local = raw.getHours() === 0 && raw.getMinutes() === 0 && raw.getSeconds() === 0 && raw.getMilliseconds() === 0;
+        return raw.toLocaleDateString(ctx.locale, Object.assign({ year: "numeric", month: "short", day: "numeric" }, local ? {} : { timeZone: "UTC" }) as Intl.DateTimeFormatOptions);
+    }
+    return r.label;
 }
 
 /** The tooltip at one bucket: region, period, reading on the displayed
@@ -358,7 +371,7 @@ function regionTitle(r: TileRegionModel): string {
  *  (B: supplied or computed with both operands), C's shared scale, extra
  *  tooltip measures. All at THIS bucket's original row. */
 function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, p: TileObservation, isEnd: boolean): TileTip {
-    const items: VisualTooltipDataItem[] = [{ displayName: cols.label.source.displayName || "Region", value: regionTitle(r) }];
+    const items: VisualTooltipDataItem[] = [{ displayName: cols.label.source.displayName || "Region", value: regionTitle(ctx, r) }];
     if (r.duplicateOf) items.push({ displayName: ctx.text("TileMap_Tip_Placement"), value: ctx.text("TileMap_Duplicate", { code: r.duplicateOf }) });
     if (cols.time && p.time != null) items.push({ displayName: cols.time.source.displayName || ctx.text("TileMap_Tip_Period"), value: periodText(ctx, cols, p) });
     const vName = cols.value.source.displayName;
@@ -470,7 +483,7 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
         }
         return t;
     };
-    const name = r.place ? `${r.place.code}, ${regionTitle(r)}` : r.label;
+    const name = r.place ? `${r.place.code}, ${regionTitle(ctx, r)}` : shownLabel(ctx, r);
     const shown = isEmpty ? ctx.text("TileMap_NoData") : (ctx.style === "signedTrend" && !textMode ? signedHeadline(ctx, reading as number, cols) : headline);
     let aria = `${name}: ${shown}`;
     if (!isEmpty && !textMode && e && e.target != null && cols.target) aria += `, ${ctx.text("TileMap_Aria_Target", { target: ctx.formatModel(e.target, cols.targetFmt ?? cols.valueFmt) })}`;
@@ -523,11 +536,11 @@ function eyebrow(ctx: TileCtx, r: TileRegionModel, parent: HTMLElement): HTMLSpa
     const ls = ctx.s.labelStyle;
     const eye = document.createElement("span");
     eye.className = r.overflow ? "kw-eye kw-tile-eye kw-tile-eye-wrap" : "kw-eye kw-tile-eye";
-    const label = r.place ? r.place.code : r.label;
+    const label = r.place ? r.place.code : shownLabel(ctx, r);
     eye.textContent = ls.uppercase.value ? label.toUpperCase() : label;
     // Overflow labels clamp to two lines (CSS); the full delivered label stays
     // in the title and the tile's aria-label (#1138 F11).
-    if (r.overflow) eye.title = r.label;
+    if (r.overflow) eye.title = label;
     ctx.applyTypography(eye, ls, { on: "700", off: "600" });
     const labelInk = ls.color.value?.value ?? "";
     eye.style.color = ctx.hc ? ctx.fg : forcedInk(labelInk, surfaceTokens(ctx.theme).muted, ctx.codex, !labelInk);
