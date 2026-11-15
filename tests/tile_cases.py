@@ -2657,38 +2657,76 @@ VFIT_JS = r"""
 """
 
 
-@case('W01', 'B wide: automatic headline growth never pushes content past the visual: total content height <= viewport, the key line and every tile fully inside (with-Target fixture, light/dark/hc); growth kept where it fits, skipped where 21px already overflows (W1)')
+# The vertical-fit rule for every style (#1138 Z1): the visual's root never scrolls; notices (top), the key line
+# (bottom) and a state screen are fully inside it; when the tiles do not fit, the map region (.kw-map-body) is the
+# only vertical scroller, and only once the tiles are compact. Every tile stays reachable in that scroller.
+FIT_JS = r"""
+() => { const root = document.querySelector('.codex-visual-root'), rr = root.getBoundingClientRect();
+  const top = rr.top, bottom = rr.top + root.clientHeight;
+  const box = el => { const b = el.getBoundingClientRect();
+    return { text: el.textContent, top: +(b.top - top).toFixed(1), bottom: +(b.bottom - top).toFixed(1),
+             inside: b.height > 0 && b.top >= top - 0.5 && b.bottom <= bottom + 0.5, clipped: el.scrollWidth > el.clientWidth + 1 }; };
+  const all = sel => Array.from(document.querySelectorAll(sel));
+  const body = document.querySelector('.kw-map-body'), map = document.querySelector('.kw-map');
+  const bb = body ? body.getBoundingClientRect() : null;
+  const scrolls = !!body && body.scrollHeight > body.clientHeight + 1;
+  const viewBottom = Math.min(bottom, bb ? bb.top + body.clientHeight : bottom);
+  const name = t => (t.getAttribute('aria-label') || '').split(':')[0];
+  const tiles = all('.kw-tile');
+  // At rest (scrollTop 0), with no map scroller, no tile may end below the visible map region.
+  const tilesOut = scrolls ? [] : tiles.filter(t => t.getBoundingClientRect().bottom > viewBottom + 0.5).map(name);
+  // In the scroller every tile is reachable: inside its content height, and inside its width.
+  const unreachable = !body ? [] : tiles.filter(t => { const b = t.getBoundingClientRect();
+    return b.bottom - bb.top + body.scrollTop > body.scrollHeight + 0.5 || b.left < bb.left - 0.5 || b.right > bb.right + 0.5 && !t.closest('.kw-map-scroll'); }).map(name);
+  const notices = all('.kw-map-notice').map(box), keys = all('.kw-map-key-line').map(box);
+  const hb = document.querySelector('.kw-map .kw-tile-val-b:not(.kw-tile-nd)');
+  return { content: root.scrollHeight, viewport: root.clientHeight, contentW: root.scrollWidth, viewportW: root.clientWidth,
+           notices, keys, state: all('.kw-map-state-title, .kw-map-state-body').map(box),
+           order: !body || ((notices.length ? notices[notices.length - 1].bottom : -1e9) <= +(bb.top - top).toFixed(1) + 0.5
+                  && (keys.length ? keys[0].top : 1e9) >= +(bb.bottom - top).toFixed(1) - 0.5),
+           body: body ? { scrolls, overflowY: getComputedStyle(body).overflowY, h: body.clientHeight, content: body.scrollHeight } : null,
+           compact: !!map && map.classList.contains('kw-map-compact'), tilesOut, unreachable,
+           headPx: hb ? parseFloat(getComputedStyle(hb).fontSize) : null }; }
+"""
+
+
+def fits(c, r, what):
+    """Assert the Z1 vertical-fit rule on a FIT_JS result."""
+    c.true(r['content'] <= r['viewport'], f'{what}: content {r["content"]}px fits the {r["viewport"]}px visual (the root never scrolls)')
+    c.true(r['contentW'] <= r['viewportW'], f'{what}: content {r["contentW"]}px wide fits the {r["viewportW"]}px visual')
+    for kind in ('notices', 'keys', 'state'):
+        bad = [x for x in r[kind] if not x['inside'] or x['clipped']]
+        c.eq(bad, [], f'{what}: every {kind} line fully inside the visual, never clipped')
+    c.true(r['order'], f'{what}: notices above the map region, key line below it ({r["notices"][-1:]} / {r["keys"][:1]} / {r["body"]})')
+    c.eq(r['tilesOut'], [], f'{what}: no tile cut at the bottom of the visible map region')
+    c.eq(r['unreachable'], [], f'{what}: every tile reachable in the map region')
+    if r['body'] and r['body']['scrolls']:
+        c.true(r['compact'], f'{what}: the map region scrolls only after the tiles are compact ({r["body"]})')
+        c.true(r['body']['overflowY'] in ('auto', 'scroll'), f'{what}: the map region is the vertical scroller ({r["body"]})')
+
+
+@case('W01', 'B wide: automatic headline growth never pushes content past the visual: the root never scrolls, the key line and every tile fully inside or reachable in the map region (with-Target fixture, light/dark/hc); growth kept where it fits; the overflow row fits too (W1, Z1)')
 def w01(s, c):
     fx = render.load_fixtures('fixtures_tile.json')
     seen = {}
-    for name in ('tile-b-target', 'tile-b', 'tile-b-bound', 'tile-b-highlight', 'tile-b-long'):
+    for name in ('tile-b-target', 'tile-b', 'tile-b-bound', 'tile-b-highlight', 'tile-b-long', 'tile-b-overflow'):
         f = fx[name]
         extra = dict(**({'highlight': True} if f.get('highlight') else {}))
         for theme in ('light', 'dark', 'hc'):
             m = s.mount(f['rows'], f['objects'], theme=theme, vp='wide', formats=f['formats'], types=f.get('types', DATE), **extra)
-            r = m.js(VFIT_JS)
+            r = m.js(FIT_JS)
             what = f'{name} {theme} wide'
-            seen[what] = (r['content'], r['viewport'], r['headPx'])
-            c.true(r['content'] <= r['viewport'], f'{what}: content {r["content"]}px fits the {r["viewport"]}px visual')
-            c.true(all(k['inside'] for k in r['keys']), f'{what}: key line fully inside the visual ({r["keys"]})')
-            c.eq(r['tilesOut'], [], f'{what}: no tile cut at the bottom')
-            c.true(r['headPx'] is not None and 21 <= r['headPx'] <= 32, f'{what}: headline between 21 and 32px ({r["headPx"]})')
+            seen[what] = (r['content'], r['viewport'], r['headPx'], r['body'] and r['body']['scrolls'])
+            fits(c, r, what)
+            if not r['compact']:
+                c.true(r['headPx'] is not None and 21 <= r['headPx'] <= 32, f'{what}: headline between 21 and 32px ({r["headPx"]})')
             c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
             c.clean(m, what)
         if name == 'tile-b-target':
-            c.true(bool(m.js(VFIT_JS)['keys']), f'{name}: the computed-change key line is drawn (the line W1 must keep in view)')
-    # Growth is kept where the room exists (light tile-b at 1024x560 grows, S13) ...
+            c.true(bool(m.js(FIT_JS)['keys']), f'{name}: the computed-change key line is drawn (the line W1 must keep in view)')
+    # Growth is kept where the room exists (light tile-b at 1024x560 grows, S13).
     c.true(seen['tile-b light wide'][2] > 21, f'tile-b light wide: the headline still grows ({seen["tile-b light wide"]})')
-    # ... and never added when the map already overflows at 21px (the overflow row at 1024x560): no growth, the root
-    # scrolls only by what the 21px layout needs.
-    f = fx['tile-b-overflow']
-    for theme in ('light', 'hc'):
-        m = s.mount(f['rows'], f['objects'], theme=theme, vp='wide', formats=f['formats'], types=f.get('types', DATE))
-        r = m.js(VFIT_JS)
-        seen[f'tile-b-overflow {theme} wide'] = (r['content'], r['viewport'], r['headPx'])
-        c.eq(r['headPx'], 21.0, f'tile-b-overflow {theme} wide: no growth when 21px already overflows ({r})')
-        c.clean(m, f'tile-b-overflow {theme}')
-    c.notes.append('W01 content/viewport/headPx: ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
+    c.notes.append('W01 content/viewport/headPx/bodyScrolls: ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
 
 
 @case('W02', 'A/B trends scale to their own data range: all-positive data spans the tile with no zero line; the dashed zero line only when zero is inside the range; the A key says "dashed line is zero" only when a tile draws one; C unchanged (W2)')
@@ -2828,6 +2866,90 @@ def w08(s, c):
         first_over = [x['over'] for x in t].index(True)
         c.true(all(x['over'] for x in t[first_over:]), f'overflow fixture {what}: the overflow row is last in tab order')
         c.clean(m, what)
+
+
+@case('Z01', 'Three notices stacked above the map, every style: the root never scrolls; notices stay at the top and the key line at the bottom, fully visible; tiles go compact before the map region alone scrolls (light/hc, wide, narrow, 300x200); state screens fit at the same sizes (Z1)')
+def z01(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    want_notices = [S('TileMap_Notice_Segment'), S('TileMap_Notice_Duplicates_One', count=1), S('TileMap_Notice_Rejected_One', count=1)]
+    seen = {}
+    for L in 'ABC':
+        f = fx[f'tile-{L.lower()}-notices']
+        for theme in ('light', 'hc'):
+            for vp in ('wide', 'narrow', (300, 200)):
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f['types'], segment=True)
+                what = f'tile-{L.lower()}-notices {theme} {vp if isinstance(vp, str) else "%dx%d" % vp}'
+                r = m.js(FIT_JS)
+                seen[what] = (r['content'], r['viewport'], r['body'] and r['body']['scrolls'], r['compact'])
+                c.eq([n['text'] for n in r['notices'] if 'Scroll sideways' not in n['text']], want_notices, f'{what}: the three notices')
+                c.true(bool(r['keys']), f'{what}: a key line is drawn')
+                fits(c, r, what)
+                c.clean(m, what)
+    # The B with-Target fixture at the smallest size: tiles compact, map region scrolls, key line in view.
+    f = fx['tile-b-target']
+    m = s.mount(f['rows'], f['objects'], theme='light', vp=(300, 200), formats=f['formats'], types=f['types'])
+    r = m.js(FIT_JS)
+    fits(c, r, 'tile-b-target light 300x200')
+    c.true(bool(r['body'] and r['body']['scrolls'] and r['compact']), f'tile-b-target light 300x200: compact, and the map region scrolls ({r["body"]})')
+    # Focus on a tile below the fold scrolls it into view inside the map region, never the root.
+    m.act('.kw-tile', len(m.tiles()) - 1, 'focus')
+    after = m.js("() => ({ body: (document.querySelector('.kw-map-body') || { scrollTop: 0 }).scrollTop, root: document.querySelector('.codex-visual-root').scrollTop })")
+    c.true(after['body'] > 0 and after['root'] == 0, f'tile-b-target 300x200: focus scrolls the map region, not the root ({after})')
+    c.clean(m, 'tile-b-target 300x200')
+    # State screens: the root never scrolls and the stated text is fully inside the visual.
+    states = (('mismatch', fx['tile-state-mismatch']['rows'], {}, DATE),
+              ('missing (empty rows)', [], tile('wallCards'), DATE),
+              ('text Time axis', fx['tile-state-texttime']['rows'], tile('signedTrend'), {'timeAxis': 'text'}))
+    for what, rows, objects, types in states:
+        for vp in ('wide', 'narrow', (300, 200)):
+            m = s.mount(rows, objects, vp=vp, types=types, formats=FMT)
+            r = m.js(FIT_JS)
+            label = f'{what} {vp if isinstance(vp, str) else "%dx%d" % vp}'
+            c.eq(len(r['state']), 2, f'{label}: state title and body drawn')
+            fits(c, r, label)
+            c.clean(m, label)
+    c.notes.append('Z01 content/viewport/bodyScrolls/compact: ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
+
+
+# Z2 literals (#1138 Z2): the B key line names the change source and the trends' own scales; "dashed line is
+# zero" only when a tile draws the zero line (same rule as A).
+KEY_B_ZERO = 'Change: previous supplied period. Each trend has its own scale; dashed line is zero.'
+KEY_B_NOZERO = 'Change: previous supplied period. Each trend has its own scale.'
+
+
+@case('Z02', 'B key line explains its trend: change source plus "each trend has its own scale", "dashed line is zero" only when a tile draws it; literals for all-positive and sign-crossing data; bound Change Value and static B; narrow widths wrap, never clip, and fit (Z2)')
+def z02(s, c):
+    pos = series({'NSW': [1000, 3000, 2000], 'VIC': [4380, 1640, 1640]})
+    mixed = series({'NSW': [-2, 6, 2], 'VIC': [1000, 3000, 2000]})
+    for kind, rows, want in (('all-positive', pos, KEY_B_NOZERO), ('sign-crossing', mixed, KEY_B_ZERO)):
+        for theme in ('light', 'hc'):
+            m = s.mount(rows, tile('wallCards'), theme=theme, types=DATE, formats=FMT)
+            c.eq(m.wall()['keys'], [want], f'{kind} {theme}: B key line')
+            zeros = [t['zero'] for t in m.tiles()]
+            c.eq(any(zeros), kind == 'sign-crossing', f'{kind} {theme}: a tile draws the zero line exactly when the key says so ({zeros})')
+            c.clean(m, f'{kind} {theme}')
+    # The with-Target fixture (all positive) and a bound Change Value (no computed change: the scale clause alone).
+    fx = render.load_fixtures('fixtures_tile.json')
+    f = fx['tile-b-target']
+    m = s.mount(f['rows'], f['objects'], types=f['types'], formats=f['formats'])
+    c.eq(m.wall()['keys'], [KEY_B_NOZERO], 'tile-b-target: B key line')
+    bound = [dict(r, changeValue=1) for r in pos]
+    m = s.mount(bound, tile('wallCards'), types=DATE, formats=FMT)
+    c.eq(m.wall()['keys'], ['Each trend has its own scale.'], 'bound Change Value: the scale clause only')
+    # Static B (no Time axis): no trend and no computed change, so no key line.
+    m = s.mount([{'cardLabel': 'NSW', 'value': 5}, {'cardLabel': 'VIC', 'value': -3}], tile('wallCards'), formats=FMT)
+    c.eq(m.wall()['keys'], [], 'static B: no key line')
+    # Narrow widths: the key wraps at word boundaries, is never clipped, and fits (Z1).
+    for vp in ('narrow', 'w300', 'w240', (240, 200)):
+        for name in ('tile-b-target', 'tile-b-notices'):
+            f = fx[name]
+            m = s.mount(f['rows'], f['objects'], vp=vp, types=f['types'], formats=f['formats'], segment=bool(f.get('segment')))
+            r = m.js(FIT_JS)
+            label = f'{name} {vp if isinstance(vp, str) else "%dx%d" % vp}'
+            c.eq([k['text'] for k in r['keys']], [KEY_B_NOZERO], f'{label}: full key text')
+            fits(c, r, label)
+            c.eq(m.js(CHECK_JS, [])['findings'], [], f'{label}: overlap findings')
+            c.clean(m, label)
 
 
 def KW_SEL(m):

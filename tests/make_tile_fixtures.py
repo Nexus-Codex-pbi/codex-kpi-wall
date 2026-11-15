@@ -92,9 +92,21 @@ def fixtures():
         'ACT': (280, [270, 276, 272, 281, 276, 283, 278, 286, 285, 290, 290, 296]),
         'NT': (175, [168, 169, 165, 167, 163, 164, 160, 162, 159, 160, 158, 151]),
     }
-    f['tile-b-target'] = {'rows': [{'cardLabel': c, 'timeAxis': t, 'value': v, 'target': tg}
-                                   for c, (tg, vals) in orders.items() for t, v in zip(months, vals)],
-                          'objects': tile('wallCards', directionLogic='upIsGood'), 'formats': FMT, 'types': TYPES}
+    target_rows = [{'cardLabel': c, 'timeAxis': t, 'value': v, 'target': tg}
+                   for c, (tg, vals) in orders.items() for t, v in zip(months, vals)]
+    f['tile-b-target'] = {'rows': target_rows, 'objects': tile('wallCards', directionLogic='upIsGood'), 'formats': FMT, 'types': TYPES}
+    # The same with-Target data in A and C (captures in every style, #1138 Z1/Z2), and with three notices stacked
+    # above the map: host reduction (segment), one repeated region and period row (a second NSW 2026-10 row, after
+    # the first) and one Time axis value that is not a valid date (VIC 2026-02-30). The guide writer's g-quality-b
+    # data, which at 1024x560 was 598px tall in B at 96e3a2c, its key line below the visual (#1138 Z1).
+    noisy = target_rows + [{'cardLabel': 'NSW', 'timeAxis': '@@date:2026-10-01', 'value': 4400, 'target': 4200},
+                           {'cardLabel': 'VIC', 'timeAxis': '2026-02-30', 'value': 3500, 'target': 3650}]
+    for style, short in (('signedTrend', 'a'), ('wallCards', 'b'), ('sharedColumns', 'c')):
+        if short != 'b':
+            f[f'tile-{short}-target'] = {'rows': target_rows, 'objects': tile(style, directionLogic='upIsGood'),
+                                         'formats': FMT, 'types': TYPES}
+        f[f'tile-{short}-notices'] = {'rows': noisy, 'objects': tile(style, directionLogic='upIsGood'),
+                                      'formats': FMT, 'types': TYPES, 'segment': True}
     # Cross-highlight: TAS and NT do not contribute.
     rows = trend_rows()
     for r in rows:
