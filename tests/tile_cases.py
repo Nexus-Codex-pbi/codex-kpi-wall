@@ -2669,8 +2669,10 @@ ZFIT_JS = r"""
   const tilesOut = scrolls ? [] : tiles.filter(t => t.getBoundingClientRect().bottom > viewBottom + 0.5).map(name);
   // In the scroller every tile is reachable: inside its content height, and inside its width.
   const unreachable = !body ? [] : tiles.filter(t => { const b = t.getBoundingClientRect();
-    return b.bottom - bb.top + body.scrollTop > body.scrollHeight + 0.5 || b.left < bb.left - 0.5 || b.right > bb.right + 0.5 && !t.closest('.kw-map-scroll'); }).map(name);
-  const notices = all('.kw-map-notice').map(box), keys = all('.kw-map-key-line').map(box), nbox = document.querySelector('.kw-map-notices');
+    // Content coordinates start inside the region's top border (3px reserved since #1138 U3).
+    return b.bottom - bb.top - body.clientTop + body.scrollTop > body.scrollHeight + 0.5 || b.left < bb.left - 0.5 || b.right > bb.right + 0.5 && !t.closest('.kw-map-scroll'); }).map(name);
+  // The summary line of a capped box (#1138 round 8 W1) is not one of the notices.
+  const notices = all('.kw-map-notice:not(.kw-map-notice-summary)').map(box), keys = all('.kw-map-key-line').map(box), nbox = document.querySelector('.kw-map-notices');
   const hb = document.querySelector('.kw-map .kw-tile-val-b:not(.kw-tile-nd)');
   return { content: root.scrollHeight, viewport: root.clientHeight, contentW: root.scrollWidth, viewportW: root.clientWidth,
            notices, keys, state: all('.kw-map-state-title, .kw-map-state-body').map(box),
@@ -3404,18 +3406,31 @@ async () => {
   if (!body || document.querySelector('.kw-map-state') || body.scrollHeight <= body.clientHeight + 1) return null;
   const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const max0 = body.scrollHeight - body.clientHeight;
-  body.scrollTo({ top: body.scrollHeight, behavior: 'instant' });
-  await frames(); await new Promise(r => setTimeout(r, 200)); await frames();
+  const settle = async () => { await frames(); await new Promise(r => setTimeout(r, 150)); await frames(); };
   const b = body.getBoundingClientRect(), top = b.top + body.clientTop, bottom = top + body.clientHeight;
-  const items = Array.from(body.querySelectorAll('.kw-tile, .kw-map-overflow-caption')).map(e => e.getBoundingClientRect());
-  return { max: max0, top: body.scrollTop, range: body.scrollHeight - body.clientHeight - body.scrollTop,
+  const els = Array.from(body.querySelectorAll('.kw-tile, .kw-map-overflow-caption'));
+  const rects = () => els.map(e => e.getBoundingClientRect());
+  // Every rest position: the bottom cue is on exactly when tile content is below the view.
+  const pad = parseFloat(getComputedStyle(body).scrollPaddingTop) || 0;
+  const stops = Array.from(new Set(rects().map(r => Math.round(r.top - top + body.scrollTop - pad)))).filter(y => y >= 0 && y <= max0).sort((x, y) => x - y);
+  const wrongCue = [];
+  for (const y of stops) {
+    body.scrollTo({ top: y, behavior: 'instant' });
+    await settle();
+    const below = rects().filter(r => r.bottom > bottom + 1).length;
+    if (body.classList.contains('kw-fade-b') !== below > 0) wrongCue.push([Math.round(body.scrollTop), body.classList.contains('kw-fade-b'), below]);
+  }
+  body.scrollTo({ top: body.scrollHeight, behavior: 'instant' });
+  await settle();
+  const items = rects();
+  return { max: max0, top: body.scrollTop, range: body.scrollHeight - body.clientHeight - body.scrollTop, stops: stops.length, wrongCue,
            fadeB: body.classList.contains('kw-fade-b'), below: items.filter(r => r.bottom > bottom + 1).length,
            cut: items.filter(r => r.top < top - 1 && r.bottom > top + 1).length };
 }
 """
 
 
-@case('Y03', 'The end of vertical scroll is the last tile row\'s rest position: no scroll range past it (an empty grid row or bottom padding is not scrolled to), and the bottom cue is off at the end when no tile content is below; every style with three notices, with and without an empty last grid row (TAS left out), light/HC at 300x160/200, 360x240, 480x360; literal for Shared columns without TAS at 300x200 (round 8 W3)')
+@case('Y03', 'The end of vertical scroll is the last tile row\'s rest position: no scroll range past it (an empty grid row or bottom padding is not scrolled to), and the bottom cue is on, at every rest position, exactly when tile content is below (off at the end); every style with three notices, with and without an empty last grid row (TAS left out), light/HC at 300x160/200, 360x240, 480x360; literal for Shared columns without TAS at 300x200 (round 8 W3)')
 def y03(s, c):
     fx = render.load_fixtures('fixtures_tile.json')
     seen = {}
@@ -3435,6 +3450,7 @@ def y03(s, c):
                     c.true(r['range'] <= 1, f'{what}: nothing left to scroll at the end: the range ends at the last rest position ({r})')
                     c.true(not (r['fadeB'] and r['below'] == 0), f'{what}: no bottom cue at the end with no tile content below ({r})')
                     c.eq(r['cut'], 0, f'{what}: the end rests on a row ({r})')
+                    c.eq(r['wrongCue'], [], f'{what}: at every rest position the bottom cue is on exactly when tile content is below ({r})')
                     c.clean(m, what)
     c.eq(seen.get('tile-c-notices-noTAS light 300x200'), Y03_END, 'tile-c-notices without TAS, light 300x200: end scrollTop and scroll range (literal)')
     c.true(len(seen) >= 30, f'at least 30 scrolling cases judged ({len(seen)})')
