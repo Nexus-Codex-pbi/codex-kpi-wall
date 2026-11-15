@@ -122,6 +122,8 @@ MT96-map-region-has-no-vcue @@ src/tileMapRenderers.ts @@ enableVCue(body); @@ v
 MT97-hc-vcue-fades @@ style/visual.less @@ .kw-vcue-hc.kw-vcue.kw-fade-t, .kw-vcue-hc.kw-vcue.kw-fade-b { -webkit-mask-image: none; mask-image: none; } @@ .kw-vcue-hc-off { mask-image: none; } @@ V03
 MT98-hc-edge-below-specificity @@ style/visual.less @@ .kw-vcue.kw-vcue-hc.kw-fade-b.kw-fade-b { border-bottom-color: var(--kw-edge); } @@ .kw-vcue-hc.kw-fade-b { border-bottom-color: var(--kw-edge); } @@ V03
 MT99-rows-never-snap @@ style/visual.less @@ .kw-map-body.kw-map-vscroll { scroll-snap-type: y mandatory; scroll-padding-top: 8px; } @@ .kw-map-body.kw-map-vscroll { scroll-snap-type: none; } @@ V03
+MT100-caption-not-a-rest-position @@ style/visual.less @@ .kw-map-vscroll .kw-map-overflow-caption { scroll-snap-align: start; } @@ .kw-map-vscroll .kw-map-overflow-caption { scroll-snap-align: none; } @@ V02
+MT101-empty-map-row-from-track-height @@ src/tileMapRenderers.ts @@ const need = offset + (first ? Math.max(laid.rowH, first.getBoundingClientRect().height) : laid.rowH); @@ const need = offset + laid.rowH; @@ V02
 EOF
 )
 
