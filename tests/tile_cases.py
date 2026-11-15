@@ -2112,6 +2112,29 @@ def s05(s, c):
     c.clean(m)
 
 
+@case('S06', 'Integer numeric periods with no format print ungrouped ("2026", not "2,026"), incl. B\'s Calculated as; fractions keep the formatter')
+def s06(s, c):
+    rows = [{'cardLabel': 'SA', 'timeAxis': t, 'value': v} for t, v in ((2024, 5), (2025, 10), (2026, 20))]
+    for L in 'ABC':
+        m = s.mount(rows, tile(STYLE[L]), types=NUM, formats=FMT)
+        m.act('.kw-tile', 0, 'focus')
+        items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+        c.eq(items.get('Period'), '2026', f'{L}: endpoint period prints as 2026')
+        m.act('.kw-tile', 0, 'key', {'key': 'Home'})
+        c.eq(dict(map(tuple, m.rx()['tooltipShows'][-1]['items'])).get('Period'), '2024', f'{L}: first period prints as 2024')
+        if L == 'B':
+            c.eq(items.get(S('TileMap_Tip_Operands')), S('TileMap_Tip_OperandsValue', latest='20', previous='10', period='2025'),
+                 'B: Calculated as names the previous period ungrouped')
+        c.true(not any(',' in str(v) and k == 'Period' for k, v in items.items()), f'{L}: no grouping separator in the period')
+        c.clean(m, L)
+    # A fractional period is a quantity: it still goes through the model formatter (grouping and all).
+    rows = [{'cardLabel': 'SA', 'timeAxis': t, 'value': v} for t, v in ((1000.5, 5), (2000.5, 10))]
+    m = s.mount(rows, tile('wallCards'), types=NUM, formats=FMT)
+    m.act('.kw-tile', 0, 'focus')
+    c.eq(dict(map(tuple, m.rx()['tooltipShows'][-1]['items'])).get('Period'), '2,000.5', 'fractional period keeps the formatter')
+    c.clean(m)
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright

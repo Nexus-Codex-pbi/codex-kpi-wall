@@ -331,7 +331,13 @@ function periodText(ctx: TileCtx, cols: Cols, p: TileObservation): string {
         }
         return utc.toLocaleString(ctx.locale, Object.assign({ timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short" }, date) as Intl.DateTimeFormatOptions);
     }
-    return typeof raw === "number" ? ctx.formatModel(raw, cols.time?.source?.format ?? null) : String(raw ?? "");
+    if (typeof raw === "number") {
+        // A bare integer period (a year, a week number) is a label, not a
+        // quantity: with no model format it prints without grouping (#1138 S6).
+        const format = cols.time?.source?.format ?? null;
+        return !format && Number.isInteger(raw) ? String(raw) : ctx.formatModel(raw, format);
+    }
+    return String(raw ?? "");
 }
 
 function regionTitle(r: TileRegionModel): string {

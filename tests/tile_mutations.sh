@@ -67,6 +67,7 @@ MT41-hc-fades @@ style/visual.less @@ .kw-map-hc.kw-map-scroll.kw-fade-l, .kw-ma
 MT42-overlap-skips-240 @@ tests/tile_overlap_check.py @@ for vp in ('narrow', 'wide', 'w300', 'w240'): @@ for vp in ('narrow', 'wide', 'w300'): @@ S05
 MT43-no-scroll-edge-check @@ tests/tile_overlap_check.py @@ if (sm) { @@ if (sm && sm.x) { @@ S05
 MT44-matrix-skips-240 @@ tests/render.py @@ for vp in ('w300', 'w240'): @@ for vp in ('w300',): @@ S05
+MT45-integer-period-grouped @@ src/tileMapRenderers.ts @@ return !format && Number.isInteger(raw) ? String(raw) : ctx.formatModel(raw, format); @@ return ctx.formatModel(raw, format); @@ S06
 EOF
 )
 
