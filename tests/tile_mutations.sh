@@ -81,6 +81,9 @@ MT55-pill-rounded-zero-arrow @@ src/tileMapRenderers.ts @@ (ch.label == null && 
 MT56-no-exact-value @@ src/tileMapRenderers.ts @@ items.push({ displayName: ctx.text("TileMap_Tip_Exact", { name }), value: exactText(ctx, v) }); @@ void name; @@ S11
 MT57-no-number-abbreviation @@ src/tileMapRenderers.ts @@ if (text.length <= 18) return text; @@ if (text.length > 0) return text; @@ S12
 MT58-no-ellipsis-mark @@ src/tileMapRenderers.ts @@ if (el.scrollWidth > el.clientWidth + 1) { @@ if (el.scrollWidth < 0) { @@ S12
+MT59-compact-eyebrow-9.5px @@ style/visual.less @@ .kw-map-compact .kw-tile .kw-tile-eye { font-size: 10.5px; @@ .kw-map-compact .kw-tile .kw-tile-eye { font-size: 9.5px; @@ S13
+MT60-no-headline-growth @@ src/tileMapRenderers.ts @@ const HEAD_B_MAX = 32; @@ const HEAD_B_MAX = 21; @@ S13
+MT61-growth-ignores-room @@ src/tileMapRenderers.ts @@ if (text > 0) scale = Math.min(scale, room / text); @@ if (text < 0) scale = Math.min(scale, room / text); @@ S13
 EOF
 )
 

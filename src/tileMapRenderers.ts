@@ -949,17 +949,53 @@ function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: H
         const col = (view - 2 * pad - (k - 1) * gap) / k;
         map.style.gridTemplateColumns = `repeat(${cols}, ${Math.max(w, col)}px)`;
     }
-    map.style.gridTemplateRows = hug ? `repeat(${model.layout.rows}, ${h}px)` : `repeat(${model.layout.rows}, minmax(${h}px, 1fr))`;
+    const rowsAt = (rh: number): void => {
+        map.style.gridTemplateRows = hug ? `repeat(${model.layout.rows}, ${rh}px)` : `repeat(${model.layout.rows}, minmax(${rh}px, 1fr))`;
+        if (over) over.style.gridAutoRows = `minmax(${rh}px, auto)`;
+    };
+    rowsAt(h);
     map.style.alignContent = hug ? "center" : "";
-    markCut(all);
     if (over) {
         // Overflow labels are free text: a wider minimum keeps them to a few
         // lines (clamped to two, never clipped mid-word); never wider than the row.
         const room = Math.max(w, Math.floor(over.clientWidth - 2 * pad));
         over.style.gridTemplateColumns = `repeat(auto-fill, minmax(${Math.min(Math.max(w, 150), room)}px, 1fr))`;
-        over.style.gridAutoRows = `minmax(${h}px, auto)`;
     }
+    if (fit === "normal") {
+        const grown = growHeadlines(ctx, map, over, all);
+        if (grown > 0) rowsAt(h + grown);
+    }
+    markCut(all);
     return fit;
+}
+
+/** B's headline at its CSS size, and the most it may grow to. */
+const HEAD_B = 21;
+const HEAD_B_MAX = 32;
+
+/** B on a wide map: the headline grows into the room its tile has, by one
+ *  shared factor (every tile the same size), up to HEAD_B_MAX; an author's
+ *  own Value font size is never overridden. Returns the added line height,
+ *  which the rows take on (#1138 S13). */
+function growHeadlines(ctx: TileCtx, map: HTMLDivElement, over: HTMLDivElement | null, tiles: HTMLDivElement[]): number {
+    if (ctx.style !== "wallCards" || ctx.s.valueStyle.fontSize?.value) return 0;
+    const vals = tiles.map(t => t.querySelector(".kw-tile-val-b:not(.kw-tile-nd)") as HTMLElement | null).filter((v): v is HTMLElement => !!v);
+    if (!vals.length) return 0;
+    let scale = HEAD_B_MAX / HEAD_B;
+    for (const v of vals) {
+        const range = document.createRange();
+        range.selectNodeContents(v);
+        const text = range.getBoundingClientRect().width;
+        const tile = v.parentElement as HTMLElement;
+        const cs = getComputedStyle(tile);
+        const room = tile.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        if (text > 0) scale = Math.min(scale, room / text);
+    }
+    const size = Math.floor(HEAD_B * scale * 2) / 2;
+    if (size <= HEAD_B) return 0;
+    const before = vals[0].getBoundingClientRect().height;
+    for (const box of over ? [map, over] : [map]) box.style.setProperty("--kw-head-b", `${size}px`);
+    return Math.ceil(vals[0].getBoundingClientRect().height - before);
 }
 
 /** A tile text that does not fit its capped tile ellipsises, and carries its

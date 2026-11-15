@@ -2350,6 +2350,89 @@ def s12(s, c):
             c.clean(m, what)
 
 
+TYPE_JS = r"""
+() => { const m = document.querySelector('.kw-map'), out = [];
+  const w = document.createTreeWalker(m, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { if (!n.textContent.trim()) continue; const e = n.parentElement;
+    if (!e.getClientRects().length) continue; out.push([n.textContent.trim(), parseFloat(getComputedStyle(e).fontSize)]); }
+  return { compact: m.classList.contains('kw-map-compact'), small: out.filter(f => f[1] < 10.5), n: out.length }; }
+"""
+
+FIT80_JS = r"""
+(code) => { const t = Array.from(document.querySelectorAll('.kw-map .kw-tile')).find(e => e.getAttribute('aria-label').startsWith(code + ','));
+  const cs = getComputedStyle(t), tr = t.getBoundingClientRect();
+  const lo = tr.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), hi = tr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+  const box = sel => { const e = t.querySelector(sel); if (!e) return null; const r = document.createRange(); r.selectNodeContents(e);
+    const b = r.getBoundingClientRect(), o = e.getBoundingClientRect();
+    return { text: e.textContent, inside: b.left >= lo - 0.5 && b.right <= hi + 0.5 && o.left >= lo - 0.5 && o.right <= hi + 0.5,
+             cut: e.scrollWidth > e.clientWidth + 1 || e.classList.contains('kw-cut'), px: parseFloat(getComputedStyle(e).fontSize) }; };
+  return { width: Math.round(tr.width), eye: box('.kw-tile-eye'), pill: box('.kw-tile-pill') }; }
+"""
+
+HEADB_JS = r"""
+() => { const vals = Array.from(document.querySelectorAll('.kw-map .kw-tile-val-b:not(.kw-tile-nd)'));
+  return vals.map(v => { const t = v.parentElement, cs = getComputedStyle(t), r = document.createRange(); r.selectNodeContents(v);
+    return { px: parseFloat(getComputedStyle(v).fontSize), text: r.getBoundingClientRect().width,
+             room: t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+             fits: t.scrollHeight <= t.clientHeight + 1 }; }); }
+"""
+
+
+@case('S13', 'Compact type never below 10.5px; NSW and "▼ 437" fit an 80px compact tile; B\'s headline uses the room a wide tile has, one size for all')
+def s13(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    for L in 'ABC':
+        f = fx[f'tile-{L.lower()}']
+        for theme in ('light', 'hc'):
+            for vp in ('wide', (360, 520), (300, 520), (240, 520)):
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f.get('types', DATE))
+                what = f'{L} {theme} {vp}'
+                r = m.js(TYPE_JS)
+                c.true(r['n'] > 0 and r['small'] == [], f'{what}: no tile text below 10.5px ({r["small"][:4]})')
+                if vp == (360, 520):
+                    c.true(r['compact'], f'{what}: compact at 360px')
+                    g = m.js(FIT80_JS, 'NSW')
+                    c.eq(g['width'], 80, f'{what}: the NSW tile is 80px wide')
+                    c.true(g['eye']['text'] == 'NSW' and g['eye']['inside'] and not g['eye']['cut'] and g['eye']['px'] >= 10.5,
+                           f'{what}: "NSW" fits inside the tile at >= 10.5px ({g["eye"]})')
+                    if L == 'B':
+                        c.true(g['pill']['text'] == '▼ 437' and g['pill']['inside'] and not g['pill']['cut'] and g['pill']['px'] >= 10.5,
+                               f'{what}: "▼ 437" fits inside the tile at >= 10.5px ({g["pill"]})')
+                c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
+                c.clean(m, what)
+    # B's headline grows on a wide map, by one shared size, never past the room or 32px.
+    f = fx['tile-b']
+    grown = {}
+    for vp in ('wide', (1400, 700), (760, 560)):
+        m = s.mount(f['rows'], f['objects'], vp=vp, formats=f['formats'], types=f.get('types', DATE))
+        h = m.js(HEADB_JS)
+        what = f'B {vp}'
+        sizes = {v['px'] for v in h}
+        c.eq(len(sizes), 1, f'{what}: every headline one size ({sizes})')
+        px = sizes.pop()
+        grown[vp] = px
+        c.true(21 <= px <= 32, f'{what}: headline between 21px and 32px ({px})')
+        c.true(all(v['text'] <= v['room'] + 0.5 and v['fits'] for v in h), f'{what}: every headline inside its tile, nothing clipped ({h})')
+        c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
+        c.clean(m, what)
+    c.true(grown['wide'] > 21, f'B wide: the headline grows ({grown["wide"]}px)')
+    # A long headline: the room, not the 32px cap, sets the shared size.
+    big = [{'cardLabel': k, 'timeAxis': t, 'value': v * t} for k, v in (('NSW', 98765432109), ('VIC', 4), ('QLD', 7)) for t in (1, 2)]
+    m = s.mount(big, tile('wallCards'), types=NUM, formats=FMT)
+    h = m.js(HEADB_JS)
+    px = {v['px'] for v in h}
+    c.true(len(px) == 1 and 21 < min(px) < 32 and all(v['text'] <= v['room'] + 0.5 for v in h),
+           f'B long headline wide: one size between 21 and 32px, inside the room ({h})')
+    grown['long wide'] = min(px)
+    c.eq(m.js(CHECK_JS, [])['findings'], [], 'B long headline: overlap findings')
+    c.clean(m, 'long headline')
+    # An author's own Value font size is kept exactly.
+    m = s.mount(f['rows'], dict(f['objects'], valueStyle={'fontSize': 18}), formats=f['formats'], types=f.get('types', DATE))
+    c.eq({v['px'] for v in m.js(HEADB_JS)}, {18}, 'B wide with Value font size 18: kept')
+    c.clean(m, 'author size')
+    c.notes.append('S13 B headline px: ' + ', '.join(f'{k}={v}' for k, v in grown.items()))
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright

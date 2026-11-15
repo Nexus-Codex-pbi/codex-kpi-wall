@@ -300,7 +300,7 @@
     height: 2.5em;
 }
 .kw-tile .kw-tile-dup {
-    font-size: 10px;
+    font-size: 10.5px;
     line-height: 1.2;
     white-space: normal;
 }
@@ -316,7 +316,7 @@
     font-size: 15px;
     text-align: right;
 }
-.kw-tile .kw-tile-val-b { font-size: 21px; }
+.kw-tile .kw-tile-val-b { font-size: var(--kw-head-b, 21px); }
 /* Capped tiles (TILE_MAX_W): a headline or caption longer than its tile
  * ellipsises (markCut adds .kw-cut and the full text as its title) (#1138 S12). */
 .kw-tile .kw-tile-val, .kw-tile-b .kw-tile-src, .kw-tile-b .kw-tile-sub { min-width: 0; max-width: 100%; }
@@ -324,7 +324,7 @@
 /* A headline (a long text value) adds at most 9em to the measured width. */
 .kw-measuring .kw-tile-val { max-width: 9em; overflow: hidden; }
 .kw-tile .kw-tile-nd { font-weight: 600; font-size: 12px; }
-.kw-tile .kw-tile-glyph { margin-right: 3px; font-size: 0.8em; }
+.kw-tile .kw-tile-glyph { margin-right: 3px; font-size: max(0.8em, 10.5px); }
 
 /* A trend never sizes its tile: zero height, it flexes into the space the
  * grid row gives the tile, down to its minimum. */
@@ -362,11 +362,12 @@
 .kw-tile-b { padding-left: 12px; }
 
 /* Compact tiles (narrow widths, #1138 F9): captions and target text drop out,
- * headlines shrink and A/C stack the value under the code. Inline sizes the
- * report author set (applyTypography) still win. */
+ * headlines shrink and A/C stack the value under the code; no type below
+ * 10.5px (#1138 S13). Inline sizes the report author set (applyTypography)
+ * still win. */
 .kw-map-compact .kw-tile { padding: 5px 6px; gap: 2px; }
 .kw-map-compact .kw-tile-b { padding-left: 8px; }
-.kw-map-compact .kw-tile .kw-tile-eye { font-size: 9.5px; letter-spacing: 0.04em; }
+.kw-map-compact .kw-tile .kw-tile-eye { font-size: 10.5px; letter-spacing: 0.04em; }
 .kw-map-compact .kw-tile-a .kw-tile-head, .kw-map-compact .kw-tile-c .kw-tile-head {
     flex-direction: column;
     align-items: stretch;
@@ -377,7 +378,7 @@
 .kw-map-compact .kw-tile-a .kw-tile-eye-wrap, .kw-map-compact .kw-tile-c .kw-tile-eye-wrap { width: auto; flex: 0 0 auto; }
 .kw-map-compact .kw-tile .kw-tile-val-a, .kw-map-compact .kw-tile .kw-tile-val-c { font-size: 13px; }
 .kw-map-compact .kw-tile .kw-tile-val-b { font-size: 15px; }
-.kw-map-compact .kw-tile-b .kw-tile-pill { font-size: 9.5px; padding: 0 4px; }
+.kw-map-compact .kw-tile-b .kw-tile-pill { font-size: 10.5px; padding: 0 4px; }
 .kw-map-compact .kw-tile-src, .kw-map-compact .kw-tile-sub { display: none; }
 .kw-map-compact .kw-tile-b .kw-tile-dot { width: 6px; height: 6px; }
 
