@@ -59,6 +59,8 @@ MT33-scroll-without-scroller @@ src/tileMapRenderers.ts @@ map.classList.add("kw
 MT34-no-floor-tick @@ src/tileMapRenderers.ts @@ if (p.reading !== 0) { @@ if (p.reading !== p.reading) { @@ N01
 MT35-no-local-midnight-date @@ src/tileMapRenderers.ts @@ if (raw instanceof Date && d.getHours() === 0 @@ if (raw === null && d.getHours() === 0 @@ S01
 MT36-tooltip-column-from-endpoint @@ src/tileMapRenderers.ts @@ const tv = tc.values?.[p.row]; @@ const tv = tc.values?.[(r.endpoint as TileObservation).row]; @@ S02
+MT37-scroll-columns-not-whole @@ src/tileMapRenderers.ts @@ repeat(${cols}, ${Math.max(w, col)}px) @@ repeat(${cols}, ${Math.max(w, col) + 0 * col + w * 0.13}px) @@ S03
+MT38-scroll-no-snap @@ style/visual.less @@ .kw-map-scroll .kw-tile { scroll-snap-align: start; } @@ .kw-map-scroll .kw-tile { scroll-snap-align: none; } @@ S03
 EOF
 )
 

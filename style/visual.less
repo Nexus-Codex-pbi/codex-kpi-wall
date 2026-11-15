@@ -375,18 +375,22 @@
 .kw-map-compact .kw-tile-src, .kw-map-compact .kw-tile-sub { display: none; }
 .kw-map-compact .kw-tile-b .kw-tile-dot { width: 6px; height: 6px; }
 
-/* Below the compact width only the map scrolls; the cue sits on the side with
- * more to see (fade; HC: a dashed foreground edge, no opacity). */
+/* Below the compact width only the map scrolls, and it rests on whole tiles:
+ * each tile snaps to the left edge (8px = the scroll-mode padding and gap, so
+ * both edges fall in a gap; fitTracks sizes the columns). The fade covers only
+ * that gap, so no value is ever faded or cut at rest (#1138 S3). */
 .kw-map-scroll {
     overflow-x: auto;
     overflow-y: hidden;
-    scroll-padding-inline: 28px;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 8px;
 }
-.kw-map-scroll.kw-fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-.kw-map-scroll.kw-fade-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
+.kw-map-scroll .kw-tile { scroll-snap-align: start; }
+.kw-map-scroll.kw-fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 8px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 8px), transparent); }
+.kw-map-scroll.kw-fade-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 8px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 8px), transparent); }
 .kw-map-scroll.kw-fade-l.kw-fade-r {
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent);
 }
 .kw-map-hc.kw-map-scroll { -webkit-mask-image: none; mask-image: none; }
 .kw-map-hc.kw-map-scroll.kw-fade-r { border-right: 2px dashed var(--kw-edge); }

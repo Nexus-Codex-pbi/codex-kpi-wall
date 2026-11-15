@@ -1962,6 +1962,57 @@ def s02(s, c):
 PERIOD_TEXT = ['Jan 1, 2024', 'Apr 1, 2024', 'Jul 1, 2024', 'Oct 1, 2024']
 
 
+# Every text node and tile box against the map's visible box (inside its borders) at rest.
+REST_JS = r"""
+async (where) => {
+  const map = document.querySelector('.kw-map');
+  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const max = map.scrollWidth - map.clientWidth;
+  if (where !== null) { map.scrollTo({ left: Math.round(max * where), behavior: 'instant' }); await frames(); await frames(); }
+  const mr = map.getBoundingClientRect();
+  const L = mr.left + map.clientLeft, R = L + map.clientWidth;
+  const hidden = e => { for (let x = e; x && x !== document.body; x = x.parentElement) { const cs = getComputedStyle(x);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return true; } return false; };
+  const crosses = r => (r.left < L - 0.5 && r.right > L + 0.5) || (r.left < R - 0.5 && r.right > R + 0.5);
+  const text = [], boxes = [];
+  for (const t of map.querySelectorAll('.kw-tile')) {
+    const code = t.getAttribute('aria-label').split(',')[0];
+    if (crosses(t.getBoundingClientRect())) boxes.push(code);
+    const w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) {
+      if (!n.textContent.trim() || hidden(n.parentElement)) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n);
+      for (const r of rg.getClientRects()) if (r.width && crosses(r)) text.push(`${code} "${n.textContent.trim()}"`);
+    }
+  }
+  return { scroll: map.classList.contains('kw-map-scroll'), left: map.scrollLeft, max, text, boxes,
+           fadeL: map.classList.contains('kw-fade-l'), fadeR: map.classList.contains('kw-fade-r') };
+}
+"""
+
+
+@case('S03', 'Scroll mode rests on whole tiles: no text node or tile crosses a visible edge at 300/240px, every style and theme')
+def s03(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    seen = []
+    for L in 'ABC':
+        f = fx[f'tile-{L.lower()}']
+        for theme in ('light', 'dark', 'hc'):
+            for width in (300, 240):
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=(width, 520), formats=f['formats'], types=f.get('types', DATE))
+                what = f'{L} {theme} {width}px'
+                for where in (None, 0.5, 0.37, 1.0, 0.0):
+                    r = m.js(REST_JS, where)
+                    at = 'start' if where is None else f'scrolled to {where}'
+                    c.eq((r['text'], r['boxes']), ([], []), f'{what} {at} (scrollLeft {r["left"]}/{r["max"]}): nothing crosses an edge')
+                    if not r['scroll']:
+                        break
+                seen.append(f'{L}/{theme}/{width}={"scroll" if r["scroll"] else "fits"}')
+                c.clean(m, what)
+    c.true(any(x.endswith('=scroll') for x in seen), 'at least one combination scrolls (the rule is exercised)')
+    c.notes.append('S03 modes: ' + ', '.join(seen))
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright

@@ -832,6 +832,20 @@ function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: H
     }
     const { w, h } = size;
     map.style.gridTemplateColumns = `repeat(${cols}, minmax(${w}px, 1fr))`;
+    if (fit === "scroll") {
+        // Whole tiles at rest (#1138 S3): tiles snap to the left edge, and the
+        // columns widen so a whole number of them, with the gap as the padding
+        // on each side, fills the viewport exactly. Both visible edges then fall
+        // in a gap at every resting position, never across a value.
+        pad = gap = COMPACT_SPACE;
+        map.classList.add("kw-map-scroll");
+        map.style.gap = `${gap}px`;
+        map.style.padding = `${pad}px`;
+        const view = map.clientWidth;
+        const k = Math.max(1, Math.min(cols, Math.floor((view - 2 * pad + gap) / (w + gap))));
+        const col = (view - 2 * pad - (k - 1) * gap) / k;
+        map.style.gridTemplateColumns = `repeat(${cols}, ${Math.max(w, col)}px)`;
+    }
     map.style.gridTemplateRows = hug ? `repeat(${model.layout.rows}, ${h}px)` : `repeat(${model.layout.rows}, minmax(${h}px, 1fr))`;
     map.style.alignContent = hug ? "center" : "";
     if (over) {
