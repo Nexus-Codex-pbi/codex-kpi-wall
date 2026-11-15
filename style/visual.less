@@ -392,9 +392,40 @@
     -webkit-mask-image: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent);
     mask-image: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent);
 }
-.kw-map-hc.kw-map-scroll { -webkit-mask-image: none; mask-image: none; }
-.kw-map-hc.kw-map-scroll.kw-fade-r { border-right: 2px dashed var(--kw-edge); }
-.kw-map-hc.kw-map-scroll.kw-fade-l { border-left: 2px dashed var(--kw-edge); }
+/* HC: no opacity, so the edge is a solid 3px foreground rule (reserved on
+ * both sides, so the viewport never changes width as it scrolls) (#1138 S4). */
+.kw-map-hc.kw-map-scroll {
+    -webkit-mask-image: none; mask-image: none;
+    border-left: 3px solid transparent;
+    border-right: 3px solid transparent;
+}
+.kw-map-hc.kw-map-scroll.kw-fade-l, .kw-map-hc.kw-map-scroll.kw-fade-r { -webkit-mask-image: none; mask-image: none; }
+.kw-map-hc.kw-map-scroll.kw-fade-r { border-right-color: var(--kw-edge); }
+.kw-map-hc.kw-map-scroll.kw-fade-l { border-left-color: var(--kw-edge); }
+/* The scroll notice row: chevron chips at either end, shown on the side with
+ * more to see; hidden chips keep their room so the sentence never moves. */
+.kw-map-notice-scroll { display: flex; align-items: center; gap: 6px; }
+.kw-map-notice-scroll .kw-map-notice-text { flex: 1 1 auto; }
+.kw-scroll-chip {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 20px; height: 16px;
+    border: 1.5px solid;
+    border-radius: 8px;
+    position: relative;
+    visibility: hidden;
+}
+.kw-scroll-chip.kw-on { visibility: visible; }
+.kw-scroll-chip::after {
+    content: "";
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 5px; height: 5px;
+    border-top: 1.5px solid var(--kw-chev);
+    border-right: 1.5px solid var(--kw-chev);
+}
+.kw-scroll-chip-r::after { transform: translate(-70%, -50%) rotate(45deg); }
+.kw-scroll-chip-l::after { transform: translate(-30%, -50%) rotate(-135deg); }
 
 /* High contrast: no opacity anywhere. Focus is a foreground ring; a dimmed
  * (non-contributing or non-selected) tile carries a dashed inner outline. */

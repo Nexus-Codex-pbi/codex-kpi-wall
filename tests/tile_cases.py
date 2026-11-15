@@ -1849,7 +1849,7 @@ def f09(s, c):
                     c.true(S('TileMap_Notice_Scroll') in r['notices'], f'{what}: scroll notice shown ({r["notices"]})')
                     c.true(r['fadeR'], f'{what}: right edge cue at the start')
                     if theme == 'hc':
-                        c.eq((r['mask'], r['edge']), ('none', 'dashed'), f'{what}: HC cue is a dashed edge, no fade (no opacity in HC)')
+                        c.eq((r['mask'], r['edge']), ('none', 'solid'), f'{what}: HC cue is a solid edge, no fade (no opacity in HC; S4)')
                     else:
                         c.true('gradient' in r['mask'], f'{what}: edge fade ({r["mask"][:40]})')
                 else:
@@ -2011,6 +2011,67 @@ def s03(s, c):
                 c.clean(m, what)
     c.true(any(x.endswith('=scroll') for x in seen), 'at least one combination scrolls (the rule is exercised)')
     c.notes.append('S03 modes: ' + ', '.join(seen))
+
+
+CUE_JS = r"""
+async (where) => {
+  const map = document.querySelector('.kw-map');
+  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  if (where !== null) { map.scrollTo({ left: Math.round((map.scrollWidth - map.clientWidth) * where), behavior: 'instant' }); await frames(); await frames(); }
+  const cs = getComputedStyle(map);
+  const chip = s => { const e = document.querySelector('.kw-scroll-chip-' + s); return e ? { on: getComputedStyle(e).visibility === 'visible',
+    border: getComputedStyle(e).borderTopColor, style: getComputedStyle(e).borderTopStyle, text: e.textContent, hidden: e.getAttribute('aria-hidden') } : null; };
+  return { scroll: map.classList.contains('kw-map-scroll'), clientWidth: map.clientWidth,
+           left: map.scrollLeft, right: map.scrollWidth - map.clientWidth - map.scrollLeft,
+           r: [cs.borderRightStyle, cs.borderRightWidth, cs.borderRightColor], l: [cs.borderLeftStyle, cs.borderLeftWidth, cs.borderLeftColor],
+           mask: cs.webkitMaskImage || cs.maskImage || 'none', chipL: chip('l'), chipR: chip('r'),
+           notices: Array.from(document.querySelectorAll('.kw-map-notice')).map(e => e.textContent) };
+}
+"""
+
+
+@case('S04', 'HC scroll cue: solid 3px foreground edge on each side with more, never dashed; chevron chip on the side with more; notice kept')
+def s04(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    clear = 'rgba(0, 0, 0, 0)'
+    for L in 'ABC':
+        f = fx[f'tile-{L.lower()}']
+        both = lean = False
+        for theme in ('hc', 'light'):
+            for width in (240, 180, 130):
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=(width, 520), formats=f['formats'], types=f.get('types', DATE))
+                what = f'{L} {theme} {width}px'
+                start = m.js(CUE_JS, None)
+                c.true(start['scroll'], f'{what}: scrolls')
+                ink = start['chipR']['border'] if start['chipR'] else None
+                for where in (None, 0.5, 0.7, 1.0):
+                    r = start if where is None else m.js(CUE_JS, where)
+                    at = 'start' if where is None else f'at {where} (left {r["left"]}, right {r["right"]})'
+                    wl, wr = r['left'] > 1, r['right'] > 1
+                    if where is None:
+                        c.eq((wl, wr), (False, True), f'{what} {at}: more to the right only')
+                    if where == 1.0:
+                        c.eq((wl, wr), (True, False), f'{what} {at}: more to the left only')
+                    both = both or (wl and wr and theme == 'hc')
+                    lean = lean or (wr and r['left'] > r['right'])
+                    c.true(S('TileMap_Notice_Scroll') in r['notices'], f'{what} {at}: the notice stays, text unchanged ({r["notices"]})')
+                    c.eq((r['chipL']['text'], r['chipR']['text'], r['chipL']['hidden'], r['chipR']['hidden']), ('', '', 'true', 'true'),
+                         f'{what} {at}: chips are drawn, textless and hidden from assistive tech')
+                    more = 'l' if r['left'] > r['right'] else 'r'
+                    c.eq((r['chipL']['on'], r['chipR']['on']), (more == 'l', more == 'r'), f'{what} {at}: chevron chip on the {more} side only')
+                    c.eq((r['chipL']['style'], r['chipR']['style']), ('solid', 'solid'), f'{what} {at}: chips are solid')
+                    if theme == 'hc':
+                        c.eq(r['mask'], 'none', f'{what} {at}: no fade in HC')
+                        c.eq((r['l'][:2], r['r'][:2]), (['solid', '3px'], ['solid', '3px']), f'{what} {at}: 3px solid edges reserved both sides')
+                        c.eq((r['l'][2] == ink, r['r'][2] == ink), (wl, wr), f'{what} {at}: foreground edge on each side with more ({r["l"][2]}, {r["r"][2]})')
+                        c.true((r['l'][2] == clear) == (not wl) and (r['r'][2] == clear) == (not wr), f'{what} {at}: no edge where nothing is hidden')
+                        c.eq(r['clientWidth'], start['clientWidth'], f'{what} {at}: viewport width never changes while scrolling')
+                c.clean(m, what)
+        c.true(both, f'{L}: a resting middle position shows the HC edge on both sides')
+        c.true(lean, f'{L}: a resting position with more on the left but some on the right is exercised')
+    m = s.mount(fx['tile-a']['rows'], fx['tile-a']['objects'], theme='hc', formats=fx['tile-a']['formats'], types=fx['tile-a'].get('types', DATE))
+    c.eq(m.js('() => document.querySelectorAll(".kw-scroll-chip").length'), 0, 'wide: no chips when nothing scrolls')
+    c.clean(m)
 
 
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────

@@ -61,6 +61,9 @@ MT35-no-local-midnight-date @@ src/tileMapRenderers.ts @@ if (raw instanceof Dat
 MT36-tooltip-column-from-endpoint @@ src/tileMapRenderers.ts @@ const tv = tc.values?.[p.row]; @@ const tv = tc.values?.[(r.endpoint as TileObservation).row]; @@ S02
 MT37-scroll-columns-not-whole @@ src/tileMapRenderers.ts @@ repeat(${cols}, ${Math.max(w, col)}px) @@ repeat(${cols}, ${Math.max(w, col) + 0 * col + w * 0.13}px) @@ S03
 MT38-scroll-no-snap @@ style/visual.less @@ .kw-map-scroll .kw-tile { scroll-snap-align: start; } @@ .kw-map-scroll .kw-tile { scroll-snap-align: none; } @@ S03
+MT39-hc-edge-dashed @@ style/visual.less @@ border-right: 3px solid transparent; @@ border-right: 3px dashed transparent; @@ S04
+MT40-chip-ignores-side @@ src/tileMapRenderers.ts @@ chipR.classList.toggle("kw-on", right > 1 && right >= left); @@ chipR.classList.toggle("kw-on", right > 1); @@ S04
+MT41-hc-fades @@ style/visual.less @@ .kw-map-hc.kw-map-scroll.kw-fade-l, .kw-map-hc.kw-map-scroll.kw-fade-r { -webkit-mask-image: none; mask-image: none; } @@ .kw-map-hc.kw-map-scroll.kw-fade-x { -webkit-mask-image: none; } @@ S04
 EOF
 )
 

@@ -886,9 +886,10 @@ function measureTiles(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles
 }
 
 /** Last resort below the compact width: the map (only) scrolls sideways, with
- *  a persistent cue — a resource notice, and an edge fade on the side that has
- *  more (a dashed foreground edge in high contrast, which allows no opacity).
- *  Keyboard focus scrolls the focused tile clear of the cue. */
+ *  a persistent cue — a resource notice, an edge on each side that has more
+ *  (a fade over the gap; high contrast, which allows no opacity: a solid 3px
+ *  foreground edge), and a chevron chip in the notice row on the side with
+ *  more to see (#1138 S4). Keyboard focus scrolls the focused tile into view. */
 function enableScroll(ctx: TileCtx, wrap: HTMLDivElement, map: HTMLDivElement): void {
     map.classList.add("kw-map-scroll");
     if (ctx.hc) map.style.setProperty("--kw-edge", ctx.fg);
@@ -899,12 +900,30 @@ function enableScroll(ctx: TileCtx, wrap: HTMLDivElement, map: HTMLDivElement): 
         box.setAttribute("role", "status");
         wrap.insertBefore(box, map);
     }
+    const ink = ctx.hc ? ctx.fg : ctx.wallMuted;
     const line = div("kw-map-notice kw-map-notice-scroll", box);
-    line.style.color = ctx.hc ? ctx.fg : ctx.wallMuted;
-    line.textContent = ctx.text("TileMap_Notice_Scroll");
+    line.style.color = ink;
+    // Chips are drawn chevrons (no text), so the notice reads as its sentence alone.
+    const chip = (side: string): HTMLSpanElement => {
+        const c = document.createElement("span");
+        c.className = `kw-scroll-chip kw-scroll-chip-${side}`;
+        c.setAttribute("aria-hidden", "true");
+        c.style.borderColor = ink;
+        c.style.setProperty("--kw-chev", ink);
+        return c;
+    };
+    const chipL = chip("l");
+    const text = document.createElement("span");
+    text.className = "kw-map-notice-text";
+    text.textContent = ctx.text("TileMap_Notice_Scroll");
+    const chipR = chip("r");
+    line.append(chipL, text, chipR);
     const edges = (): void => {
-        map.classList.toggle("kw-fade-l", map.scrollLeft > 1);
-        map.classList.toggle("kw-fade-r", map.scrollLeft + map.clientWidth < map.scrollWidth - 1);
+        const left = map.scrollLeft, right = map.scrollWidth - map.clientWidth - map.scrollLeft;
+        map.classList.toggle("kw-fade-l", left > 1);
+        map.classList.toggle("kw-fade-r", right > 1);
+        chipL.classList.toggle("kw-on", left > 1 && left > right);
+        chipR.classList.toggle("kw-on", right > 1 && right >= left);
     };
     edges();
     map.addEventListener("scroll", edges, { passive: true });
