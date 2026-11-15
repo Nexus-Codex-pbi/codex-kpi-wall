@@ -107,6 +107,9 @@ MT81-map-region-never-scrolls @@ src/tileMapRenderers.ts @@ body.classList.add("
 MT82-map-region-grows-root-scrolls @@ style/visual.less @@ flex: 1 1 0px; @@ flex: 1 0 auto; @@ Z01
 MT83-state-box-never-scrolls @@ style/visual.less @@ overflow-y: auto; min-height: 0; @@ overflow-y: visible; @@ Z01
 MT84-notices-never-give-way @@ style/visual.less @@ .kw-map-notices { flex: 0 1 auto; min-height: 0; overflow-y: auto; } @@ .kw-map-notices { flex: 0 0 auto; } @@ Z02
+MT85-b-key-no-trend-clause @@ src/tileMapRenderers.ts @@ if (keyState.trend) parts.push( @@ if (keyState.trend && false) parts.push( @@ Z02
+MT86-b-key-always-claims-zero @@ src/tileMapRenderers.ts @@ ctx.text(keyState.zero ? "TileMap_Key_B_Trend" : "TileMap_Key_B_TrendNoZero") @@ ctx.text(keyState.zero || true ? "TileMap_Key_B_Trend" : "TileMap_Key_B_TrendNoZero") @@ Z02
+MT87-b-key-drops-change-source @@ src/tileMapRenderers.ts @@ if (keyState.computed) parts.push(ctx.text("TileMap_Key_B")); @@ if (keyState.computed && false) parts.push(ctx.text("TileMap_Key_B")); @@ Z02
 EOF
 )
 

@@ -230,8 +230,8 @@ export interface TileRenderResult {
 }
 
 /** What the tiles drew, for the key line: a computed change, a dashed zero
- *  line (#1138 W2). */
-interface TileKeyState { computed: boolean; zero: boolean }
+ *  line, a B trend (#1138 W2, Z2). */
+interface TileKeyState { computed: boolean; zero: boolean; trend: boolean }
 
 export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap: HTMLDivElement): TileRenderResult {
     const cols = colsOf(dv);
@@ -257,7 +257,7 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
     map.style.padding = `${Math.max(8, ctx.gap)}px`;
     map.setAttribute("role", "group");
     map.setAttribute("aria-label", ctx.text("TileMap_Map_Label", { country: model.layout.countryName }));
-    const keyState: TileKeyState = { computed: false, zero: false };
+    const keyState: TileKeyState = { computed: false, zero: false, trend: false };
     const tiles: HTMLDivElement[] = [];
     // Tab order is the map's reading order: row by row, left to right, then
     // the overflow row (#1138 W8). Grid placement is explicit (gridRow and
@@ -299,7 +299,15 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
             : model.cDomain.zero ? ctx.text("TileMap_Key_C_Zero")
             : ctx.text("TileMap_Key_C", { M: headlineOf(ctx, model.cDomain.M, null, cols) }));
     }
-    if (ctx.style === "wallCards" && keyState.computed) keyLines.push(ctx.text("TileMap_Key_B"));
+    // B: what the change pill compares (a computed change only), then that each
+    // trend has its own scale, with "dashed line is zero" only when a tile drew
+    // one, as for A (#1138 Z2). One line of resource sentences.
+    if (ctx.style === "wallCards") {
+        const parts: string[] = [];
+        if (keyState.computed) parts.push(ctx.text("TileMap_Key_B"));
+        if (keyState.trend) parts.push(ctx.text(keyState.zero ? "TileMap_Key_B_Trend" : "TileMap_Key_B_TrendNoZero"));
+        if (parts.length) keyLines.push(parts.join(" "));
+    }
     if (keyLines.length) {
         const key = div("kw-map-key", wrap);
         for (const line of keyLines) {
@@ -859,6 +867,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     if (ctx.showTrend && r.obs.length > 1) {
         const svg = trendSvg("kw-trend kw-trend-b");
         if (drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : neonColorFor(accentToken(theme), codex), hc ? ctx.fg : surf.muted, hc)) keyState.zero = true;
+        keyState.trend = true;
         el.appendChild(svg);
         out.trend = svg;
     }

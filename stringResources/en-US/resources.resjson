@@ -55,5 +55,7 @@
     "TileMap_Key_A_NoZero": "Outline shows the sign of the latest period, not performance. Each trend has its own scale.",
     "TileMap_Tip_Region": "Region",
     "TileMap_Pill_Up": "▲ {change}",
-    "TileMap_Pill_Down": "▼ {change}"
+    "TileMap_Pill_Down": "▼ {change}",
+    "TileMap_Key_B_Trend": "Each trend has its own scale; dashed line is zero.",
+    "TileMap_Key_B_TrendNoZero": "Each trend has its own scale."
 }

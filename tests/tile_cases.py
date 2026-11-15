@@ -901,7 +901,7 @@ def s1(s, c, L):
                 c.true(hgt is not None and abs(hgt - float(abs(r['endpoint']['reading']) / M * 46)) < 0.0015,
                        f'{theme} {r["code"]} latest column height {hgt} vs |v|/M*46')
         keys = m.wall()['keys']
-        want_key = {'A': [S('TileMap_Key_A')], 'B': [S('TileMap_Key_B')],
+        want_key = {'A': [S('TileMap_Key_A')], 'B': [S('TileMap_Key_B') + ' ' + S('TileMap_Key_B_Trend')],
                     'C': [S('TileMap_Key_C', M=thousands(expected['M']))]}[L]
         c.eq(keys, want_key, f'{theme} key line')
         c.clean(m, theme)
@@ -1061,7 +1061,8 @@ def x02(s, c):
     c.eq(by_aria(t, 'NSW')['pill'], None, 'no pill for a bound blank')
     c.eq(by_aria(t, 'VIC')['pill'], '▲ strong', 'bound label')
     c.eq(by_aria(t, 'QLD')['pill'], '▲ 10.0%', 'bound value in its own format')
-    c.eq(m.wall()['keys'], [], 'no computed-change key line when Change Value is bound')
+    # No computed change, so no "Change: previous supplied period."; the trend clause stays (#1138 Z2).
+    c.eq(m.wall()['keys'], [S('TileMap_Key_B_TrendNoZero')], 'no computed-change key line when Change Value is bound')
 
 
 @case('X03', 'B: absolute computed change in value units; P5 and P7 arithmetic literals')
@@ -1110,7 +1111,7 @@ def x05(s, c):
     m = s.mount(rows, tile('wallCards'), types=NUM, formats=FMT)
     t = m.tiles()[0]
     c.eq((t['pill'], t['src']), ('▲ 8', [S('TileMap_Change_Previous')]), 'pill and source')
-    c.eq(m.wall()['keys'], ['Change: previous supplied period.'], 'key line literal')
+    c.eq(m.wall()['keys'], ['Change: previous supplied period. Each trend has its own scale.'], 'key line literal')
     m.act('.kw-tile', 0, 'focus')
     items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
     c.eq(items.get('Change on previous supplied period'), '+8', 'tooltip label literal')
