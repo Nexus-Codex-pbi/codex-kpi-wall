@@ -250,7 +250,12 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
     map.setAttribute("aria-label", ctx.text("TileMap_Map_Label", { country: model.layout.countryName }));
     const keyState = { computed: false, zero: false };
     const tiles: HTMLDivElement[] = [];
-    for (const r of model.placed) {
+    // Tab order is the map's reading order: row by row, left to right, then
+    // the overflow row (#1138 W8). Grid placement is explicit (gridRow and
+    // gridColumn), so DOM order moves focus only, never a tile's position.
+    const at = (r: TileRegionModel): { row: number; col: number } => r.place as { row: number; col: number };
+    const reading = model.placed.slice().sort((p, q) => (at(p).row - at(q).row) || (at(p).col - at(q).col));
+    for (const r of reading) {
         const tile = renderTile(ctx, cols, model, r, keyState);
         tile.style.gridColumn = String((r.place as { col: number }).col + 1);
         tile.style.gridRow = String((r.place as { row: number }).row + 1);

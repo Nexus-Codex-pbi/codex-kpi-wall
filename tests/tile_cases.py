@@ -2793,6 +2793,34 @@ def w06(s, c):
     c.clean(m)
 
 
+@case('W08', 'Tab order follows the map, row by row left to right (NT QLD / WA SA NSW ACT / VIC / TAS), then the overflow row, whatever the delivery order; real Tab presses, A/B/C (W8)')
+def w08(s, c):
+    want = ['NT', 'QLD', 'WA', 'SA', 'NSW', 'ACT', 'VIC', 'TAS']
+    for L in 'ABC':
+        m = s.mount(style_rows(), tile(STYLE[L]), types=DATE, formats=FMT)
+        c.eq([t['aria'].split(',')[0] for t in m.tiles()], want, f'{L}: DOM (tab) order is the map reading order')
+        m.act('.kw-tile', 0, 'focus')
+        seen = [(m.active_aria() or '').split(',')[0]]
+        for _ in range(len(want) - 1):
+            m.page.keyboard.press('Tab')
+            seen.append((m.active_aria() or '').split(',')[0])
+        c.eq(seen, want, f'{L}: Tab walks the map row by row')
+        pos = {t['aria'].split(',')[0]: (int(t['gridRow']), int(t['gridColumn'])) for t in m.tiles()}
+        c.eq(pos, {'NT': (1, 2), 'QLD': (1, 3), 'WA': (2, 1), 'SA': (2, 2), 'NSW': (2, 3), 'ACT': (2, 4), 'VIC': (3, 3), 'TAS': (4, 3)},
+             f'{L}: grid positions unchanged by the DOM order')
+        c.clean(m, L)
+    # Reversed delivery gives the same order; the overflow row comes last, in its own order.
+    f = render.load_fixtures('fixtures_tile.json')['tile-a-overflow']
+    for rows, what in ((f['rows'], 'delivered'), (list(reversed(f['rows'])), 'reversed')):
+        m = s.mount(rows, f['objects'], types=f.get('types', DATE), formats=f['formats'])
+        t = m.tiles()
+        placed = [x['aria'].split(',')[0] for x in t if not x['over']]
+        c.eq(placed, ['QLD', 'WA', 'NSW', 'VIC'], f'overflow fixture {what}: placed tiles in map order')
+        first_over = [x['over'] for x in t].index(True)
+        c.true(all(x['over'] for x in t[first_over:]), f'overflow fixture {what}: the overflow row is last in tab order')
+        c.clean(m, what)
+
+
 def KW_SEL(m):
     return m.js('() => KW.instances.host.visual.selectedKeys.size')
 
