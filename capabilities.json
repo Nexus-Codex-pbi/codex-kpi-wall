@@ -50,7 +50,8 @@
     {
       "name": "timeAxis",
       "displayName": "Time axis",
-      "kind": "Grouping"
+      "kind": "Grouping",
+      "description": "Optional. A date or a number (one point per period) for Geographic tiles: set Tile map > Display as to Geographic tiles. Leave empty for Card grid."
     }
   ],
   "dataViewMappings": [

@@ -22,7 +22,9 @@ const values = { select: [
     { bind: { to: 'value' } }, { bind: { to: 'target' } }, { bind: { to: 'sortOrder' } },
     { bind: { to: 'changeValue' } }, { bind: { to: 'changeLabel' } }, { for: { in: 'tooltips' } }] };
 const FRAGMENT = {
-    role: { name: 'timeAxis', displayName: 'Time axis', kind: 'Grouping' },
+    // description added in fix round 4 (#1138 W4): the fragment had none; text only, the role is otherwise unchanged.
+    role: { name: 'timeAxis', displayName: 'Time axis', kind: 'Grouping',
+        description: 'Optional. A date or a number (one point per period) for Geographic tiles: set Tile map > Display as to Geographic tiles. Leave empty for Card grid.' },
     mapping0Conditions: [{ cardLabel: { max: 1 }, value: { max: 1 }, target: { max: 1 }, sortOrder: { max: 1 },
         changeValue: { max: 1 }, changeLabel: { max: 1 }, timeAxis: { max: 0 } }],
     mapping1: {
