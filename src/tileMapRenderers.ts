@@ -38,6 +38,11 @@ export const TILE_MIN: Record<TileStyle, { w: number; h: number }> = {
     sharedColumns: { w: 92, h: 68 },
 };
 
+/** The widest a measured tile may make its column: a very long headline
+ *  (1e308, a long text value) ellipsises inside it, with the full text in its
+ *  title and the tooltip, and never widens the map (#1138 S12). */
+export const TILE_MAX_W = 240;
+
 export type TileDirection = "neutral" | "upIsGood" | "downIsGood";
 
 export interface TileTip {
@@ -309,6 +314,12 @@ function noticeLines(ctx: TileCtx, model: TileModel): string[] {
 /** The headline of a reading: Text format prints the delivered value; Model
  *  format uses the Value's own format; an explicit format overrides. */
 function headlineOf(ctx: TileCtx, n: number, raw: powerbi.PrimitiveValue | null | undefined, cols: Cols): string {
+    const text = headlineFull(ctx, n, raw, cols);
+    return ctx.valueFormatType() === "text" && raw !== undefined ? text : fitNumber(ctx, text);
+}
+
+/** The headline text unabbreviated (the tooltip's form of it). */
+function headlineFull(ctx: TileCtx, n: number, raw: powerbi.PrimitiveValue | null | undefined, cols: Cols): string {
     const type = ctx.valueFormatType();
     if (type === "text" && raw !== undefined) return raw == null ? "" : String(raw);
     const fmt = (x: number): string => type === "auto" || type === "text" ? ctx.formatModel(x, cols.valueFmt) : ctx.formatExplicit(x, type);
@@ -316,6 +327,24 @@ function headlineOf(ctx: TileCtx, n: number, raw: powerbi.PrimitiveValue | null 
     // A reading that rounds to zero at the displayed precision prints as the
     // format's own zero: never "-0" or "-0.0%" (#1138 S11).
     return n !== 0 && !shownNonZero(text) ? fmt(0) : text;
+}
+
+/** A printed number with 16 or more integer digits (1e308 prints 309) is
+ *  abbreviated to three significant digits and an exponent, keeping the
+ *  format's own sign, symbol, brackets and suffix: "$1.00E308", "(1.00E20)",
+ *  "1.00E310%". The tooltip keeps the full text (#1138 S12). */
+function fitNumber(ctx: TileCtx, text: string): string {
+    if (text.length <= 18) return text;
+    const dec = (1.5).toLocaleString(ctx.locale).replace(/\d/g, "");
+    const m = /^([^0-9]*)([0-9][^]*[0-9]|[0-9])([^0-9]*)$/.exec(text);
+    if (!m) return text;
+    const body = m[2];
+    const at = dec ? body.indexOf(dec) : -1;
+    const intDigits = (at >= 0 ? body.slice(0, at) : body).replace(/[^0-9]/g, "");
+    if (intDigits.length < 16) return text;
+    const digits = body.replace(/[^0-9]/g, "").replace(/^0+/, "");
+    const mantissa = `${digits.charAt(0)}${dec || "."}${(digits.slice(1, 3) + "00").slice(0, 2)}`;
+    return `${m[1]}${mantissa}E${intDigits.length - 1}${m[3]}`;
 }
 
 /** Whether printed number text shows any non-zero digit (ASCII digits, as
@@ -392,7 +421,7 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
     const vName = cols.value.source.displayName;
     const textMode = ctx.valueFormatType() === "text";
     // C's tooltip reads in the headline's format, like its column key (#1138 S9).
-    const valueText = (v: number): string => ctx.style === "sharedColumns" ? headlineOf(ctx, v, undefined, cols) : ctx.formatModel(v, cols.valueFmt);
+    const valueText = (v: number): string => ctx.style === "sharedColumns" ? headlineFull(ctx, v, undefined, cols) : ctx.formatModel(v, cols.valueFmt);
     // A value shown as zero but not zero: the format's zero, then the true value (#1138 S11).
     const pushValue = (name: string, v: number): void => {
         const t = valueText(v);
@@ -443,7 +472,7 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
     // Text values draw no columns, so there is no scale to state.
     if (ctx.style === "sharedColumns" && !textMode) {
         items.push({ displayName: ctx.text("TileMap_Tip_Scale"), value: model.cDomain.zero
-            ? ctx.text("TileMap_Tip_ScaleZero") : ctx.text("TileMap_Tip_ScaleValue", { M: headlineOf(ctx, model.cDomain.M, null, cols) }) });
+            ? ctx.text("TileMap_Tip_ScaleZero") : ctx.text("TileMap_Tip_ScaleValue", { M: headlineFull(ctx, model.cDomain.M, null, cols) }) });
     }
     for (const tc of cols.tooltips) {
         const tv = tc.values?.[p.row];
@@ -727,7 +756,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
             const lead = zero ? "" : cv > 0 ? "▲ " : "▼ ";
             pill.textContent = ch.kind === "bound"
                 ? (ch.label != null ? `${lead}${ch.label}` : `${lead}${ctx.formatChangeBound(cv, cols.changeFmt)}`)
-                : `${lead}${ctx.formatModel(Math.abs(cv), cols.valueFmt)}`;
+                : `${lead}${fitNumber(ctx, ctx.formatModel(Math.abs(cv), cols.valueFmt))}`;
             const pillSurface = compositeOver(pillHex, 85, surf.card);
             pill.style.color = hc ? ctx.fg : contrastInk(pillSurface, pillHex, surf.text);
             pill.style.background = hc ? "transparent" : toRgba(pillHex, 85);
@@ -759,7 +788,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
             const subInk = ss.subtitleColor.value?.value ?? "";
             sub.style.color = hc ? ctx.fg : forcedInk(subInk, surf.muted, codex, !subInk);
             ctx.applyTypography(sub, ss, { on: "700", off: "400" });
-            const targetText = ctx.formatModel(target as number, cols.targetFmt ?? cols.valueFmt);
+            const targetText = fitNumber(ctx, ctx.formatModel(target as number, cols.targetFmt ?? cols.valueFmt));
             sub.textContent = zeroTarget ? ctx.text("TileMap_Target_Zero", { target: targetText })
                 : ctx.text((reading as number) / (target as number) - 1 >= 0 ? "TileMap_Target_Vs" : "TileMap_Target_To", { target: targetText });
             foot.appendChild(sub);
@@ -922,6 +951,7 @@ function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: H
     }
     map.style.gridTemplateRows = hug ? `repeat(${model.layout.rows}, ${h}px)` : `repeat(${model.layout.rows}, minmax(${h}px, 1fr))`;
     map.style.alignContent = hug ? "center" : "";
+    markCut(all);
     if (over) {
         // Overflow labels are free text: a wider minimum keeps them to a few
         // lines (clamped to two, never clipped mid-word); never wider than the row.
@@ -930,6 +960,19 @@ function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: H
         over.style.gridAutoRows = `minmax(${h}px, auto)`;
     }
     return fit;
+}
+
+/** A tile text that does not fit its capped tile ellipsises, and carries its
+ *  full text in its title (the tooltip has it too) (#1138 S12). */
+function markCut(tiles: HTMLDivElement[]): void {
+    for (const t of tiles) {
+        for (const el of Array.from(t.querySelectorAll(".kw-tile-val, .kw-tile-src, .kw-tile-sub")) as HTMLElement[]) {
+            if (el.scrollWidth > el.clientWidth + 1) {
+                el.classList.add("kw-cut");
+                el.title = el.textContent || "";
+            }
+        }
+    }
 }
 
 /** One measuring pass: trends leave the flow (an SVG's intrinsic 300x150 would
@@ -956,7 +999,7 @@ function measureTiles(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles
     }
     map.classList.remove("kw-measuring");
     if (over) over.classList.remove("kw-measuring");
-    return { w: Math.ceil(w), h: Math.ceil(h) };
+    return { w: Math.ceil(Math.min(w, Math.max(TILE_MAX_W, compact ? 0 : min.w))), h: Math.ceil(h) };
 }
 
 /** Last resort below the compact width: the map (only) scrolls sideways, with
@@ -965,7 +1008,7 @@ function measureTiles(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles
  *  foreground edge), and a chevron chip in the notice row on the side with
  *  more to see (#1138 S4). Keyboard focus scrolls the focused tile into view. */
 function enableScroll(ctx: TileCtx, wrap: HTMLDivElement, map: HTMLDivElement): void {
-    map.classList.add("kw-map-scroll");
+    // fitTracks has already made the map the scroller (.kw-map-scroll).
     if (ctx.hc) map.style.setProperty("--kw-edge", ctx.fg);
     let box = wrap.querySelector(".kw-map-notices") as HTMLDivElement | null;
     if (!box) {

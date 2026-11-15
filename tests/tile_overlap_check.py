@@ -57,12 +57,20 @@ CHECK_JS = r"""
       const b = el.getBoundingClientRect();
       rects = rects.filter(r => r.top < b.bottom - 0.5 && r.bottom > b.top + 0.5);
     }
+    // An ellipsis is allowed only on an element that carries its full text in `title` (#1138 S12): its rects are
+    // cut to the element's box and it leaves the overflow and word checks.
+    const ellipsis = cs.textOverflow === 'ellipsis' && cs.overflow === 'hidden' && el.scrollWidth > el.clientWidth + 1;
+    if (ellipsis) {
+      if (el.title !== s) out.push(`ellipsis without the full text in title: "${s.trim().slice(0, 60)}"`);
+      const b = el.getBoundingClientRect();
+      rects = rects.map(r => new DOMRect(Math.max(r.left, b.left), r.top, Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)), r.height)).filter(r => r.width > 0);
+    }
     if (!rects.length) continue;
     texts.push({ node: n, el, s, rects });
     if (keys.includes(s.trim())) out.push(`resource key rendered as text: ${s.trim()}`);
     // 3: one client rect per word
     const re = /\S+/g; let m;
-    while ((m = re.exec(s))) {
+    while (!ellipsis && (m = re.exec(s))) {
       const wr = document.createRange();
       wr.setStart(n, m.index); wr.setEnd(n, m.index + m[0].length);
       const wrs = Array.from(wr.getClientRects()).filter(r => r.width > 0 && r.height > 0);
@@ -79,7 +87,7 @@ CHECK_JS = r"""
         }
       }
       // An ellipsis on an element that overflows is clipping too.
-      if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible')
+      if (!ellipsis && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible')
         out.push(`text overflows its element: "${s.trim().slice(0, 60)}" (${el.scrollWidth} > ${el.clientWidth})`);
     }
   }

@@ -2287,6 +2287,69 @@ def s11(s, c):
                 c.clean(m, what)
 
 
+GEOM_JS = r"""
+() => { const m = document.querySelector('.kw-map'), root = document.querySelector('.codex-visual-root');
+  return { mapScroll: m.scrollWidth, rootOver: root.scrollWidth - root.clientWidth, scroll: m.classList.contains('kw-map-scroll'),
+           widths: Array.from(m.querySelectorAll('.kw-tile')).map(t => Math.round(t.getBoundingClientRect().width)),
+           cut: Array.from(document.querySelectorAll('.kw-cut')).map(e => [e.textContent, e.title]) }; }
+"""
+
+
+@case('S12', 'A 1e308 value never widens a tile or the map: abbreviated with its format kept, full value in the tooltip; long text ellipsises with a title')
+def s12(s, c):
+    def rows(v, t=None):
+        out = [{'cardLabel': 'SA', 'timeAxis': 1, 'value': 5}, {'cardLabel': 'SA', 'timeAxis': 2, 'value': v},
+               {'cardLabel': 'VIC', 'timeAxis': 1, 'value': 2}, {'cardLabel': 'VIC', 'timeAxis': 2, 'value': 3}]
+        if t is not None:
+            for r in out:
+                r['target'] = t
+        return out
+    for L in 'ABC':
+        for vp in ('wide', (360, 520), (240, 520)):
+            what = f'{L} {vp}'
+            # Against an ordinary value of similar printed width (12,345,678 vs 1.00E308).
+            base = s.mount(rows(12345678), tile(STYLE[L]), vp=vp, types=NUM, formats=FMT).js(GEOM_JS)
+            m = s.mount(rows(1e308), tile(STYLE[L]), vp=vp, types=NUM, formats=FMT)
+            g = m.js(GEOM_JS)
+            c.true(g['mapScroll'] <= base['mapScroll'] and all(w <= bw for w, bw in zip(g['widths'], base['widths'])) and g['rootOver'] == 0
+                   and (base['scroll'] or not g['scroll']), f'{what}: 1e308 is no wider than an ordinary value ({g} vs {base})')
+            sa = {t['aria'].split(',')[0]: t for t in m.tiles()}['SA']
+            c.eq(sa['val'], '+1.00E308' if L == 'A' else '1.00E308', f'{what}: abbreviated headline')
+            if L == 'B':
+                c.eq(sa['pill'], '\u25b2 1.00E308', f'{what}: abbreviated change pill')
+            m.act('.kw-tile', [t['aria'].split(',')[0] for t in m.tiles()].index('SA'), 'focus')
+            items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+            c.eq((items.get('Value', '').replace(',', '')[:4], len(items.get('Value', '').replace(',', ''))), ('1000', 309),
+                 f'{what}: the tooltip keeps the full 309-digit value')
+            c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
+            c.clean(m, what)
+    # The format's own sign, symbol, brackets and suffix survive the abbreviation.
+    for fmt, v, want in (('$#,0.00;-$#,0.00', 1e308, '$1.00E308'), ('#,##0;(#,##0)', -1.234e20, '(1.23E20)'), ('0.0%', 1e300, '1.00E302%')):
+        m = s.mount(rows(v), tile('wallCards'), types=NUM, formats={'value': fmt})
+        c.eq({t['aria'].split(',')[0]: t for t in m.tiles()}['SA']['val'], want, f'{fmt}: {want}')
+        c.clean(m, fmt)
+    # B's target text is abbreviated the same way.
+    m = s.mount(rows(5, 1e308), tile('wallCards'), types=NUM, formats=FMT)
+    sub = {t['aria'].split(',')[0]: t for t in m.tiles()}['SA']['sub']
+    c.eq(sub, S('TileMap_Target_To', target='1.00E308'), 'B target text abbreviated')
+    c.clean(m)
+    # A long text value: ellipsis inside the tile, the full text in its title and the tooltip; no findings.
+    long = 'Awaiting regional reconciliation from the field office'
+    trows = [{'cardLabel': 'SA', 'timeAxis': 1, 'value': 'OK'}, {'cardLabel': 'SA', 'timeAxis': 2, 'value': long},
+             {'cardLabel': 'VIC', 'timeAxis': 2, 'value': 'OK'}]
+    for L in 'ABC':
+        for vp in ('wide', (360, 520)):
+            m = s.mount(trows, dict(tile(STYLE[L]), valueFormat={'valueFormatType': 'text'}), vp=vp, types=NUM)
+            g = m.js(GEOM_JS)
+            what = f'{L} text {vp}'
+            c.eq(g['cut'], [[long, long]], f'{what}: the long text ellipsises with its full text as the title')
+            c.true(max(g['widths']) <= 240, f'{what}: no tile wider than the cap ({g["widths"]})')
+            m.act('.kw-tile', [t['aria'].split(',')[0] for t in m.tiles()].index('SA'), 'focus')
+            c.eq(dict(map(tuple, m.rx()['tooltipShows'][-1]['items'])).get('Value'), long, f'{what}: tooltip has the full text')
+            c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
+            c.clean(m, what)
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright

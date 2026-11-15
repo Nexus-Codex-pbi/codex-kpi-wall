@@ -317,6 +317,12 @@
     text-align: right;
 }
 .kw-tile .kw-tile-val-b { font-size: 21px; }
+/* Capped tiles (TILE_MAX_W): a headline or caption longer than its tile
+ * ellipsises (markCut adds .kw-cut and the full text as its title) (#1138 S12). */
+.kw-tile .kw-tile-val, .kw-tile-b .kw-tile-src, .kw-tile-b .kw-tile-sub { min-width: 0; max-width: 100%; }
+.kw-tile .kw-cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A headline (a long text value) adds at most 9em to the measured width. */
+.kw-measuring .kw-tile-val { max-width: 9em; overflow: hidden; }
 .kw-tile .kw-tile-nd { font-weight: 600; font-size: 12px; }
 .kw-tile .kw-tile-glyph { margin-right: 3px; font-size: 0.8em; }
 
