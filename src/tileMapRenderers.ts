@@ -422,8 +422,10 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
         tag.className = "kw-tile-dup";
         tag.style.color = hc ? ctx.fg : surf.muted;
         tag.textContent = ctx.text("TileMap_Duplicate", { code: r.duplicateOf });
-        const head = el.querySelector(".kw-tile-head");
-        if (head && head.nextSibling) el.insertBefore(tag, head.nextSibling); else el.appendChild(tag);
+        // After the headline (B's sits below its head), so a duplicate tag never
+        // pushes one overflow value off the row's shared baseline.
+        const anchor = el.querySelector(".kw-tile-val-b") || el.querySelector(".kw-tile-head");
+        if (anchor && anchor.nextSibling) el.insertBefore(tag, anchor.nextSibling); else el.appendChild(tag);
     }
     if (dim) { if (hc) el.classList.add("kw-tile-dim"); else el.style.opacity = "0.35"; }
 
@@ -492,6 +494,9 @@ function eyebrow(ctx: TileCtx, r: TileRegionModel, parent: HTMLElement): HTMLSpa
     eye.className = r.overflow ? "kw-eye kw-tile-eye kw-tile-eye-wrap" : "kw-eye kw-tile-eye";
     const label = r.place ? r.place.code : r.label;
     eye.textContent = ls.uppercase.value ? label.toUpperCase() : label;
+    // Overflow labels clamp to two lines (CSS); the full delivered label stays
+    // in the title and the tile's aria-label (#1138 F11).
+    if (r.overflow) eye.title = r.label;
     ctx.applyTypography(eye, ls, { on: "700", off: "600" });
     const labelInk = ls.color.value?.value ?? "";
     eye.style.color = ctx.hc ? ctx.fg : forcedInk(labelInk, surfaceTokens(ctx.theme).muted, ctx.codex, !labelInk);

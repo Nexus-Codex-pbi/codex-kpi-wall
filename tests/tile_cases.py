@@ -1710,6 +1710,39 @@ def f13(s, c):
         c.clean(m, what)
 
 
+OVERROW_JS = r"""
+() => Array.from(document.querySelectorAll('.kw-map-overflow-row .kw-tile')).map(t => {
+  const tr = t.getBoundingClientRect(), eye = t.querySelector('.kw-tile-eye'), val = t.querySelector('.kw-tile-val');
+  const ecs = getComputedStyle(eye), lh = parseFloat(ecs.lineHeight);
+  return { aria: t.getAttribute('aria-label'), title: eye.title, text: eye.textContent, clamp: ecs.webkitLineClamp,
+           eyeH: eye.clientHeight, eyeScrollH: eye.scrollHeight, lineH: lh, valBottom: val.getBoundingClientRect().bottom - tr.top,
+           valRow: Math.round(tr.top) }; })
+"""
+
+
+@case('F11', 'Overflow row: labels clamp to two lines with the full text in title/aria; values share one baseline')
+def f11(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    for L in 'ABC':
+        f = fx[f'tile-{L.lower()}-overflow']
+        for vp in ('wide', 'narrow'):
+            m = s.mount(f['rows'], tile(STYLE[L]), vp=vp, types=f.get('types', DATE), formats=f['formats'])
+            o = m.js(OVERROW_JS)
+            c.true(len(o) >= 3, f'{L} {vp}: overflow tiles present ({len(o)})')
+            for t in o:
+                c.eq(t['clamp'], '2', f'{L} {vp} {t["title"]!r}: two-line clamp')
+                c.true(t['title'] and t['aria'].startswith(t['title']), f'{L} {vp}: full label in title and aria ({t["title"]!r} / {t["aria"]!r})')
+                c.true(abs(t['eyeH'] - 2 * t['lineH']) <= 1, f'{L} {vp} {t["title"]!r}: label box is two lines tall ({t["eyeH"]} vs 2 x {t["lineH"]})')
+            longest = max(o, key=lambda t: len(t['title']))
+            c.true(longest['eyeScrollH'] > longest['eyeH'] + 1, f'{L} {vp}: the longest label is actually clamped ({longest["title"]!r})')
+            rows = {}
+            for t in o:
+                rows.setdefault(t['valRow'], []).append(t['valBottom'])
+            for top, bottoms in rows.items():
+                c.true(max(bottoms) - min(bottoms) <= 0.5, f'{L} {vp} row at {top}: values on one baseline ({bottoms})')
+            c.clean(m, f'{L} {vp}')
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright

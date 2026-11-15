@@ -47,7 +47,14 @@ CHECK_JS = r"""
     if (cs.visibility === 'hidden' || cs.display === 'none') continue;
     const range = document.createRange();
     range.selectNodeContents(n);
-    const rects = Array.from(range.getClientRects()).filter(r => r.width > 0 && r.height > 0);
+    let rects = Array.from(range.getClientRects()).filter(r => r.width > 0 && r.height > 0);
+    // A line clamp hides lines beyond its box on purpose: only an element that also carries its full text in
+    // `title` may do so; its hidden lines leave the overlap/clip checks (the visible ones stay in).
+    if (cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && cs.overflow === 'hidden') {
+      if (el.title !== s && el.title.toUpperCase() !== s) out.push(`line clamp without the full text in title: "${s.trim().slice(0, 60)}"`);
+      const b = el.getBoundingClientRect();
+      rects = rects.filter(r => r.top < b.bottom - 0.5 && r.bottom > b.top + 0.5);
+    }
     if (!rects.length) continue;
     texts.push({ node: n, el, s, rects });
     if (keys.includes(s.trim())) out.push(`resource key rendered as text: ${s.trim()}`);

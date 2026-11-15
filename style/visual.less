@@ -289,7 +289,16 @@
     line-height: 1.25;
 }
 .kw-tile-over .kw-tile-head { flex-wrap: wrap; row-gap: 2px; }
-.kw-tile-over .kw-tile-eye-wrap { flex: 1 1 100%; }
+/* Clamped to two lines with an ellipsis, and always two lines tall, so every
+ * value in the overflow row sits on one baseline (full label in title/aria). */
+.kw-tile-over .kw-tile-eye-wrap {
+    flex: 1 1 100%;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    height: 2.5em;
+}
 .kw-tile .kw-tile-dup {
     font-size: 10px;
     line-height: 1.2;

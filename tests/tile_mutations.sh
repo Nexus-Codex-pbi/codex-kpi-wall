@@ -52,6 +52,7 @@ MT26-zero-change-takes-a-direction @@ src/tileMapRenderers.ts @@ const zero = cv
 MT27-hand-built-minus @@ src/tileMapRenderers.ts @@ const text = format(n); @@ const text = n < 0 ? "\u2212" + format(-n) : format(n); @@ F08
 MT28-zero-target-reads-as-missing @@ src/tileMapRenderers.ts @@ const zeroTarget = !textMode && !isEmpty && target === 0; @@ const zeroTarget = false; @@ F12
 MT29-bracket-keeps-css-radius @@ src/tileMapRenderers.ts @@ bar.style.borderTopLeftRadius = innerRadius; @@ void innerRadius; @@ F13
+MT30-overflow-label-unclamped @@ style/visual.less @@ -webkit-line-clamp: 2; @@ -webkit-line-clamp: none; @@ F11
 EOF
 )
 
