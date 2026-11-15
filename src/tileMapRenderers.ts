@@ -311,7 +311,22 @@ function noticeLines(ctx: TileCtx, model: TileModel): string[] {
 function headlineOf(ctx: TileCtx, n: number, raw: powerbi.PrimitiveValue | null | undefined, cols: Cols): string {
     const type = ctx.valueFormatType();
     if (type === "text" && raw !== undefined) return raw == null ? "" : String(raw);
-    return type === "auto" || type === "text" ? ctx.formatModel(n, cols.valueFmt) : ctx.formatExplicit(n, type);
+    const fmt = (x: number): string => type === "auto" || type === "text" ? ctx.formatModel(x, cols.valueFmt) : ctx.formatExplicit(x, type);
+    const text = fmt(n);
+    // A reading that rounds to zero at the displayed precision prints as the
+    // format's own zero: never "-0" or "-0.0%" (#1138 S11).
+    return n !== 0 && !shownNonZero(text) ? fmt(0) : text;
+}
+
+/** Whether printed number text shows any non-zero digit (ASCII digits, as
+ *  the model and explicit formatters print them). */
+function shownNonZero(text: string): boolean {
+    return /[1-9]/.test(text);
+}
+
+/** The full-precision value for the tooltip when the shown text rounded it to zero. */
+function exactText(ctx: TileCtx, v: number): string {
+    return v.toLocaleString(ctx.locale, { maximumSignificantDigits: 15 });
 }
 
 function textReading(ctx: TileCtx, p: TileObservation | null): string | null {
@@ -378,25 +393,45 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
     const textMode = ctx.valueFormatType() === "text";
     // C's tooltip reads in the headline's format, like its column key (#1138 S9).
     const valueText = (v: number): string => ctx.style === "sharedColumns" ? headlineOf(ctx, v, undefined, cols) : ctx.formatModel(v, cols.valueFmt);
+    // A value shown as zero but not zero: the format's zero, then the true value (#1138 S11).
+    const pushValue = (name: string, v: number): void => {
+        const t = valueText(v);
+        if (v !== 0 && !shownNonZero(t)) {
+            items.push({ displayName: name, value: valueText(0) });
+            items.push({ displayName: ctx.text("TileMap_Tip_Exact", { name }), value: exactText(ctx, v) });
+        } else {
+            items.push({ displayName: name, value: t });
+        }
+    };
     if (textMode) {
         const t = textReading(ctx, p);
         items.push({ displayName: vName, value: t ?? ctx.text("TileMap_NoData") });
     } else if (p.reading != null) {
-        items.push({ displayName: vName, value: valueText(p.reading) });
+        pushValue(vName, p.reading);
     } else {
         items.push({ displayName: vName, value: ctx.text("TileMap_NoData") });
     }
     if (p.highlighting && p.value != null && p.value !== p.highlight) {
-        items.push({ displayName: ctx.text("TileMap_Tip_Unfiltered", { name: vName }), value: valueText(p.value) });
+        pushValue(ctx.text("TileMap_Tip_Unfiltered", { name: vName }), p.value);
     }
     if (p.target != null && cols.target) items.push({ displayName: cols.target.source.displayName, value: ctx.formatModel(p.target, cols.targetFmt ?? cols.valueFmt) });
     if (ctx.style === "wallCards" && isEnd) {
         const ch = r.change;
         if (ch.kind === "bound" && ch.value != null && cols.change) {
-            items.push({ displayName: cols.change.source.displayName, value: ch.label ?? (cols.changeFmt
-                ? ctx.formatModel(ch.value, cols.changeFmt) : `${(ch.value * 100).toFixed(1)}%`) });
+            const name = cols.change.source.displayName;
+            const fmt = (x: number): string => cols.changeFmt ? ctx.formatModel(x, cols.changeFmt) : `${(x * 100).toFixed(1)}%`;
+            const t = fmt(ch.value);
+            if (ch.label == null && ch.value !== 0 && !shownNonZero(t)) {
+                items.push({ displayName: name, value: fmt(0) });
+                items.push({ displayName: ctx.text("TileMap_Tip_Exact", { name }), value: exactText(ctx, ch.value) });
+            } else {
+                items.push({ displayName: name, value: ch.label ?? (ch.value === 0 ? fmt(0) : t) });
+            }
         } else if (ch.kind === "computed" && ch.latest && ch.previous) {
             items.push({ displayName: ctx.text("TileMap_Tip_ChangeComputed"), value: signed(ctx, ch.value as number, cols) });
+            if (ch.value !== 0 && !shownNonZero(ctx.formatModel(ch.value as number, cols.valueFmt))) {
+                items.push({ displayName: ctx.text("TileMap_Tip_Exact", { name: ctx.text("TileMap_Tip_ChangeComputed") }), value: exactText(ctx, ch.value as number) });
+            }
             items.push({ displayName: ctx.text("TileMap_Tip_Operands"), value: ctx.text("TileMap_Tip_OperandsValue", {
                 latest: ctx.formatModel(ch.latest.reading as number, cols.valueFmt),
                 previous: ctx.formatModel(ch.previous.reading as number, cols.valueFmt),
@@ -425,6 +460,8 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
 function withSign(v: number, format: (n: number) => string): string {
     const n = v === 0 ? 0 : v;
     const text = format(n);
+    // Rounds to zero at the shown precision: the format's zero, unsigned (#1138 S11).
+    if (!shownNonZero(text)) return format(0);
     return n > 0 && !text.trimStart().startsWith("+") ? `+${text}` : text;
 }
 
@@ -572,7 +609,9 @@ function drawA(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }): void {
     const hc = ctx.hc;
     const surf = surfaceTokens(ctx.theme);
-    const v = isEmpty || textMode ? null : (r.endpoint as TileObservation).reading;
+    const reading = isEmpty || textMode ? null : (r.endpoint as TileObservation).reading;
+    // A reading that rounds to zero at the displayed precision is zero (#1138 S11).
+    const v = reading == null ? null : shownNonZero(headlineOf(ctx, reading, undefined, cols)) ? reading : 0;
     // Zero has no sign: a zero (or blank, or text) latest takes the muted token.
     const signInk = v == null || v === 0 ? surf.muted : directionColor(v, ctx.theme);
     el.style.background = hc ? ctx.bg : mix(surf.card, surf.track, 0.6);
@@ -677,7 +716,9 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
         if (showChange && (ch.kind === "bound" || ch.kind === "computed") && ch.value != null) {
             // -0 is zero. A zero change has no direction: no arrow, the muted
             // token, never good or bad; HC marks it with a dashed outline (#1138 F7).
-            const cv = ch.value === 0 ? 0 : ch.value;
+            // A change that rounds to zero at the shown precision is zero too (#1138 S11).
+            const magnitude = (x: number): string => ch.kind === "bound" ? ctx.formatChangeBound(x, cols.changeFmt) : ctx.formatModel(Math.abs(x), cols.valueFmt);
+            const cv = ch.value === 0 || (ch.label == null && !shownNonZero(magnitude(ch.value))) ? 0 : ch.value;
             const zero = cv === 0;
             const good = direction === "upIsGood" ? cv > 0 : cv < 0;
             const pillHex = hc ? ctx.fg : direction === "neutral" || zero ? surf.muted : bandColor(good ? "success" : "danger", theme);

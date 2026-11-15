@@ -1575,14 +1575,14 @@ PILL_JS = r"""
 TINY = 5e-324  # Number.MIN_VALUE: the smallest non-zero either side of zero
 
 
-@case('F07', 'B: a zero change is neutral (no arrow, muted pill, never good/bad), -0 included; HC zero distinct by shape')
+@case('F07', 'B: a zero change is neutral (no arrow, muted pill, never good/bad), -0 and changes shown as zero included; HC zero distinct by shape')
 def f07(s, c):
     # Computed changes: latest - previous = 0, -0, +MIN, -MIN.  Bound changes: the same four values supplied.
     comp = [{'cardLabel': lab, 'timeAxis': t, 'value': v} for lab, pair in
-            (('NSW', (5, 5)), ('VIC', (0, -0.0)), ('QLD', (0, TINY)), ('SA', (0, -TINY)))
+            (('NSW', (5, 5)), ('VIC', (0, -0.0)), ('QLD', (0, TINY)), ('SA', (0, -TINY)), ('WA', (0, 1)))
             for t, v in zip((1, 2), pair)]
     bound = [{'cardLabel': lab, 'timeAxis': 1, 'value': 1, 'changeValue': cv} for lab, cv in
-             (('NSW', 0), ('VIC', -0.0), ('QLD', TINY), ('SA', -TINY))]
+             (('NSW', 0), ('VIC', -0.0), ('QLD', TINY), ('SA', -TINY), ('WA', 0.5))]
     h = HEX['light']
     for kind, rows, fmt in (('computed', comp, FMT), ('bound', bound, {'value': '#,0', 'changeValue': '0.0%'})):
         m = s.mount(rows, tile('wallCards', directionLogic='upIsGood'), types=NUM, formats=fmt)
@@ -1591,8 +1591,11 @@ def f07(s, c):
         for code in ('NSW', 'VIC'):
             c.eq((p[code]['text'], p[code]['zero']), (zero_text, True), f'{kind} {code} zero: no arrow, marked neutral')
             c.eq(rgb_part(p[code]['bg']), rgb(h['muted']), f'{kind} {code} zero: muted pill (not success/danger)')
-        c.eq((p['QLD']['text'], rgb_part(p['QLD']['bg'])), (f'{UP} {zero_text}', rgb(h['success'])), f'{kind} QLD +MIN: up arrow, success')
-        c.eq((p['SA']['text'], rgb_part(p['SA']['bg'])), (f'{DOWN} {zero_text}', rgb(h['danger'])), f'{kind} SA -MIN: down arrow, danger')
+        # +-MIN print as zero at the shown precision, so they are neutral too (S11 reverses round 1's arrows).
+        for code in ('QLD', 'SA'):
+            c.eq((p[code]['text'], p[code]['zero'], rgb_part(p[code]['bg'])), (zero_text, True, rgb(h['muted'])), f'{kind} {code} +-MIN: shown as zero, neutral')
+        one = '1' if kind == 'computed' else '50.0%'
+        c.eq((p['WA']['text'], rgb_part(p['WA']['bg'])), (f'{UP} {one}', rgb(h['success'])), f'{kind} WA visible rise: up arrow, success')
         if kind == 'computed':
             m.act('.kw-tile', 1, 'focus')
             items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
@@ -1600,7 +1603,7 @@ def f07(s, c):
         hm = s.mount(rows, tile('wallCards', directionLogic='upIsGood'), theme='hc', types=NUM, formats=fmt)
         hp = {x['tile']: x for x in hm.js(PILL_JS)}
         c.eq(hp['NSW']['border'], '1px dashed rgb(255, 255, 255)', f'HC {kind} zero pill: dashed outline, no arrow')
-        c.eq(hp['QLD']['border'], '1px solid rgb(255, 255, 255)', f'HC {kind} non-zero pill: solid outline with arrow')
+        c.eq(hp['WA']['border'], '1px solid rgb(255, 255, 255)', f'HC {kind} non-zero pill: solid outline with arrow')
         c.true(UP not in hp['NSW']['text'] and DOWN not in hp['NSW']['text'], f'HC {kind} zero pill carries no arrow')
         c.clean(m, kind)
 
@@ -2241,6 +2244,47 @@ def s10(s, c):
             c.eq(m.rx()['tooltipShows'][-1]['items'][0], ['Region', want[0]], f'{L} upper={upper}: tooltip region names the blank label')
             c.eq(m.js(CHECK_JS, [])['findings'], [], f'{L} upper={upper}: overlap findings')
             c.clean(m, f'{L} {upper}')
+
+
+@case('S11', 'A value or change that rounds to zero at the shown precision prints as neutral 0 (no arrow, no minus, no sign ink); the true value is in the tooltip')
+def s11(s, c):
+    rows = [{'cardLabel': 'NT', 'timeAxis': 1, 'value': 0.1}, {'cardLabel': 'NT', 'timeAxis': 2, 'value': -0.0004},
+            {'cardLabel': 'SA', 'timeAxis': 1, 'value': 3}, {'cardLabel': 'SA', 'timeAxis': 2, 'value': 0}]
+    zeros = {None: '0', '0.0%': '0.0%', '#,##0;(#,##0)': '0', '$#,0.00;-$#,0.00': '$0.00'}
+    for fmt, zero in zeros.items():
+        for theme in ('light', 'hc'):
+            for L in 'ABC':
+                m = s.mount(rows, tile(STYLE[L], directionLogic='upIsGood'), theme=theme, types=NUM, formats={'value': fmt} if fmt else {})
+                what = f'{L} {theme} {fmt}'
+                tl = {t['aria'].split(',')[0]: t for t in m.tiles()}
+                nt = tl['NT']
+                c.eq(nt['val'], zero, f'{what}: NT -0.0004 prints as the format zero')
+                c.true('-' not in nt['val'] and '(' not in nt['val'], f'{what}: no minus or brackets ({nt["val"]})')
+                c.true(nt['aria'].endswith(f': {zero}'), f'{what}: aria reads zero ({nt["aria"]})')
+                if L == 'A':
+                    c.eq((nt['sign'], nt['glyph']), ('zero', None), f'{what}: A treats it as zero (no sign, no HC glyph)')
+                    c.eq((nt['border'], nt['borderStyle']), (tl['SA']['border'], tl['SA']['borderStyle']), f'{what}: A outline as exact zero (SA)')
+                if L == 'B':
+                    pill = nt['pill']
+                    shown_zero = fmt in ('#,##0;(#,##0)',)
+                    if shown_zero:
+                        c.eq(pill, zero, f'{what}: a change that rounds to zero is a neutral pill, no arrow')
+                        c.true('kw-tile-pill-zero' in m.js("() => Array.from(document.querySelectorAll('.kw-tile')).find(t => t.getAttribute('aria-label').startsWith('NT')).querySelector('.kw-tile-pill').className"),
+                               f'{what}: zero pill style')
+                    else:
+                        c.true(pill.startswith('\u25bc '), f'{what}: a change that does not round to zero keeps its arrow ({pill})')
+                k = list(tl).index('NT')
+                m.act('.kw-tile', k, 'focus')
+                items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+                c.eq((items.get('Value'), items.get(S('TileMap_Tip_Exact', name='Value'))), (zero, '-0.0004'),
+                     f'{what}: tooltip shows the zero and the true value')
+                if L == 'B' and fmt == '#,##0;(#,##0)':
+                    ch = S('TileMap_Tip_ChangeComputed')
+                    c.eq((items.get(ch), items.get(S('TileMap_Tip_Exact', name=ch))), ('0', '-0.1004'), f'{what}: computed change zero plus its true value')
+                m.act('.kw-tile', list(tl).index('SA'), 'focus')
+                sa = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+                c.eq(S('TileMap_Tip_Exact', name='Value') in sa, False, f'{what}: an exact zero adds no exact line')
+                c.clean(m, what)
 
 
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────

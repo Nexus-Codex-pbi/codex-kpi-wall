@@ -39,6 +39,7 @@
     "TileMap_Tip_Period": "Period",
     "TileMap_NoData": "No data",
     "TileMap_Tip_Unfiltered": "{name} (unfiltered)",
+    "TileMap_Tip_Exact": "{name} (exact)",
     "TileMap_Tip_ChangeComputed": "Change on previous supplied period",
     "TileMap_Tip_Operands": "Calculated as",
     "TileMap_Tip_OperandsValue": "{latest} minus {previous} ({period})",

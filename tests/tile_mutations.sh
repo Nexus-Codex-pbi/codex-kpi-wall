@@ -75,6 +75,10 @@ MT49-no-match-ignores-row-cap @@ src/tileMapRenderers.ts @@ if (model.noMatch) o
 MT50-c-tooltip-model-format @@ src/tileMapRenderers.ts @@ const valueText = (v: number): string => ctx.style === "sharedColumns" ? headlineOf @@ const valueText = (v: number): string => ctx.style === "sharedColumnsX" ? headlineOf @@ S09
 MT51-c-text-key-zero-claim @@ src/tileMapRenderers.ts @@ keyLines.push(ctx.valueFormatType() === "text" ? ctx.text("TileMap_Key_C_Text") @@ keyLines.push(ctx.valueFormatType() === "textX" ? ctx.text("TileMap_Key_C_Text") @@ S09
 MT52-blank-label-empty @@ src/tileMapRenderers.ts @@ if (raw == null || String(raw).trim() === "") return ctx.text("TileMap_Label_Blank"); @@ if (raw == null) return r.label; @@ S10
+MT53-rounded-zero-keeps-minus @@ src/tileMapRenderers.ts @@ return n !== 0 && !shownNonZero(text) ? fmt(0) : text; @@ return text; @@ S11
+MT54-A-rounded-zero-signed @@ src/tileMapRenderers.ts @@ shownNonZero(headlineOf(ctx, reading, undefined, cols)) ? reading : 0; @@ shownNonZero("1") ? reading : 0; @@ S11
+MT55-pill-rounded-zero-arrow @@ src/tileMapRenderers.ts @@ (ch.label == null && !shownNonZero(magnitude(ch.value))) ? 0 : ch.value; @@ (ch.label == null && magnitude(ch.value) === "") ? 0 : ch.value; @@ S11
+MT56-no-exact-value @@ src/tileMapRenderers.ts @@ items.push({ displayName: ctx.text("TileMap_Tip_Exact", { name }), value: exactText(ctx, v) }); @@ void name; @@ S11
 EOF
 )
 
