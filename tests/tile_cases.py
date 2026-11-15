@@ -2465,7 +2465,7 @@ def s14(s, c):
         c.true(subs['QLD'] and subs['QLD'] != S('TileMap_Target_Zero', target='0'), f'{theme}: QLD keeps its own target text ({subs["QLD"]})')
         c.eq(m.js(CHECK_JS, [])['findings'], [], f'{theme} zero target: overlap findings')
         c.clean(m, f'{theme} zero target')
-    for name, want in (('tile-b-static', 'start'), ('tile-a-static', 'center')):
+    for name, want in (('tile-b-static', 'start'),):  # static A: S16 (T1)
         f = fx[name]
         for vp in ('wide', 'narrow'):
             m = s.mount(f['rows'], f['objects'], vp=vp, formats=f['formats'])
@@ -2540,6 +2540,29 @@ def s15(s, c):
     c.eq((e['consumed'], e['selected'], m.rx()['clearCalls']), (False, sel, k), f'Card grid: Escape not consumed, selection kept ({sel} selected)')
     c.true(sel == 1, f'Card grid: a card was selected for the check ({sel})')
     c.clean(m, 'grid')
+
+
+FIRSTROW_JS = r"""
+() => { const m = document.querySelector('.kw-map'), mr = m.getBoundingClientRect(), cs = getComputedStyle(m);
+  const tops = Array.from(m.querySelectorAll('.kw-tile')).map(t => t.getBoundingClientRect().top - mr.top);
+  return { top: Math.round(Math.min(...tops) * 100) / 100, align: cs.alignContent, pad: parseFloat(cs.paddingTop) }; }
+"""
+
+
+@case('S16', 'Static maps (no Time axis) A, B and C all sit at the top: the first tile row starts at the same offset, the map padding, light and HC (T1)')
+def s16(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    got = {}
+    for vp, want in (('wide', 14.0), ('narrow', 8.0)):
+        for theme in ('light', 'hc'):
+            for L in 'ABC':
+                f = fx[f'tile-{L.lower()}-static']
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'])
+                r = m.js(FIRSTROW_JS)
+                got[(vp, theme, L)] = r['top']
+                c.eq(r['top'], want, f'{L} {theme} {vp}: first tile row {want}px below the map top ({r})')
+                c.clean(m, f'{L} {theme} {vp}')
+    c.notes.append('S16 first-row offsets: ' + ', '.join(f'{k[0]}/{k[1]}/{k[2]}={v}' for k, v in got.items()))
 
 
 def KW_SEL(m):

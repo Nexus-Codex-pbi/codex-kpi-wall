@@ -957,9 +957,9 @@ function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: H
         if (over) over.style.gridAutoRows = `minmax(${rh}px, auto)`;
     };
     rowsAt(h);
-    // Static B sits at the top of its space like the Card grid; static A
-    // still centres (#1138 S14, reversing F10's centring for B).
-    map.style.alignContent = hug ? (ctx.style === "wallCards" ? "start" : "center") : "";
+    // A static map (A or B) sits at the top of its space like C and the Card
+    // grid (#1138 S14 for B, T1 for A; reverses F10's centring).
+    map.style.alignContent = hug ? "start" : "";
     if (over) {
         // Overflow labels are free text: a wider minimum keeps them to a few
         // lines (clamped to two, never clipped mid-word); never wider than the row.

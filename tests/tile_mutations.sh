@@ -85,10 +85,11 @@ MT59-compact-eyebrow-9.5px @@ style/visual.less @@ .kw-map-compact .kw-tile .kw-
 MT60-no-headline-growth @@ src/tileMapRenderers.ts @@ const HEAD_B_MAX = 32; @@ const HEAD_B_MAX = 21; @@ S13
 MT61-growth-ignores-room @@ src/tileMapRenderers.ts @@ if (text > 0) scale = Math.min(scale, room / text); @@ if (text < 0) scale = Math.min(scale, room / text); @@ S13
 MT62-latest-tick-thin @@ src/tileMapRenderers.ts @@ const key = `${p === end ? "3" : "1.5"} @@ const key = `${p === end ? "1.5" : "1.5"} @@ S14
-MT63-static-b-centred @@ src/tileMapRenderers.ts @@ (ctx.style === "wallCards" ? "start" : "center") @@ (ctx.style === "wallCards" ? "center" : "center") @@ S14
+MT63-static-b-centred @@ src/tileMapRenderers.ts @@ map.style.alignContent = hug ? "start" : ""; @@ map.style.alignContent = hug ? (ctx.style === "wallCards" ? "center" : "start") : ""; @@ S14
 MT64-zero-target-hidden @@ src/tileMapRenderers.ts @@ const zeroTarget = !textMode && !isEmpty && target === 0; @@ const zeroTarget = !textMode && !isEmpty && target === -1; @@ S14
 MT65-escape-on-root-only @@ src/visual.ts @@ this.rootDiv.ownerDocument.addEventListener("keydown" @@ this.rootDiv.addEventListener("keydown" @@ S15
 MT66-escape-skips-selection @@ src/visual.ts @@ if (!this.tileTipOpen && !this.selectedKeys.size) return; @@ if (!this.tileTipOpen) return; @@ S15
+MT67-static-a-centred @@ src/tileMapRenderers.ts @@ map.style.alignContent = hug ? "start" : ""; @@ map.style.alignContent = hug ? (ctx.style === "signedTrend" ? "center" : "start") : ""; @@ S16
 EOF
 )
 
