@@ -115,6 +115,29 @@ CHECK_JS = r"""
     for (const t of texts) if (t.el.closest('.kw-map') === sm) for (const r of t.rects)
       if ((r.left < L - 0.5 && r.right > L + 0.5) || (r.left < R - 0.5 && r.right > R + 0.5)) { out.push(`text crosses the scroll edge: "${t.s.trim().slice(0, 40)}"`); break; }
   }
+  // 8: the map region keeps at least one full tile row in view at rest, or the visual states that it is too small
+  // (#1138 V1): never a sliver of tile headers.
+  const body = root.querySelector('.kw-map-body');
+  if (body && !root.querySelector('.kw-map-state')) {
+    const b = body.getBoundingClientRect(), top = b.top + body.clientTop, bottom = top + body.clientHeight;
+    const tiles = Array.from(body.querySelectorAll('.kw-tile')).map(t => t.getBoundingClientRect());
+    if (tiles.length && !tiles.some(r => r.top >= top - 0.5 && r.bottom <= bottom + 0.5))
+      out.push(`map region shows no whole tile row at rest (${Math.round(body.clientHeight)}px tall)`);
+  }
+  // 9: no text line is cut by a box edge at rest (#1138 V1): the visual root, the notices box, a state box and the map
+  // region (vertically). Only the map region may cut a line at an edge that carries its scroll cue (kw-fade-t/-b, as
+  // check 7 for the sideways edge, #1138 V3).
+  for (const t of texts) {
+    const boxes = [[root, 'root'], [t.el.closest('.kw-map-notices'), 'notices box'], [t.el.closest('.kw-map-state'), 'state box'],
+                   [t.el.closest('.kw-map-body'), 'map region']];
+    for (const [box, name] of boxes) {
+      if (!box) continue;
+      const b = box.getBoundingClientRect(), top = b.top + box.clientTop, bottom = top + box.clientHeight;
+      const cueT = name === 'map region' && box.classList.contains('kw-fade-t'), cueB = name === 'map region' && box.classList.contains('kw-fade-b');
+      const cut = t.rects.find(r => (!cueB && r.top < bottom - 0.5 && r.bottom > bottom + 0.5) || (!cueT && r.top < top - 0.5 && r.bottom > top + 0.5));
+      if (cut) { out.push(`text line cut by the ${name} edge: "${t.s.trim().slice(0, 40)}"`); break; }
+    }
+  }
   // 5: SVG attributes
   for (const el of root.querySelectorAll('svg, svg *')) {
     for (const a of el.attributes) if (/NaN|Infinity/.test(a.value)) out.push(`SVG ${el.tagName} ${a.name}="${a.value.slice(0, 60)}"`);
@@ -152,6 +175,12 @@ def cases_for(fixtures, names):
     for fx in render.MID_FIXTURES:
         if fx in names:
             out.append((fx, fixtures[fx]['objects']['tileMap']['style'], 'hc', 'w180mid'))
+    # The small and short sizes, in each fixture's own style (#1138 V1-V3).
+    for fx in render.SMALL_FIXTURES:
+        if fx in names:
+            for theme in ('light', 'dark', 'hc'):
+                for vp in render.SMALL_VPS:
+                    out.append((fx, fixtures[fx]['objects']['tileMap']['style'], theme, vp))
     return out
 
 

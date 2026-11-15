@@ -25,9 +25,14 @@ CHROME = os.environ.get('KW_CHROME', '/usr/bin/google-chrome')
 
 VIEWPORTS = {'narrow': (360, 520), 'wide': (1024, 560),
              # Geographic tiles only (render.py --narrow-widths, tile_overlap_check.py; never control.sh, #1138 S5):
-             'w300': (300, 520), 'w240': (240, 520), 'w180mid': (180, 520)}
+             'w300': (300, 520), 'w240': (240, 520), 'w180mid': (180, 520),
+             # Small and short sizes, notice-heavy fixtures only (render.py --narrow-widths, tile_overlap_check.py; #1138 V1-V3).
+             's300x140': (300, 140), 's300x200': (300, 200), 's480x360': (480, 360), 's800x420': (800, 420)}
 # One scrolled-to-middle capture per tile style (vp 'w180mid': at 180px every style has a resting middle position).
 MID_FIXTURES = ('tile-a', 'tile-b', 'tile-c')
+# Fixtures captured and checked at the small sizes too, each in its own style, every theme (#1138 V1-V3).
+SMALL_FIXTURES = ('tile-a-notices', 'tile-b-notices', 'tile-c-notices')
+SMALL_VPS = ('s300x140', 's300x200', 's480x360', 's800x420')
 # Scroll the map to its middle and let it snap; both edges must then have more to see.
 SCROLL_MID_JS = r"""
 async () => {
@@ -94,6 +99,8 @@ def case_matrix(fixtures, narrow_widths=False):
                 for vp in ('w300', 'w240'):
                     cases.append((f'{fx}__{theme}__{vp}', fx, theme, vp))
         cases += [(f'{fx}__hc__w180mid', fx, 'hc', 'w180mid') for fx in MID_FIXTURES if fx in fixtures]
+        cases += [(f'{fx}__{theme}__{vp}', fx, theme, vp) for fx in SMALL_FIXTURES if fx in fixtures
+                  for theme in ('light', 'dark', 'hc') for vp in SMALL_VPS]
     return cases
 
 
