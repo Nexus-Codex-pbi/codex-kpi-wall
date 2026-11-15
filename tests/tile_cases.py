@@ -3305,6 +3305,146 @@ def u03(s, c):
     c.notes.append('U03 per size: ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
 
 
+# Y01 (fix round 8 W1) literals: the summary line a capped notices box shows first when it hides notices (resources).
+SUMMARY = {1: '1 data notice. Scroll to read.', 'n': '{n} data notices. Scroll to read.'}
+
+NOTICES_JS = r"""
+() => { const box = document.querySelector('.kw-map-notices');
+  if (!box || document.querySelector('.kw-map-state')) return null;
+  const lines = Array.from(box.querySelectorAll('.kw-map-notice'));
+  const data = lines.filter(e => !e.classList.contains('kw-map-notice-summary') && !e.classList.contains('kw-map-notice-scroll'));
+  const sum = box.querySelector('.kw-map-notice-summary');
+  const b = box.getBoundingClientRect(), top = b.top + box.clientTop, bottom = top + box.clientHeight;
+  const r = sum && (() => { const g = document.createRange(); g.selectNodeContents(sum); return g.getBoundingClientRect(); })();  // its text, as capLines and check 9 judge lines
+  return { capped: box.classList.contains('kw-map-notices-capped'), hides: box.scrollHeight > box.clientHeight + 1,
+           first: lines.length ? lines[0].classList.contains('kw-map-notice-summary') : null, n: data.length,
+           full: data.map(e => e.textContent), title: box.title || '',
+           summary: sum ? { text: sum.textContent, whole: r.top >= top - 0.5 && r.bottom <= bottom + 0.5, h: Math.round(r.height) } : null,
+           boxH: Math.round(b.height) }; }
+"""
+
+
+@case('Y01', 'A capped notices box that hides notices starts with a whole summary line ("3 data notices. Scroll to read.", singular form for one) above the scrollable list, so no visible line is a fragment with nothing saying more exists; the full notice text stays in the box title and in the list; a box that shows every notice has no summary; at 300x140/160/200, 360x240 and 480x360, three notices in every style and the no-match map, light/dark/hc (round 8 W1)')
+def y01(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    seen, hiding = {}, 0
+    for name in ('tile-a-notices', 'tile-b-notices', 'tile-c-notices', 'tile-a-nomatch'):
+        f = fx[name]
+        for theme in ('light', 'dark', 'hc'):
+            for vp in ((300, 140), (300, 160), (300, 200), (360, 240), (480, 360)):
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f['types'], segment=bool(f.get('segment')))
+                what = f'{name} {theme} {vp[0]}x{vp[1]}'
+                r = m.js(NOTICES_JS)
+                if r is None:
+                    c.clean(m, what)
+                    continue
+                seen[what] = (r['hides'], r['summary'] and r['summary']['text'])
+                if r['hides']:
+                    hiding += 1
+                    want = SUMMARY[1] if r['n'] == 1 else SUMMARY['n'].format(n=r['n'])
+                    c.true(r['first'] is True, f'{what}: the box hides notices, so its first line is the summary ({r})')
+                    c.eq(r['summary'] and r['summary']['text'], want, f'{what}: summary text')
+                    c.true(bool(r['summary'] and r['summary']['whole']), f'{what}: the summary line is whole inside the box at rest ({r})')
+                    c.true(all(t in r['title'] for t in r['full']), f'{what}: the box title carries every notice in full ({r})')
+                else:
+                    c.true(r['summary'] is None, f'{what}: every notice shows, so there is no summary line ({r})')
+                c.clean(m, what)
+    c.eq(seen.get('tile-a-notices light 300x140'), (True, SUMMARY['n'].format(n=3)), 'tile-a-notices light 300x140: hides notices, summary literal')
+    c.eq(seen.get('tile-b-notices light 480x360'), (False, None), 'tile-b-notices light 480x360: every notice shows, no summary (unchanged)')
+    c.true(hiding >= 20, f'at least 20 hiding cases judged ({hiding})')
+    c.notes.append('Y01 (hides, summary): ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
+
+
+# Y02 (fix round 8 W2) literals: short keys that name the dashed zero line, and the shorter forms used when it is not drawn.
+KEY_A_SHORT_ZERO = 'Outline: sign, not performance; dashed = zero.'
+KEY_A_TINY = 'Outline: sign, not performance.'
+KEY_B_SHORT_ZERO = 'Change vs previous; own scales; dashed = 0.'
+KEY_B_TINY = 'Change vs previous; own scales.'
+
+ZERO_KEY_JS = r"""
+() => { const key = document.querySelector('.kw-map-key');
+  if (!key || document.querySelector('.kw-map-state')) return null;
+  const l = key.querySelector('.kw-map-key-line');
+  return { one: key.classList.contains('kw-map-key-one'), text: l.textContent, title: l.title || '', aria: l.getAttribute('aria-label') || '',
+           cut: l.scrollWidth > l.clientWidth + 1, zero: document.querySelectorAll('.kw-tile .kw-trend-zero').length }; }
+"""
+
+
+@case('Y02', 'A one-line key never drops the explanation of a dashed zero line that is drawn: a short form names it ("Outline: sign, not performance; dashed = zero.", B "... dashed = 0.") when it fits; where no such form fits, the zero lines are not drawn and the key reads the no-zero form ("Outline: sign, not performance." at 240px), never ellipsised; title and aria-label match what is drawn; Signed trend and Wall cards with zero lines at 300x140/170, 240x160/170, light/dark/hc (round 8 W2)')
+def y02(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    seen = {}
+    for name in ('tile-a-capped', 'tile-a-long', 'tile-a-overflow', 'tile-b-capped', 'tile-b-long', 'tile-b-overflow'):
+        f = fx[name]
+        for theme in ('light', 'dark', 'hc'):
+            for vp in ((300, 140), (300, 170), (240, 160), (240, 170)):
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f['types'], segment=bool(f.get('segment')))
+                what = f'{name} {theme} {vp[0]}x{vp[1]}'
+                k = m.js(ZERO_KEY_JS)
+                if not k:
+                    c.clean(m, what)
+                    continue
+                seen[what] = (k['one'], k['text'], k['zero'])
+                names = 'dashed' in k['text']
+                c.eq(names, k['zero'] > 0, f'{what}: the key names the dashed line exactly when one is drawn ({k})')
+                c.true(not k['cut'], f'{what}: the key line is not cut ({k})')
+                c.eq('dashed' in (k['title'] if k['one'] else k['text']), k['zero'] > 0, f'{what}: the full text (title when on one line) names the dashed line exactly when one is drawn ({k})')
+                c.eq(k['aria'] if k['one'] else k['title'], k['title'], f'{what}: aria-label matches the title ({k})')
+                c.clean(m, what)
+    c.eq(seen.get('tile-a-capped light 300x140'), (True, KEY_A_SHORT_ZERO, 3), 'tile-a-capped light 300x140: short key names the dashed line (literal)')
+    c.eq(seen.get('tile-a-capped light 240x160'), (True, KEY_A_TINY, 0), 'tile-a-capped light 240x160: no zero line drawn, the shorter no-zero key (literal)')
+    c.eq(seen.get('tile-b-capped light 300x170'), (True, KEY_B_SHORT_ZERO, 3), 'tile-b-capped light 300x170: short key names the dashed line (literal)')
+    c.eq(seen.get('tile-b-capped light 240x170'), (True, KEY_B_TINY, 0), 'tile-b-capped light 240x170: no zero line drawn, the shorter no-zero key (literal)')
+    c.notes.append('Y02 (one, text, zero lines): ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
+
+
+Y03_JS = r"""
+async () => {
+  const body = document.querySelector('.kw-map-body');
+  if (!body || document.querySelector('.kw-map-state') || body.scrollHeight <= body.clientHeight + 1) return null;
+  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const max0 = body.scrollHeight - body.clientHeight;
+  body.scrollTo({ top: body.scrollHeight, behavior: 'instant' });
+  await frames(); await new Promise(r => setTimeout(r, 200)); await frames();
+  const b = body.getBoundingClientRect(), top = b.top + body.clientTop, bottom = top + body.clientHeight;
+  const items = Array.from(body.querySelectorAll('.kw-tile, .kw-map-overflow-caption')).map(e => e.getBoundingClientRect());
+  return { max: max0, top: body.scrollTop, range: body.scrollHeight - body.clientHeight - body.scrollTop,
+           fadeB: body.classList.contains('kw-fade-b'), below: items.filter(r => r.bottom > bottom + 1).length,
+           cut: items.filter(r => r.top < top - 1 && r.bottom > top + 1).length };
+}
+"""
+
+
+@case('Y03', 'The end of vertical scroll is the last tile row\'s rest position: no scroll range past it (an empty grid row or bottom padding is not scrolled to), and the bottom cue is off at the end when no tile content is below; every style with three notices, with and without an empty last grid row (TAS left out), light/HC at 300x160/200, 360x240, 480x360; literal for Shared columns without TAS at 300x200 (round 8 W3)')
+def y03(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    seen = {}
+    for name in ('tile-a-notices', 'tile-b-notices', 'tile-c-notices'):
+        f = fx[name]
+        for drop in (False, True):
+            rows = [r for r in f['rows'] if not (drop and r.get('cardLabel') == 'TAS')]
+            for theme in ('light', 'hc'):
+                for vp in ((300, 160), (300, 200), (360, 240), (480, 360)):
+                    m = s.mount(rows, f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f['types'], segment=bool(f.get('segment')))
+                    what = f'{name}{"-noTAS" if drop else ""} {theme} {vp[0]}x{vp[1]}'
+                    r = m.js(Y03_JS)
+                    if not r:
+                        c.clean(m, what)
+                        continue
+                    seen[what] = (r['top'], r['max'])
+                    c.true(r['range'] <= 1, f'{what}: nothing left to scroll at the end: the range ends at the last rest position ({r})')
+                    c.true(not (r['fadeB'] and r['below'] == 0), f'{what}: no bottom cue at the end with no tile content below ({r})')
+                    c.eq(r['cut'], 0, f'{what}: the end rests on a row ({r})')
+                    c.clean(m, what)
+    c.eq(seen.get('tile-c-notices-noTAS light 300x200'), Y03_END, 'tile-c-notices without TAS, light 300x200: end scrollTop and scroll range (literal)')
+    c.true(len(seen) >= 30, f'at least 30 scrolling cases judged ({len(seen)})')
+    c.notes.append('Y03 (end scrollTop, range): ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
+
+
+# (end scrollTop, largest scroll position) for Shared columns without TAS at 300x200, light, on the fixed build.
+Y03_END = (172, 172)
+
+
 def KW_SEL(m):
     return m.js('() => KW.instances.host.visual.selectedKeys.size')
 

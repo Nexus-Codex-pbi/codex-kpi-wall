@@ -172,9 +172,35 @@ async () => {
   const cut = tiles.filter(([, r]) => r.top < top - 1 && r.bottom > top + 1);
   if (cut.length) out.push(`map region scrolled to the end rests mid-row: ${cut.length} tile(s) cut by its top edge, ` +
     `${Math.round(top - cut[0][1].top)}px hidden (scrollTop ${Math.round(body.scrollTop)})`);
+  // Check 10b (#1138 W3): at the end nothing is left to scroll to, and the bottom cue is off when no tile
+  // content remains below the view (an empty grid row or bottom padding is not content).
+  const range = body.scrollHeight - body.clientHeight - body.scrollTop;
+  if (range > 1) out.push(`map region scroll range runs ${Math.round(range)}px past its last rest position ` +
+    `(rests at ${Math.round(body.scrollTop)} of ${body.scrollHeight - body.clientHeight})`);
+  const lower = Array.from(body.querySelectorAll('.kw-tile, .kw-map-overflow-caption')).some(e => e.getBoundingClientRect().bottom > bottom + 1);
+  if (body.classList.contains('kw-fade-b') && !lower)
+    out.push(`map region bottom scroll cue on at its end with no tile content below (scrollTop ${Math.round(body.scrollTop)})`);
   body.scrollTo({ top: 0, behavior: 'instant' });
   await settle();
   return out;
+}
+"""
+
+
+# Check 11 (#1138 W1): a capped notices box that does not show every notice in full starts with a summary
+# line (how many notices, and to scroll), whole inside the box at rest, so no visible line is a fragment
+# with nothing above it saying more exists.
+NOTICES_JS = r"""
+() => {
+  const box = document.querySelector('.codex-visual-root .kw-map-notices.kw-map-notices-capped');
+  if (!box || box.scrollHeight <= box.clientHeight + 1) return [];
+  const first = box.querySelector('.kw-map-notice');
+  if (!first || !first.classList.contains('kw-map-notice-summary'))
+    return [`capped notices box hides notices with no summary line first (first line: "${(first && first.textContent || '').slice(0, 40)}")`];
+  const b = box.getBoundingClientRect(), top = b.top + box.clientTop, bottom = top + box.clientHeight;
+  const g = document.createRange(); g.selectNodeContents(first); const r = g.getBoundingClientRect();  // its text, as check 9 judges lines
+  if (r.top < top - 0.5 || r.bottom > bottom + 0.5) return [`capped notices summary line is cut by its box (${Math.round(r.top - top)}..${Math.round(r.bottom - top)} of ${box.clientHeight}px)`];
+  return [];
 }
 """
 
@@ -232,7 +258,7 @@ def _worker(batch):
                 if inject:
                     page.add_style_tag(content=inject)
                 r = page.evaluate(CHECK_JS, keys)
-                f = list(r['findings']) + list(page.evaluate(END_JS))
+                f = list(r['findings']) + list(page.evaluate(NOTICES_JS)) + list(page.evaluate(END_JS))
                 if vp == 'wide' and r['fill'] is not None and max(r['fill']['w'], r['fill']['h']) < 0.95:
                     f.append(f"map fill {r['fill']['w']:.3f} x {r['fill']['h']:.3f} of root (< 0.95 on both)")
                 if errors:
