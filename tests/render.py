@@ -23,7 +23,30 @@ HERE = Path(__file__).resolve().parent
 OUT_ROOT = Path(os.environ.get('KW_OUT', '/tmp/kw-tilemap-harness'))
 CHROME = os.environ.get('KW_CHROME', '/usr/bin/google-chrome')
 
-VIEWPORTS = {'narrow': (360, 520), 'wide': (1024, 560)}
+VIEWPORTS = {'narrow': (360, 520), 'wide': (1024, 560),
+             # Geographic tiles only (render.py --narrow-widths, tile_overlap_check.py; never control.sh, #1138 S5):
+             'w300': (300, 520), 'w240': (240, 520), 'w180mid': (180, 520)}
+# One scrolled-to-middle capture per tile style (vp 'w180mid': at 180px every style has a resting middle position).
+MID_FIXTURES = ('tile-a', 'tile-b', 'tile-c')
+# Scroll the map to its middle and let it snap; both edges must then have more to see.
+SCROLL_MID_JS = r"""
+async () => {
+  const map = document.querySelector('.kw-map');
+  if (!map) return null;
+  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  map.scrollTo({ left: Math.round((map.scrollWidth - map.clientWidth) / 2), behavior: 'instant' });
+  await frames(); await frames();
+  return { left: map.scrollLeft, right: map.scrollWidth - map.clientWidth - map.scrollLeft };
+}
+"""
+
+
+def scroll_mid(page):
+    """Scroll to the middle resting position; raises when the map has none (a wrong capture, never silent)."""
+    r = page.evaluate(SCROLL_MID_JS)
+    if not r or r['left'] <= 1 or r['right'] <= 1:
+        raise RuntimeError(f'no scrolled-to-middle resting position: {r}')
+    return r
 THEMES = {
     'light': {'pageBackground': '#ffffff'},
     'dark': {'pageBackground': '#07071a'},
@@ -57,7 +80,7 @@ def deep_merge(a, b):
     return out
 
 
-def case_matrix(fixtures):
+def case_matrix(fixtures, narrow_widths=False):
     cases = []
     for fx in fixtures:
         for theme in ('light', 'dark'):
@@ -65,6 +88,12 @@ def case_matrix(fixtures):
                 cases.append((f'{fx}__{theme}__{vp}', fx, theme, vp))
         for vp in ('narrow', 'wide'):
             cases.append((f'{fx}__hc__{vp}', fx, 'hc', vp))
+    if narrow_widths:
+        for fx in fixtures:
+            for theme in ('light', 'dark', 'hc'):
+                for vp in ('w300', 'w240'):
+                    cases.append((f'{fx}__{theme}__{vp}', fx, theme, vp))
+        cases += [(f'{fx}__hc__w180mid', fx, 'hc', 'w180mid') for fx in MID_FIXTURES if fx in fixtures]
     return cases
 
 
@@ -110,6 +139,8 @@ def render_case(browser, bundle, name, fixture, theme, vp, overlay, out_dir, png
     try:
         page.evaluate('c => KW.mountVisual(c)', config)
         page.evaluate('KW.settle()')
+        if isinstance(vp, str) and vp.endswith('mid'):
+            result['scroll'] = scroll_mid(page)
         dom = page.evaluate('kwSerialize()')
         (out_dir / 'dom').mkdir(parents=True, exist_ok=True)
         (out_dir / 'dom' / f'{name}.txt').write_text(dom)
@@ -157,6 +188,8 @@ def main():
     ap.add_argument('--no-png', action='store_true')
     ap.add_argument('--real-dark', action='store_true',
                     help='dark cases also set objects.background.backgroundColor (never used by control.sh)')
+    ap.add_argument('--narrow-widths', action='store_true',
+                    help='also 300 and 240px in every theme, and one scrolled-to-middle HC capture per tile style (never used by control.sh)')
     args = ap.parse_args()
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -164,7 +197,7 @@ def main():
     fixtures = load_fixtures(args.fixture_file)
     names = args.fixtures.split(',') if args.fixtures else list(fixtures.keys())
     filters = [c for c in args.cases.split(',') if c]
-    cases = [c for c in case_matrix(names) if not filters or any(f in c[0] for f in filters)]
+    cases = [c for c in case_matrix(names, args.narrow_widths) if not filters or any(f in c[0] for f in filters)]
     bundle = Path(args.bundle) if args.bundle else OUT_ROOT / 'bundle' / 'visual.js'
     if not bundle.exists():
         sys.exit(f'missing bundle {bundle}: run node tests/build.cjs first')

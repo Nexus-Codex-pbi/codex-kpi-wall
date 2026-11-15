@@ -3,14 +3,16 @@
 
 Runs every fixture in tests/fixtures_tile.json (or --fixtures) in every style x light, dark (a REAL dark surface:
 objects.background.backgroundColor, render.DARK_OBJECTS; a dark case whose surface is not dark is a finding) and high
-contrast x narrow 360x520 and wide 1024x560 (HC at both), mounted through the real bundle and mock host,
+contrast x narrow 360x520, wide 1024x560, 300x520 and 240x520 (HC at all four; plus one scrolled-to-middle HC
+case per style at 180x520), mounted through the real bundle and mock host,
 and asserts on the laid-out DOM:
   1. no text overlaps other text (per text node, client rects of a Range; 0.5px tolerance);
   2. no text is clipped by its own tile (every text rect inside the tile's border box);
   3. no word is split across lines (each word's Range has exactly one client rect);
   4. no rendered text equals a resource key from stringResources/en-US/resources.resjson;
   5. no NaN or Infinity in any SVG attribute;
-  6. at wide, the map's box spans at least 95% of the root's width or height.
+  6. at wide, the map's box spans at least 95% of the root's width or height;
+  7. in scroll mode, no text crosses the map's visible edge at rest.
 State fixtures (no .kw-map) are checked for 1-5 only.
 
   python3 tests/tile_overlap_check.py [--fixtures a,b] [--jobs N] [--inject-css CSS]
@@ -89,6 +91,13 @@ CHECK_JS = r"""
       if (x > 0.5 && y > 0.5) { out.push(`text overlap: "${texts[i].s.trim().slice(0, 40)}" x "${texts[j].s.trim().slice(0, 40)}"`); }
     }
   }
+  // 7: in scroll mode, no text crosses the map's visible edge at rest (#1138 S3/S5)
+  const sm = root.querySelector('.kw-map.kw-map-scroll');
+  if (sm) {
+    const b = sm.getBoundingClientRect(), L = b.left + sm.clientLeft, R = L + sm.clientWidth;
+    for (const t of texts) if (t.el.closest('.kw-map') === sm) for (const r of t.rects)
+      if ((r.left < L - 0.5 && r.right > L + 0.5) || (r.left < R - 0.5 && r.right > R + 0.5)) { out.push(`text crosses the scroll edge: "${t.s.trim().slice(0, 40)}"`); break; }
+  }
   // 5: SVG attributes
   for (const el of root.querySelectorAll('svg, svg *')) {
     for (const a of el.attributes) if (/NaN|Infinity/.test(a.value)) out.push(`SVG ${el.tagName} ${a.name}="${a.value.slice(0, 60)}"`);
@@ -120,8 +129,12 @@ def cases_for(fixtures, names):
         styles = STYLES if fixtures[fx].get('objects', {}).get('tileMap', {}).get('mode') == 'tileMap' else (None,)
         for style in styles:
             for theme in ('light', 'dark', 'hc'):
-                for vp in ('narrow', 'wide'):
+                for vp in ('narrow', 'wide', 'w300', 'w240'):
                     out.append((fx, style, theme, vp))
+    # The scrolled-to-middle captures of the review matrix (render.py --narrow-widths), in their own style.
+    for fx in render.MID_FIXTURES:
+        if fx in names:
+            out.append((fx, fixtures[fx]['objects']['tileMap']['style'], 'hc', 'w180mid'))
     return out
 
 
@@ -140,6 +153,8 @@ def _worker(batch):
             try:
                 page.evaluate('c => KW.mountVisual(c)', config)
                 page.evaluate('KW.settle()')
+                if vp.endswith('mid'):
+                    render.scroll_mid(page)
                 if inject:
                     page.add_style_tag(content=inject)
                 r = page.evaluate(CHECK_JS, keys)

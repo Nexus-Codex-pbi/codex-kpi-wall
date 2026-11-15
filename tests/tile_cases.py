@@ -2074,6 +2074,44 @@ def s04(s, c):
     c.clean(m)
 
 
+@case('S05', 'Review matrix and overlap check cover 300/240px x every style x light/dark/hc, plus a scrolled-to-middle capture per style')
+def s05(s, c):
+    import tile_overlap_check as ov
+    fx = render.load_fixtures('fixtures_tile.json')
+    styles = {f'tile-{L.lower()}': STYLE[L] for L in 'ABC'}
+    grid = [(name, theme, vp) for name in styles for theme in ('light', 'dark', 'hc') for vp in ('w300', 'w240')]
+    mids = [(name, 'hc', 'w180mid') for name in styles]
+    matrix = {(f, t, v) for _, f, t, v in render.case_matrix(list(fx), narrow_widths=True)}
+    c.eq([x for x in grid + mids if x not in matrix], [], 'render matrix (--narrow-widths) has every 300/240 combination and the three middles')
+    c.eq({(f, t, v) for _, f, t, v in render.case_matrix(list(fx))} & {(f, t, v) for f, t, v in grid + mids}, set(),
+         'the default matrix (control.sh) is unchanged: no narrow widths')
+    overlap = {(f, st, t, v) for f, st, t, v in ov.cases_for(fx, list(fx))}
+    tile_fx = [k for k, v in fx.items() if v.get('objects', {}).get('tileMap', {}).get('mode') == 'tileMap']
+    want = [(f, st, t, v) for f in tile_fx for st in ov.STYLES for t in ('light', 'dark', 'hc') for v in ('w300', 'w240')] + \
+           [(name, st, 'hc', 'w180mid') for name, st in styles.items()]
+    c.eq([x for x in want if x not in overlap], [], 'overlap check covers every fixture x style x theme at 300/240 and the middles')
+    for name, st in styles.items():
+        f = fx[name]
+        m = s.mount(f['rows'], f['objects'], theme='hc', vp=(180, 520), formats=f['formats'], types=f.get('types', DATE))
+        r = render.scroll_mid(m.page)
+        cue = m.js(CUE_JS, None)
+        c.true(r['left'] > 1 and r['right'] > 1, f'{name} 180px: a middle resting position ({r})')
+        c.eq((cue['l'][2] != 'rgba(0, 0, 0, 0)', cue['r'][2] != 'rgba(0, 0, 0, 0)'), (True, True), f'{name} middle: cue on both edges')
+        c.eq(m.js(CHECK_JS, [])['findings'], [], f'{name} middle: overlap findings')
+        # Sensitivity of check 7: resting off the snap grid must be reported.
+        m.page.add_style_tag(content='.kw-map-scroll { scroll-snap-type: none !important; }')
+        m.js('() => { const m = document.querySelector(".kw-map"); m.scrollLeft = m.scrollLeft + 23; }')
+        c.true(any('crosses the scroll edge' in x for x in m.js(CHECK_JS, [])['findings']), f'{name}: the edge check fires off the snap grid')
+        c.clean(m, name)
+    m = s.mount(fx['tile-a']['rows'], fx['tile-a']['objects'], theme='hc', formats=fx['tile-a']['formats'], types=fx['tile-a'].get('types', DATE))
+    try:
+        render.scroll_mid(m.page)
+        c.true(False, 'wide: scroll_mid must refuse a map with no middle')
+    except RuntimeError:
+        pass
+    c.clean(m)
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright

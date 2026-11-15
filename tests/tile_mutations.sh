@@ -64,6 +64,9 @@ MT38-scroll-no-snap @@ style/visual.less @@ .kw-map-scroll .kw-tile { scroll-sna
 MT39-hc-edge-dashed @@ style/visual.less @@ border-right: 3px solid transparent; @@ border-right: 3px dashed transparent; @@ S04
 MT40-chip-ignores-side @@ src/tileMapRenderers.ts @@ chipR.classList.toggle("kw-on", right > 1 && right >= left); @@ chipR.classList.toggle("kw-on", right > 1); @@ S04
 MT41-hc-fades @@ style/visual.less @@ .kw-map-hc.kw-map-scroll.kw-fade-l, .kw-map-hc.kw-map-scroll.kw-fade-r { -webkit-mask-image: none; mask-image: none; } @@ .kw-map-hc.kw-map-scroll.kw-fade-x { -webkit-mask-image: none; } @@ S04
+MT42-overlap-skips-240 @@ tests/tile_overlap_check.py @@ for vp in ('narrow', 'wide', 'w300', 'w240'): @@ for vp in ('narrow', 'wide', 'w300'): @@ S05
+MT43-no-scroll-edge-check @@ tests/tile_overlap_check.py @@ if (sm) { @@ if (sm && sm.x) { @@ S05
+MT44-matrix-skips-240 @@ tests/render.py @@ for vp in ('w300', 'w240'): @@ for vp in ('w300',): @@ S05
 EOF
 )
 
