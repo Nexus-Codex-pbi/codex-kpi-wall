@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# P9: can the tile cases fail? Every mutation is named, injected at an anchor that must match EXACTLY once,
+# followed by a successful build, and must be CAUGHT by the named case it targets (that case exits 1).
+#   * a mutation whose target case still passes is a failure of this script (exit 1);
+#   * a build or harness error is exit 2 and never counts as caught;
+#   * before any mutation, every target case must pass on the unmutated build (else exit 2);
+#   * a host-level negative control (constant selection identity) must turn B11 red (P6).
+# Each file is restored with `git checkout -- <file>`; src must be clean before and after.
+#   bash tests/tile_mutations.sh       prints TILE_MUTATIONS_EXIT 0 when every mutation was caught
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(cd "$HERE/.." && pwd)"
+cd "$REPO"
+export KW_OUT="${KW_OUT:-/tmp/kw-tilemap-harness}"
+mkdir -p "$KW_OUT"
+[ -z "$(git status --porcelain -- src)" ] || { echo "REFUSE: src is not clean"; exit 2; }
+fail=0
+harness=0
+caught=0
+total=0
+
+# name @@ file @@ anchor @@ replacement @@ target case   (' @@ ' separates; anchors may contain '|')
+MUTATIONS=$(sed 's/ @@ /\x1f/g' <<'EOF'
+MT01-endpoint-first @@ src/tileMap.ts @@ const endpoint = obs.length ? obs[obs.length - 1] : null; @@ const endpoint = obs.length ? obs[0] : null; @@ B12
+MT02-blank-endpoint-fallback @@ src/tileMap.ts @@ const endpoint = obs.length ? obs[obs.length - 1] : null; @@ const endpoint = obs.length ? (obs.slice().reverse().find(p => p.reading != null) || obs[obs.length - 1]) : null; @@ B12
+MT03-time-sorted-as-text @@ src/tileMap.ts @@ obs.sort((a, b) => (a.time as number) - (b.time as number)); @@ obs.sort((a, b) => String(a.timeRaw) < String(b.timeRaw) ? -1 : String(a.timeRaw) > String(b.timeRaw) ? 1 : 0); @@ B12
+MT04-overflow-sorted-by-label @@ src/tileMap.ts @@ a.endpoint?.sortOrder ?? null, a.delivered, b.endpoint?.sortOrder ?? null, b.delivered)); @@ a.label < b.label ? -1 : 1, 0, 0, 0)); @@ B08
+MT05-identity-from-sorted-index @@ src/tileMapRenderers.ts @@ regionId: ctx.selectionId([cols.label], r.firstRow), @@ regionId: ctx.selectionId([cols.label], r.delivered), @@ SA4
+MT06-change-sign @@ src/tileMap.ts @@ const d = latest.reading - previous.reading; @@ const d = previous.reading - latest.reading; @@ X03
+MT07-blank-operand-skipped @@ src/tileMap.ts @@ if (latest.reading == null || previous.reading == null) return none("blankOperand", latest, previous); @@ const prior = r.obs.slice(0, k - 1).reverse().find(p => p.reading != null); if (latest.reading == null || !prior) return none("blankOperand", latest, previous); if (previous.reading == null) return { kind: "computed", value: latest.reading - (prior.reading as number), label: null, latest, previous: prior, reason: "" }; @@ X04
+MT08-C-domain-excludes-overflow @@ src/tileMap.ts @@ if (p.reading != null && Math.abs(p.reading) > M) M = Math.abs(p.reading); @@ if (p.reading != null && !r.overflow && Math.abs(p.reading) > M) M = Math.abs(p.reading); @@ X06
+MT09-A-zero-takes-sign-colour @@ src/tileMapRenderers.ts @@ const signInk = v == null || v === 0 ? surf.muted : directionColor(v, ctx.theme); @@ const signInk = v == null ? surf.muted : directionColor(v, ctx.theme); @@ X01
+MT10-HC-uses-opacity @@ src/tileMapRenderers.ts @@ if (dim) { if (hc) el.classList.add("kw-tile-dim"); else el.style.opacity = "0.35"; } @@ if (dim) { el.style.opacity = "0.35"; if (hc) el.classList.add("kw-tile-dim"); } @@ SA3
+MT11-Escape-always-consumed @@ src/visual.ts @@ if (e.key !== "Escape" || !this.tileTipOpen) return; @@ if (e.key !== "Escape") return; @@ SA5
+MT12-resource-key-wrong @@ src/tileMapRenderers.ts @@ cap.textContent = ctx.text("TileMap_Overflow_Caption", @@ cap.textContent = ctx.text("TileMap_Overflow_Caption_Missing", @@ B15
+MT13-pane-change-source-in-every-style @@ src/settings.ts @@ setShown(t.changeSource, b); @@ setShown(t.changeSource, on); @@ SA6
+MT14-point-cap-keeps-oldest @@ src/tileMap.ts @@ obs = obs.slice(obs.length - TILE_POINT_CAP); @@ obs = obs.slice(0, TILE_POINT_CAP); @@ B10
+MT15-highlight-population-ignored @@ src/tileMap.ts @@ reading: highlighting ? highlight : value, @@ reading: value, @@ B07
+MT16-point-identity-region-only @@ src/tileMapRenderers.ts @@ const ids = cols.time ? ctx.selectionId([cols.label, cols.time], p.row) : ctx.selectionId([cols.label], p.row); @@ const ids = ctx.selectionId([cols.label], p.row); @@ B16
+MT17-alias-whitespace-not-collapsed @@ src/tileLayouts.ts @@ return label.trim().replace(/\s+/g, " ").toUpperCase(); @@ return label.trim().toUpperCase(); @@ B15
+EOF
+)
+
+run_cases() {  # $1 = comma list -> exit code of tile_cases.py
+  python3 "$HERE/tile_cases.py" --only "$1" > "$KW_OUT/tile-mut-case.log" 2>&1
+  return $?
+}
+
+# Pre-flight: the unmutated build and every target case must pass.
+node "$HERE/build.cjs" > "$KW_OUT/build.log" 2>&1 || { cat "$KW_OUT/build.log"; echo "TILE_MUTATIONS: base build failed"; echo "TILE_MUTATIONS_EXIT 2"; exit 2; }
+targets=$(echo "$MUTATIONS" | awk -F$'\x1f' '{print $NF}' | sort -u | paste -sd, -)
+run_cases "B11,$targets"; rc=$?
+if [ $rc -ne 0 ]; then
+  tail -20 "$KW_OUT/tile-mut-case.log"
+  echo "TILE_MUTATIONS: target cases do not pass on the unmutated build (exit $rc)"; echo "TILE_MUTATIONS_EXIT 2"; exit 2
+fi
+echo "BASE: target cases $targets and B11 pass on the unmutated build"
+
+mutate() {  # file anchor replacement
+  local n; n=$(grep -cF -- "$2" "$1")
+  if [ "$n" != "1" ]; then echo "  anchor matched $n times in $1 (need exactly 1): $2"; return 1; fi
+  python3 - "$1" "$2" "$3" <<'PY'
+import sys
+p, a, r = sys.argv[1:4]
+s = open(p).read()
+assert s.count(a) == 1
+open(p, 'w').write(s.replace(a, r))
+PY
+  echo "  anchor matched exactly once in $1"
+}
+
+while IFS=$'\x1f' read -r name file anchor replacement target; do
+  [ -n "$name" ] || continue
+  # A malformed row (wrong field count) must never pass as a mutation.
+  if [ -z "$target" ] || [ -z "$replacement" ] || [[ "$target" == *" "* ]] || [ "$anchor" = "$replacement" ] \
+     || [[ "$anchor" =~ (^[[:space:]|]|[[:space:]|]$) ]] || [[ "$replacement" =~ (^[[:space:]|]|[[:space:]|]$) ]]; then
+    echo "MUTATION $name: MALFORMED ROW"; fail=1; continue
+  fi
+  total=$((total + 1))
+  echo "MUTATION $name -> $target"
+  if ! mutate "$file" "$anchor" "$replacement"; then echo "MUTATION $name: NOT INJECTED"; fail=1; continue; fi
+  if ! node "$HERE/build.cjs" > "$KW_OUT/build.log" 2>&1; then
+    git checkout -- "$file"
+    tail -5 "$KW_OUT/build.log"
+    echo "MUTATION $name: BUILD FAILED (harness error, not caught)"; harness=1; continue
+  fi
+  run_cases "$target"; rc=$?
+  git checkout -- "$file"
+  [ -z "$(git status --porcelain -- src)" ] || { echo "MUTATION $name: tree not clean after revert"; fail=1; }
+  case $rc in
+    1) caught=$((caught + 1)); echo "MUTATION $name: CAUGHT by $target"; grep -m 2 '^    ' "$KW_OUT/tile-mut-case.log" | sed 's/^/      /' ;;
+    0) echo "MUTATION $name: NOT CAUGHT ($target still passes)"; fail=1 ;;
+    *) echo "MUTATION $name: HARNESS ERROR in $target (exit $rc), not caught"; tail -5 "$KW_OUT/tile-mut-case.log"; harness=1 ;;
+  esac
+done <<< "$MUTATIONS"
+
+# P6 negative control: with every selection id the same key, B11's "selecting one does not ring the other"
+# must fail. Source untouched; restore the bundle first.
+node "$HERE/build.cjs" > "$KW_OUT/build.log" 2>&1 || { echo "final rebuild failed"; harness=1; }
+KW_CONSTANT_IDENTITY=1 python3 "$HERE/tile_cases.py" --only B11 > "$KW_OUT/tile-mut-case.log" 2>&1; rc=$?
+case $rc in
+  1) echo "CONTROL constant-identity: CAUGHT by B11"; grep -m 2 '^    ' "$KW_OUT/tile-mut-case.log" | sed 's/^/      /' ;;
+  0) echo "CONTROL constant-identity: NOT CAUGHT (B11 passes with one identity for every tile)"; fail=1 ;;
+  *) echo "CONTROL constant-identity: HARNESS ERROR (exit $rc)"; harness=1 ;;
+esac
+
+[ -z "$(git status --porcelain -- src)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }
+echo "TILE_MUTATIONS: $caught/$total mutations caught by their named case"
+code=$fail
+[ $harness -ne 0 ] && code=2
+echo "TILE_MUTATIONS_EXIT $code"
+exit $code

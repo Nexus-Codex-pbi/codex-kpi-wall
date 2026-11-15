@@ -1,0 +1,1312 @@
+#!/usr/bin/env python3
+"""Geographic tiles: the 55 registered cases of plan 261115-kw1 (P8), mapped one-to-one to scope section 3
+(B01-B20), section 8 (L01-L05), section 9 per-style (SA1-6, SB1-6, SC1-6) and section 9 semantic (X01-X12).
+
+Every case mounts the BUILT bundle ($KW_OUT/bundle/visual.js, `node tests/build.cjs`) through the mock host
+in headless Chromium and asserts LITERAL values (P5, P7, semantic colours as hex per theme) and agreement
+with tests/tile_reference.py (exact Fractions, written independently of src/).
+
+Cases only Power BI Desktop can settle are registered `desktop`, carry a reason, count toward G7 and never
+count as passed: B01 entirely, and the save/reopen half of B20, SA6, SB6 and SC6 (whose saved-objects mock
+half does run here).
+
+  python3 tests/tile_cases.py [--only B12,X03] [--jobs N] [--list] [--perf-json FILE]
+Prints one line per case and
+  TILE_CASES: 55 registered, <p> passed, <f> failed, <e> harness errors, <d> desktop-only (G7)
+Exit 0 every harness-runnable case passed, 1 a case failed, 2 harness error (never reported as a pass).
+"""
+import argparse
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import render  # noqa: E402
+import tile_reference as ref  # noqa: E402
+from tile_overlap_check import CHECK_JS  # noqa: E402
+
+REPO = HERE.parent
+STATES = ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'NT', 'ACT']
+Q = ['@@date:2024-01-01', '@@date:2024-04-01', '@@date:2024-07-01', '@@date:2024-10-01']
+DATE = {'timeAxis': 'dateTime'}
+NUM = {'timeAxis': 'numeric'}
+FMT = {'value': '#,0', 'target': '#,0', 'changeValue': '#,0'}
+
+# Semantic colour tokens, literal per theme (the plan's P7 literals; NOT read from src/).
+HEX = {
+    'light': {'success': '#1f8a3b', 'danger': '#c81d6b', 'warning': '#a85f00', 'muted': '#5b5b74', 'accent': '#0384a3'},
+    'dark': {'success': '#8aff2b', 'danger': '#ff3b52', 'warning': '#ffb020', 'muted': '#8f8ab8', 'accent': '#00d9ff'},
+}
+HC_FG = 'rgb(255, 255, 255)'
+UP, DOWN = '▲', '▼'
+STRINGS = render.strings()
+
+
+def rgb(hexstr):
+    h = hexstr.lstrip('#')
+    return f'rgb({int(h[0:2], 16)}, {int(h[2:4], 16)}, {int(h[4:6], 16)})'
+
+
+def rgb_part(css):
+    m = re.match(r'rgba?\((\d+), (\d+), (\d+)', css or '')
+    return f'rgb({m.group(1)}, {m.group(2)}, {m.group(3)})' if m else css
+
+
+def S(key, **vars):
+    """A resource string with its placeholders filled: the literal the customer must see."""
+    text = STRINGS[key]
+    for k, v in vars.items():
+        text = text.replace('{' + k + '}', str(v))
+    return text
+
+
+def thousands(n):
+    """'#,0' for an integer reading."""
+    return f'{int(n):,}'
+
+
+def signed(n):
+    return f'+{thousands(abs(n))}' if n > 0 else f'−{thousands(abs(n))}' if n < 0 else thousands(0)
+
+
+def tile(style, **extra):
+    return {'tileMap': dict({'mode': 'tileMap', 'style': style}, **extra)}
+
+
+def theme_obj(theme):
+    return {'codexTheme': {'mode': theme}} if theme in ('light', 'dark') else {}
+
+
+def series(spec, times=Q, extra=None):
+    """{label: [values]} -> rows, one per (label, time); None values are blank."""
+    rows = []
+    for label, values in spec.items():
+        for i, v in enumerate(values):
+            row = {'cardLabel': label, 'timeAxis': times[i], 'value': v}
+            if extra:
+                row.update(extra(label, i) or {})
+            rows.append(row)
+    return rows
+
+
+def ms(iso):
+    return ref.iso_ms(iso.replace('@@date:', ''))
+
+
+# ─── page helpers ────────────────────────────────────────────────────────────────────────────────────
+TILES_JS = r"""
+() => Array.from(document.querySelectorAll('.kw-tile')).map(t => {
+  const cs = getComputedStyle(t);
+  const q = s => t.querySelector(s);
+  const bar = q('.kw-bar');
+  const pill = q('.kw-tile-pill');
+  return {
+    cls: t.className, eye: q('.kw-tile-eye') ? q('.kw-tile-eye').textContent : null,
+    val: q('.kw-tile-val') ? q('.kw-tile-val').textContent : null,
+    nd: !!q('.kw-tile-nd'), valColor: q('.kw-tile-val') ? getComputedStyle(q('.kw-tile-val')).color : null,
+    aria: t.getAttribute('aria-label'), pressed: t.getAttribute('aria-pressed'), role: t.getAttribute('role'),
+    tabIndex: t.tabIndex, sign: t.dataset.sign || null,
+    border: cs.borderTopColor, borderStyle: cs.borderTopStyle, borderWidth: cs.borderTopWidth,
+    opacity: t.style.opacity, gridColumn: t.style.gridColumnStart, gridRow: t.style.gridRowStart,
+    over: t.classList.contains('kw-tile-over'), dim: t.classList.contains('kw-tile-dim'),
+    pill: pill ? pill.textContent : null, pillColor: pill ? getComputedStyle(pill).color : null,
+    pillBg: pill ? pill.style.background : null, pillBorder: pill ? pill.style.border : null,
+    src: Array.from(t.querySelectorAll('.kw-tile-src')).map(e => e.textContent),
+    sub: q('.kw-tile-sub') ? q('.kw-tile-sub').textContent : null,
+    glyph: q('.kw-tile-glyph') ? q('.kw-tile-glyph').textContent : null,
+    dup: q('.kw-tile-dup') ? q('.kw-tile-dup').textContent : null,
+    bar: bar ? getComputedStyle(bar).borderTopColor : null,
+    trend: !!q('.kw-trend'), line: q('.kw-trend-line') ? q('.kw-trend-line').getAttribute('d') : null,
+    zero: q('.kw-trend-zero') ? q('.kw-trend-zero').getAttribute('d') : null,
+    cols: Array.from(t.querySelectorAll('path.kw-col-latest, path.kw-col-history')).map(p => ({
+      cls: p.getAttribute('class'), d: p.getAttribute('d'), fill: p.getAttribute('fill'), stroke: p.getAttribute('stroke') })),
+    textColors: Array.from(t.querySelectorAll('*')).filter(e => e.childNodes.length && Array.from(e.childNodes).some(n => n.nodeType === 3 && n.textContent.trim()))
+      .map(e => getComputedStyle(e).color),
+    nodes: t.querySelectorAll('*').length,
+  };
+})
+"""
+WALL_JS = r"""
+() => {
+  const txt = s => Array.from(document.querySelectorAll(s)).map(e => e.textContent);
+  const host = document.getElementById('host');
+  return {
+    notices: txt('.kw-map-notice'), keys: txt('.kw-map-key-line'), caption: txt('.kw-map-overflow-caption'),
+    state: txt('.kw-map-state-body'), stateTitle: txt('.kw-map-state-title'), gridNotice: txt('.kw-grid-notice'),
+    map: document.querySelector('.kw-map') ? document.querySelector('.kw-map').className : null,
+    legacyCards: document.querySelectorAll('.kw-card:not(.kw-tile)').length,
+    tiles: document.querySelectorAll('.kw-tile').length,
+    hostDisplay: host ? getComputedStyle(host).display : null,
+    svgBad: Array.from(document.querySelectorAll('svg, svg *')).some(el => Array.from(el.attributes).some(a => /NaN|Infinity/.test(a.value))),
+  };
+}
+"""
+RX_JS = r"""
+() => { const r = KW.instances.host.receipts; return {
+  started: r.started, finished: r.finished, failed: r.failed, selectCalls: r.selectCalls, clearCalls: r.clearCalls,
+  tooltipShows: r.tooltipShows, tooltipHides: r.tooltipHides, contextMenus: r.contextMenus, persistCalls: r.persistCalls,
+  licenceCalls: r.licenceCalls, licenceNotices: r.licenceNotices, localizationManagers: r.localizationManagers,
+  updateMs: r.updateMs }; }
+"""
+ACT_JS = r"""
+async ([sel, i, kind, opts]) => {
+  const el = sel === 'root' ? document.querySelector('.codex-visual-root') : document.querySelectorAll(sel)[i];
+  if (!el) throw new Error('no element ' + sel + '[' + i + ']');
+  const b = el.getBoundingClientRect();
+  let ev, out = null;
+  if (kind === 'click') ev = new MouseEvent('click', Object.assign({ bubbles: true, cancelable: true, clientX: b.left + 4, clientY: b.top + 4 }, opts || {}));
+  else if (kind === 'contextmenu') ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 3, clientY: b.top + 3 });
+  else if (kind === 'key') ev = new KeyboardEvent('keydown', Object.assign({ bubbles: true, cancelable: true }, opts));
+  else if (kind === 'focus') { el.focus(); }
+  else if (kind === 'blur') { el.blur(); }
+  if (ev) { el.dispatchEvent(ev); out = ev.defaultPrevented; }
+  await new Promise(r => setTimeout(r, 30));
+  return out;
+}
+"""
+FM_JS = r"""
+() => { const m = KW.instances.host.visual.getFormattingModel();
+  const c = (m.cards || []).find(c => String(c.uid || '').startsWith('tileMap'));
+  const slices = {};
+  if (c) for (const g of c.groups || []) for (const s of g.slices || []) {
+    const p = s.control && s.control.properties; slices[s.uid] = p ? (p.value && p.value.value !== undefined ? p.value.value : p.value) : null; }
+  const cards = (m.cards || []).map(c => c.uid);
+  return { slices, cards }; }
+"""
+
+
+class Mounted:
+    def __init__(self, page, context, errors):
+        self.page, self.context, self.errors = page, context, errors
+
+    def js(self, expr, arg=None):
+        return self.page.evaluate(expr, arg) if arg is not None else self.page.evaluate(expr)
+
+    def model(self):
+        return self.js('() => { const m = KW.instances.host.visual.tileModel; return m ? JSON.parse(JSON.stringify(m)) : null; }')
+
+    def tiles(self):
+        return self.js(TILES_JS)
+
+    def wall(self):
+        return self.js(WALL_JS)
+
+    def rx(self):
+        return self.js(RX_JS)
+
+    def fm(self):
+        return self.js(FM_JS)
+
+    def act(self, sel, i, kind, opts=None):
+        return self.js(ACT_JS, [sel, i, kind, opts])
+
+    def update(self, change):
+        self.js('c => KW.updateVisual("host", c)', change)
+        self.js('KW.settle()')
+
+    def dom(self):
+        return self.js('kwSerialize()')
+
+    def active_aria(self):
+        return self.js('() => document.activeElement ? document.activeElement.getAttribute("aria-label") : null')
+
+
+class Session:
+    """One browser per worker; every mount gets a fresh context."""
+
+    def __init__(self, browser, bundle):
+        self.browser, self.bundle, self.open = browser, bundle, []
+
+    def secure_page(self, width, height):
+        """The same page as render.make_page, served from an https origin (fulfilled locally, no network)
+        so it is a secure context and crypto.subtle exists: about:blank has no crypto.subtle, which would
+        make every suite key read 'unavailable' rather than exercise the real ECDSA check."""
+        context = self.browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=1, reduced_motion='reduce')
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.route('https://kw-harness.test/**', lambda r: r.fulfill(
+            status=200, content_type='text/html', body='<html><head></head><body style="margin:0"></body></html>'))
+        page.goto('https://kw-harness.test/')
+        page.add_script_tag(path=str(self.bundle))
+        page.add_script_tag(path=str(HERE / 'host.js'))
+        page.add_script_tag(path=str(HERE / 'normalize.js'))
+        return context, page, errors
+
+    def mount(self, rows, objects=None, theme='light', vp='wide', before=None, settle=True, secure=False, **opts):
+        width, height = render.VIEWPORTS[vp] if isinstance(vp, str) else vp
+        if os.environ.get('KW_CONSTANT_IDENTITY'):  # negative control: every selection id the same key
+            opts.setdefault('constantIdentity', True)
+        fixture = dict({'rows': rows, 'objects': render.deep_merge(theme_obj(theme), objects or {})}, **opts)
+        config = render.mount_config(fixture, theme, width, height)
+        if secure:
+            context, page, errors = self.secure_page(width, height)
+        else:
+            context, page, errors = render.make_page(self.browser, width, height, Path(self.bundle))
+        m = Mounted(page, context, errors)
+        self.open.append(m)
+        if before:
+            page.evaluate(before)
+        page.evaluate('c => KW.mountVisual(c)', config)
+        if settle:
+            page.evaluate('KW.settle()')
+        return m
+
+    def close(self):
+        for m in self.open:
+            try:
+                m.context.close()
+            except Exception:
+                pass
+        self.open = []
+
+
+class Check:
+    """Collects failures; every assertion names what it expected."""
+
+    def __init__(self):
+        self.fails = []
+        self.notes = []
+
+    def eq(self, got, want, what):
+        if got != want:
+            self.fails.append(f'{what}: got {got!r}, want {want!r}')
+
+    def true(self, cond, what):
+        if not cond:
+            self.fails.append(what)
+
+    def agree(self, model, expected, what='reference'):
+        for e in ref.agree(model, expected):
+            self.fails.append(f'{what}: {e}')
+
+    def clean(self, m, what='page'):
+        if m.errors:
+            self.fails.append(f'{what}: page errors {m.errors[:2]}')
+        rx = m.rx()
+        if rx['failed']:
+            self.fails.append(f'{what}: renderingFailed {rx["failed"][:2]}')
+
+
+CASES = {}
+
+
+def case(cid, title, desktop=None, split=None):
+    """desktop: the whole case is Desktop-only (reason). split: the harness half runs here, the Desktop
+    half (reason) is listed for G7 and never counted as passed."""
+    def wrap(fn):
+        CASES[cid] = {'fn': fn, 'title': title, 'desktop': desktop, 'split': split}
+        return fn
+    return wrap
+
+
+def has_tile_card(fm):
+    return any(str(u).startswith('tileMap') for u in fm['cards'])
+
+
+def subpaths(d, what):
+    """Every column subpath of a batched C path: [(x, h)] from 'M{x} {y}h{bw}v{h}h{-bw}Z' repeats."""
+    return [(float(x), float(h)) for x, h in re.findall(r'M([-\d.]+) [-\d.]+h[-\d.]+v([-\d.]+)h', d)] if what else []
+
+
+def by_aria(tiles, prefix):
+    for t in tiles:
+        if (t['aria'] or '').split(':')[0].split(',')[0] == prefix:
+            return t
+    return None
+
+
+def a_series():
+    """Eight regions over four quarters: mixed signs, a zero latest (ACT), unequal magnitudes."""
+    return {'NSW': [-120, -80, -40, -60], 'VIC': [30, 50, 40, 70], 'QLD': [900, 1100, 1300, 1250],
+            'SA': [-5, 4, -2, 6], 'WA': [400, 300, 200, -150], 'TAS': [10, 12, 9, 11],
+            'NT': [-30, -20, -25, -10], 'ACT': [5, -5, 3, 0]}
+
+
+# ─── B01-B20: scope section 3 ────────────────────────────────────────────────────────────────────────
+@case('B01', 'Shipped saved PBIX reopens identically on the new build',
+      desktop='Only Desktop opens the shipped sample .pbix and an old saved report; mapping 0 selection and the '
+              'added timeAxis {max: 0} condition cannot be exercised by a mock host (Desktop-only list item 1).')
+def b01(s, c):
+    pass
+
+
+@case('B02', 'Legacy mock render (defaults, columns, cell border, title, background) identical to main')
+def b02(s, c):
+    manifest = json.loads((HERE / 'baselines' / 'manifest.json').read_text())
+    legacy = render.load_fixtures()
+    for fx, theme, vp in (('defaults', 'light', 'wide'), ('cols-3', 'dark', 'narrow'), ('cellborder-on', 'light', 'wide'),
+                          ('title-on', 'dark', 'wide'), ('bg-transparency', 'hc', 'narrow')):
+        width, height = render.VIEWPORTS[vp]
+        config = render.mount_config(legacy[fx], theme, width, height)
+        context, page, errors = render.make_page(s.browser, width, height, Path(s.bundle))
+        try:
+            page.evaluate('c => KW.mountVisual(c)', config)
+            page.evaluate('KW.settle()')
+            dom = page.evaluate('kwSerialize()')
+            name = f'{fx}__{theme}__{vp}'
+            c.eq(render.sha(dom.encode()), manifest['domSha256'][name], f'{name} DOM sha256 vs main baseline')
+            c.eq(page.evaluate('document.querySelectorAll(".kw-map").length'), 0, f'{name} tile map present')
+            c.eq(page.evaluate('KW.instances.host.receipts.localizationManagers'), 0, f'{name} localization managers')
+            c.eq(errors, [], f'{name} page errors')
+        finally:
+            context.close()
+
+
+@case('B03', 'Capability and default snapshot: GUID, schema delta, highlight support, Card grid default')
+def b03(s, c):
+    out = subprocess.run(['node', str(HERE / 'schema_check.cjs')], capture_output=True, text=True, cwd=REPO)
+    c.eq(out.returncode, 0, 'schema_check.cjs exit')
+    c.true('SCHEMA: 18/18 checks pass' in out.stdout, f'schema line missing: {out.stdout.strip().splitlines()[-1:]}')
+    main_cfg = json.loads(subprocess.run(['git', 'show', 'main:pbiviz.json'], capture_output=True, text=True, cwd=REPO, check=True).stdout)
+    cur = json.loads((REPO / 'pbiviz.json').read_text())
+    c.eq(cur['visual']['guid'], main_cfg['visual']['guid'], 'GUID vs main')
+    caps = json.loads((REPO / 'capabilities.json').read_text())
+    c.eq(caps.get('supportsHighlight'), True, 'supportsHighlight')
+    legacy = render.load_fixtures()
+    m = s.mount(legacy['defaults']['rows'], legacy['defaults'].get('objects'), formats=legacy['defaults'].get('formats'))
+    fm = m.fm()
+    c.eq(fm['slices'].get('tileMap-mode'), 'grid', 'Tile map Layout default')
+    c.eq(sorted(fm['slices']), ['tileMap-mode'], 'Card grid shows only the Layout slice of Tile map')
+    c.eq(m.wall()['map'], None, 'no tile map on a legacy report')
+
+
+@case('B04', 'Numeric parser inputs: null, undefined, empty, whitespace, text, zero, negative, large finite')
+def b04(s, c):
+    raws = [None, '@@undef', '', '  ', 'North', 0, -1, 1000000000000]
+    rows = [{'cardLabel': code, 'value': v} for code, v in zip(STATES, raws)]
+    m = s.mount(rows, tile('signedTrend'), formats=FMT)
+    model = m.model()
+    c.eq([r['endpoint']['reading'] for r in model['regions']], [None, None, None, None, None, 0, -1, 1000000000000],
+         'endpoint readings (literal)')
+    c.agree(model, ref.build(rows))
+    tiles = m.tiles()
+    for code, want in zip(STATES, ['No data'] * 5 + ['0', '−1', '+1,000,000,000,000']):
+        c.eq(by_aria(tiles, code)['val'], want, f'{code} headline')
+    c.clean(m)
+
+
+@case('B05', 'Text format: nonblank text renders, whitespace is No data; number formats unchanged')
+def b05(s, c):
+    rows = [{'cardLabel': 'NSW', 'value': '  '}, {'cardLabel': 'VIC', 'value': '\t '},
+            {'cardLabel': 'QLD', 'value': 'On call'}, {'cardLabel': 'SA', 'value': None}]
+    m = s.mount(rows, dict(tile('wallCards'), valueFormat={'valueFormatType': 'text'}))
+    tiles = m.tiles()
+    for code, want, nd in (('NSW', 'No data', True), ('VIC', 'No data', True), ('QLD', 'On call', False), ('SA', 'No data', True)):
+        t = by_aria(tiles, code)
+        c.eq((t['val'], t['nd']), (want, nd), f'{code} text-mode headline')
+    c.eq(by_aria(tiles, 'QLD')['aria'], 'QLD, QLD (Queensland): On call', 'QLD aria label')
+    m2 = s.mount([{'cardLabel': 'NSW', 'value': 1250}], tile('wallCards'), formats=FMT)
+    c.eq(m2.tiles()[0]['val'], '1,250', 'model format unchanged')
+    c.clean(m)
+
+
+@case('B06', 'Target bands and independent change under up/down/neutral, zero and absent target')
+def b06(s, c):
+    rows = [{'cardLabel': 'NSW', 'value': 200, 'target': 100, 'changeValue': 0.05},
+            {'cardLabel': 'VIC', 'value': 95, 'target': 100, 'changeValue': 0.05},
+            {'cardLabel': 'QLD', 'value': 50, 'target': 100, 'changeValue': -0.05},
+            {'cardLabel': 'SA', 'value': 50, 'target': 0, 'changeValue': 0.05},
+            {'cardLabel': 'WA', 'value': 50, 'changeValue': 0.05}]
+    h = HEX['light']
+    up = s.mount(rows, tile('wallCards', directionLogic='upIsGood'), formats={'value': '#,0', 'target': '#,0', 'changeValue': '0.0%'})
+    t = up.tiles()
+    c.eq(by_aria(t, 'NSW')['bar'], rgb(h['success']), 'upIsGood NSW 200/100 band')
+    c.eq(by_aria(t, 'VIC')['bar'], rgb(h['warning']), 'upIsGood VIC 95/100 band')
+    c.eq(by_aria(t, 'QLD')['bar'], rgb(h['danger']), 'upIsGood QLD 50/100 band')
+    c.eq(by_aria(t, 'SA')['bar'], by_aria(t, 'WA')['bar'], 'zero target reads as absent target (no verdict)')
+    c.true(by_aria(t, 'SA')['bar'] not in (rgb(h['success']), rgb(h['warning']), rgb(h['danger'])), 'zero target has no band colour')
+    c.eq(rgb_part(by_aria(t, 'QLD')['pillBg']), rgb(h['danger']), 'upIsGood negative change pill (independent of band)')
+    c.eq(rgb_part(by_aria(t, 'WA')['pillBg']), rgb(h['success']), 'upIsGood positive change pill with no target')
+    down = s.mount(rows, tile('wallCards', directionLogic='downIsGood'), formats={'value': '#,0', 'target': '#,0', 'changeValue': '0.0%'})
+    t = down.tiles()
+    c.eq(by_aria(t, 'NSW')['bar'], rgb(h['danger']), 'downIsGood NSW 200 vs budget 100')
+    c.eq(by_aria(t, 'QLD')['bar'], rgb(h['success']), 'downIsGood QLD 50 vs budget 100')
+    c.eq(rgb_part(by_aria(t, 'NSW')['pillBg']), rgb(h['danger']), 'downIsGood positive change pill')
+    neutral = s.mount(rows, tile('wallCards'), formats={'value': '#,0', 'target': '#,0', 'changeValue': '0.0%'})
+    t = neutral.tiles()
+    c.eq(len({x['bar'] for x in t}), 1, 'neutral: one accent for every tile (no verdict)')
+    c.eq(rgb_part(by_aria(t, 'NSW')['pillBg']), rgb(h['muted']), 'neutral pill is muted')
+    c.clean(up)
+
+
+@case('B07', 'Headline, change, tooltip and highlight population agree, incl. highlighted zero and no contribution')
+def b07(s, c):
+    rows = series({'NSW': [10, 20, 30], 'VIC': [1, 2, 3], 'QLD': [4, 5, 6]},
+                  extra=lambda lab, i: {'valueHL': {'NSW': [5, 6, 7], 'QLD': [1, 2, 0]}[lab][i]} if lab != 'VIC' else None)
+    m = s.mount(rows, tile('wallCards'), formats=FMT, types=DATE, highlight=True)
+    model = m.model()
+    c.agree(model, ref.build(rows, 'date', highlight=True))
+    reg = {r['label']: r for r in model['regions']}
+    c.eq(reg['NSW']['endpoint']['reading'], 7, 'NSW endpoint on the highlight population')
+    c.eq(reg['QLD']['endpoint']['reading'], 0, 'QLD highlighted zero is a reading, not No data')
+    c.eq(reg['VIC']['contributes'], False, 'VIC contributes nothing to the highlight')
+    t = m.tiles()
+    c.eq(by_aria(t, 'NSW')['val'], '7', 'NSW headline')
+    c.eq(by_aria(t, 'QLD')['val'], '0', 'QLD headline')
+    c.eq(by_aria(t, 'VIC')['opacity'], '0.35', 'VIC dimmed')
+    c.eq(by_aria(t, 'NSW')['pill'], '▲ 1', 'NSW computed change on the highlight population (7 - 6)')
+    m.act('.kw-tile', [x['aria'].startswith('NSW') for x in t].index(True), 'focus')
+    items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+    c.eq(items.get('Value'), '7', 'tooltip value')
+    c.eq(items.get(S('TileMap_Tip_Unfiltered', name='Value')), '30', 'tooltip unfiltered total')
+    c.clean(m)
+
+
+@case('B08', 'Sort Order blank-last incl. a rank above MAX_SAFE_INTEGER; identity follows the sorted tile')
+def b08(s, c):
+    rows = [{'cardLabel': 'Zeta', 'value': 1}, {'cardLabel': 'Alpha', 'value': 2, 'sortOrder': 1e16},
+            {'cardLabel': 'Mid', 'value': 3, 'sortOrder': 5}, {'cardLabel': 'NSW', 'value': 4}]
+    m = s.mount(rows, tile('wallCards'), formats=FMT)
+    c.agree(m.model(), ref.build(rows))
+    over = [t['aria'].split(':')[0] for t in m.tiles() if t['over']]
+    c.eq(over, ['Mid', 'Alpha', 'Zeta'], 'overflow order: 5, 1e16, blank')
+    idx = [t['aria'].split(':')[0] for t in m.tiles()].index('Alpha')
+    m.act('.kw-tile', idx, 'click')
+    c.eq(m.rx()['selectCalls'][-1]['keys'], ['t.region=s:Alpha'], 'clicked Alpha selects Alpha')
+    c.clean(m)
+
+
+@case('B09', 'Partial bindings, two fields in a max-one role, empty dataView, mode/role mismatch')
+def b09(s, c):
+    m = s.mount([{'cardLabel': 'NSW', 'target': 1}], tile('signedTrend'))
+    c.eq(m.wall()['state'], [S('TileMap_State_Missing')], 'no Value: stated, not rendered')
+    m = s.mount(series({'NSW': [1, 2]}), {}, types=DATE)
+    w = m.wall()
+    c.eq(w['state'], [S('TileMap_State_Mismatch')], 'Time axis bound in Card grid')
+    c.eq(w['legacyCards'], 0, 'region-period rows never reach the Card grid parser')
+    m = s.mount([], tile('signedTrend'), noDataView=True)
+    rx = m.rx()
+    c.eq(rx['started'], rx['finished'], 'empty dataView: rendering events balanced')
+    c.true(has_tile_card(m.fm()), 'formatting model builds with no dataView')
+    rows = [dict(r, cardLabel2='Other', value2=99) for r in series({'NSW': [1, 2], 'VIC': [3, 4]})]
+    m = s.mount(rows, tile('signedTrend'), types=DATE, formats=FMT)
+    c.eq([r['label'] for r in m.model()['regions']], ['NSW', 'VIC'], 'first Card label field and first Value field are used')
+    c.clean(m)
+
+
+@case('B10', 'Oversized input: region cap and row cap state explicit truncation')
+def b10(s, c):
+    rows = [{'cardLabel': f'R{i:03d}', 'value': i} for i in range(101)]
+    m = s.mount(rows, tile('wallCards'), formats=FMT)
+    w = m.wall()
+    c.eq(w['tiles'], 100, 'tiles drawn')
+    c.true(S('TileMap_Notice_Regions', shown=100, total=101) in w['notices'], f'region notice in {w["notices"]}')
+    c.agree(m.model(), ref.build(rows))
+    rows = [{'cardLabel': 'NSW', 'timeAxis': i + 1, 'value': i % 7} for i in range(30001)]
+    m = s.mount(rows, tile('signedTrend'), types=NUM, formats=FMT)
+    w = m.wall()
+    c.true(S('TileMap_Notice_Rows', shown=30000, total=30001) in w['notices'], f'row notice in {w["notices"]}')
+    c.true(S('TileMap_Notice_Points', regions=1, dropped=30000 - 120) in w['notices'], 'point cap notice')
+    c.agree(m.model(), ref.build(rows, 'number'))
+    c.clean(m)
+
+
+@case('B11', 'Two category arrays, reversed order, repeated regions, same label distinct identity, mismatched lengths')
+def b11(s, c):
+    rows = series({'NSW': [1, 2, 3], 'VIC': [4, 5, 6]})
+    rows = rows[::2] + rows[1::2]   # interleave: regions repeat out of order
+    a = s.mount(rows, tile('signedTrend'), types=DATE, formats=FMT).model()
+    b = s.mount(rows, tile('signedTrend'), types=DATE, formats=FMT, categoryOrder=['timeAxis', 'cardLabel']).model()
+    pick = lambda mm: [(r['key'], [(p['row'], p['time'], p['reading']) for p in r['obs']]) for r in mm['regions']]
+    c.eq(pick(b), pick(a), 'Time axis first gives the same model')
+    c.agree(a, ref.build(rows, 'date'))
+    dup = series({'NSW': [1, 2]}, extra=lambda lab, i: {'cardLabelKey': 'k1'}) + \
+        series({'NSW': [7, 8]}, extra=lambda lab, i: {'cardLabelKey': 'k2'})
+    m = s.mount(dup, tile('wallCards'), types=DATE, formats=FMT)
+    model = m.model()
+    c.eq(len(model['regions']), 2, 'same label, distinct identities: two regions')
+    c.agree(model, ref.build(dup, 'date'))
+    c.eq([t['dup'] for t in m.tiles()], [None, S('TileMap_Duplicate', code='NSW')], 'second NSW marked duplicate')
+    m.act('.kw-tile', 0, 'click')
+    c.eq(m.rx()['selectCalls'][-1]['keys'], ['k1'], 'P6: the first NSW selects its own identity')
+    c.eq([t['pressed'] for t in m.tiles()], ['true', 'false'], 'P6: selecting one NSW does not ring the other')
+    m = s.mount(series({'NSW': [1, 2]}), tile('signedTrend'), types=DATE, mismatch=True)
+    c.eq(m.wall()['state'], [S('TileMap_State_Lengths')], 'mismatched lengths')
+    c.clean(m)
+
+
+@case('B12', 'Unsorted time, numeric index, raw and invalid dates, ties, irregular gaps, latest-bucket blank')
+def b12(s, c):
+    rows = [{'cardLabel': 'NSW', 'timeAxis': t, 'value': v} for t, v in ((10, 100), (2, 20), (7, 70), (1, 10))]
+    rows += [{'cardLabel': 'VIC', 'timeAxis': t, 'value': v} for t, v in ((1, 5), (2, 6), (2, 7))]
+    rows += [{'cardLabel': 'SA', 'timeAxis': t, 'value': v} for t, v in ((1, 5), (2, 6), (3, None))]
+    rows += [{'cardLabel': 'WA', 'timeAxis': t, 'value': v} for t, v in ((1, 1), (5, 50), (6, 56))]
+    m = s.mount(rows, tile('wallCards'), types=NUM, formats=FMT)
+    model = m.model()
+    c.agree(model, ref.build(rows, 'number'))
+    reg = {r['label']: r for r in model['regions']}
+    c.eq([p['time'] for p in reg['NSW']['obs']], [1, 2, 7, 10], 'NSW sorted by number, not text')
+    c.eq(reg['NSW']['endpoint']['reading'], 100, 'NSW endpoint is time 10')
+    c.eq(reg['VIC']['endpoint']['reading'], 6, 'tie keeps the first delivered row')
+    c.eq(reg['SA']['endpoint']['reading'], None, 'latest blank is No data, never the older 6')
+    c.eq((reg['WA']['change']['kind'], reg['WA']['change']['value']), ('computed', 6), 'gap 1 -> 5 -> 6: 56 - 50')
+    t = m.tiles()
+    c.eq(by_aria(t, 'SA')['val'], 'No data', 'SA headline')
+    c.true(S('TileMap_Notice_Duplicates', count=1) in m.wall()['notices'], 'duplicate notice')
+    drows = [{'cardLabel': 'QLD', 'timeAxis': '@@date:2024-01-01', 'value': 1}, {'cardLabel': 'QLD', 'timeAxis': '@@date:bad', 'value': 2},
+             {'cardLabel': 'QLD', 'timeAxis': '@@date:2024-03-01', 'value': 3},
+             {'cardLabel': 'TAS', 'timeAxis': '2024-02-30', 'value': 4}, {'cardLabel': 'TAS', 'timeAxis': '2024-02-28', 'value': 5}]
+    m = s.mount(drows, tile('signedTrend'), types=DATE, formats=FMT)
+    c.agree(m.model(), ref.build(drows, 'date'))
+    c.eq(m.model()['notices']['rejectedTime'], 2, 'invalid Date and 2024-02-30 rejected')
+    c.true(S('TileMap_Notice_Rejected', count=2) in m.wall()['notices'], 'rejected notice')
+    c.clean(m)
+
+
+@case('B13', 'Nonadditive measures: endpoint-matched target, change and tooltip; never summed')
+def b13(s, c):
+    rows = series({'NSW': [0.5, 0.25, 0.4]}, extra=lambda lab, i: {'target': [0.3, 0.3, 0.45][i], 'tooltip1': [10, 20, 30][i]})
+    m = s.mount(rows, tile('wallCards'), types=DATE, formats={'value': '#,0.00', 'target': '#,0.00', 'tooltip1': '#,0'})
+    t = m.tiles()[0]
+    c.eq(t['val'], '0.40', 'headline is the latest ratio, not the sum 1.15')
+    m.act('.kw-tile', 0, 'focus')
+    items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+    c.eq(items.get('Target'), '0.45', 'target at the endpoint row')
+    c.eq(items.get('Margin'), '30', 'tooltip measure at the endpoint row')
+    c.eq(m.rx()['tooltipShows'][-1]['keys'], [f't.period=d:{ms(Q[2])}&t.region=s:NSW'], 'joint identity of the endpoint')
+    c.clean(m)
+
+
+def perf_run(s, style, regions, points, rows_total=None):
+    rows = []
+    for k in range(regions):
+        label = STATES[k] if k < len(STATES) else f'Region {k:03d}'
+        n = points if rows_total is None else rows_total // regions
+        for t in range(n):
+            rows.append({'cardLabel': label, 'timeAxis': t + 1, 'value': ((t * 37 + k * 11) % 200) - 100})
+    m = s.mount(rows, tile(style), types=NUM, formats=FMT)
+    for _ in range(3):
+        m.update({})
+    rx = m.rx()
+    nodes = m.js('() => Array.from(document.querySelectorAll(".kw-tile")).map(t => t.querySelectorAll("*").length)')
+    out = {'style': style, 'regions': regions, 'points': points, 'rows': len(rows), 'updateMs': [round(x, 1) for x in rx['updateMs'][1:]],
+           'maxMs': round(max(rx['updateMs'][1:]), 1), 'maxNodesPerTile': max(nodes), 'tiles': len(nodes),
+           'errors': m.errors, 'failed': rx['failed']}
+    m.context.close()
+    s.open.remove(m)
+    return out
+
+
+@case('B14', '100 regions x 120 points and a 30,000-row response; segment and clipping notices independent (P11)')
+def b14(s, c):
+    small = series({'NSW': [1, 2], 'VIC': [3, 4]})
+    w = s.mount(small, tile('signedTrend'), types=DATE, segment=True).wall()
+    c.eq(w['notices'], [S('TileMap_Notice_Segment')], 'segment alone')
+    big = [{'cardLabel': 'NSW', 'timeAxis': i + 1, 'value': 1} for i in range(30001)]
+    w = s.mount(big, tile('signedTrend'), types=NUM).wall()
+    c.true(S('TileMap_Notice_Segment') not in w['notices'] and S('TileMap_Notice_Rows', shown=30000, total=30001) in w['notices'],
+           f'row clipping alone: {w["notices"]}')
+    w = s.mount(big, tile('signedTrend'), types=NUM, segment=True).wall()
+    c.true(S('TileMap_Notice_Segment') in w['notices'] and S('TileMap_Notice_Rows', shown=30000, total=30001) in w['notices'],
+           f'both, independently: {w["notices"]}')
+    s.close()
+    perf = []
+    for style in ('signedTrend', 'wallCards', 'sharedColumns'):
+        few = perf_run(s, style, 100, 2)
+        many = perf_run(s, style, 100, 120)
+        rows30k = perf_run(s, style, 100, None, rows_total=30000)
+        perf += [few, many, rows30k]
+        for r in (many, rows30k):
+            c.true(r['maxMs'] < 1000, f"P11 {style} {r['rows']} rows: update {r['maxMs']} ms >= 1000")
+            c.eq(r['errors'] + r['failed'], [], f'P11 {style} {r["rows"]} rows errors')
+        c.eq(many['maxNodesPerTile'], few['maxNodesPerTile'], f'P11 {style}: per-tile nodes at 120 points vs 2 points')
+    c.notes.append(json.dumps(perf))
+
+
+@case('B15', 'AU canonical codes, aliases, unknown and numeric codes, no-match; nothing silently dropped')
+def b15(s, c):
+    labels = ['NSW', 'au-vic', ' Queensland ', 'South  Australia', 'AU-WA', 'tas', 'Northern Territory', 'ACT']
+    rows = [{'cardLabel': lab, 'value': i + 1} for i, lab in enumerate(labels)]
+    m = s.mount(rows, tile('wallCards'), formats=FMT)
+    c.agree(m.model(), ref.build(rows))
+    for t, lab in zip(m.tiles(), labels):
+        code = ref.au_lookup(lab)
+        _, col, row = ref.AU[code]
+        c.eq((t['gridColumn'], t['gridRow'], t['over']), (str(col + 1), str(row + 1), False), f'{lab!r} placed as {code}')
+    rows = [{'cardLabel': i + 1, 'value': i + 1} for i in range(8)]
+    m = s.mount(rows, tile('wallCards'), formats=FMT)
+    w = m.wall()
+    c.eq(w['tiles'], 8, 'numeric codes are kept, in the overflow row')
+    c.true(S('TileMap_Notice_NoMatch', country='Australia') in w['notices'], 'no-match notice')
+    c.agree(m.model(), ref.build(rows))
+    rows = [{'cardLabel': 'NSW', 'value': 1}, {'cardLabel': 'New Zealand', 'value': 2}, {'cardLabel': 'Jervis Bay', 'value': 3}]
+    m = s.mount(rows, tile('wallCards'), formats=FMT)
+    w = m.wall()
+    c.eq(w['caption'], [S('TileMap_Overflow_Caption', count=2, country='Australia')], 'overflow caption')
+    c.eq(w['caption'], ['Not on the Australia layout (2)'], 'overflow caption literal')
+    c.eq(w['tiles'], 3, 'every region drawn')
+    c.clean(m)
+
+
+@case('B16', 'Region tile identity vs joint point identity, Ctrl, context menu, background clear, selection survives update')
+def b16(s, c):
+    rows = series({'NSW': [1, 2, 3, 4], 'VIC': [5, 6, 7, 8]})
+    m = s.mount(rows, tile('signedTrend'), types=DATE, formats=FMT)
+    order = [t['aria'].split(',')[0] for t in m.tiles()]
+    nsw, vic = order.index('NSW'), order.index('VIC')
+    m.act('.kw-tile', nsw, 'click')
+    c.eq(m.rx()['selectCalls'][-1], {'keys': ['t.region=s:NSW'], 'isArray': False, 'multi': False}, 'click selects the region')
+    m.act('.kw-tile', vic, 'click', {'ctrlKey': True})
+    c.eq(m.rx()['selectCalls'][-1]['multi'], True, 'Ctrl+click multi-selects')
+    m.act('.kw-tile', nsw, 'focus')
+    c.eq(m.rx()['tooltipShows'][-1]['keys'], [f't.period=d:{ms(Q[3])}&t.region=s:NSW'], 'point tooltip carries the joint identity')
+    m.act('.kw-tile', vic, 'contextmenu')
+    c.eq(m.rx()['contextMenus'][-1]['keys'], ['t.region=s:VIC'], 'context menu on a tile: region identity')
+    m.act('root', 0, 'contextmenu')
+    c.eq(m.rx()['contextMenus'][-1]['empty'], True, 'context menu on empty map space: no identity')
+    before = m.rx()['clearCalls']
+    m.act('root', 0, 'click')
+    c.eq(m.rx()['clearCalls'], before + 1, 'background click clears')
+    m = s.mount(rows, tile('signedTrend'), types=DATE, formats=FMT, hostSelection=['t.region=s:VIC'])
+    m.update({'rows': series({'VIC': [5, 6, 7, 8], 'QLD': [1, 1, 1, 1]})})
+    t = m.tiles()
+    c.eq((by_aria(t, 'VIC')['pressed'], by_aria(t, 'QLD')['pressed']), ('true', 'false'), 'held selection survives a filtered update')
+    c.clean(m)
+
+
+@case('B17', 'Focus restoration, keyboard activation, HC palettes, narrow viewport, long names, no overlap')
+def b17(s, c):
+    rows = series({'NSW': [1, 2, 3, 4], 'VIC': [5, 6, 7, 8]})
+    m = s.mount(rows, tile('wallCards'), types=DATE, formats=FMT)
+    order = [t['aria'].split(',')[0] for t in m.tiles()]
+    m.act('.kw-tile', order.index('VIC'), 'focus')
+    m.update({})
+    c.true((m.active_aria() or '').startswith('VIC'), f'focus restored to VIC after update, got {m.active_aria()!r}')
+    for key in ('Enter', ' '):
+        n = len(m.rx()['selectCalls'])
+        m.act('.kw-tile', order.index('NSW'), 'key', {'key': key})
+        c.eq(len(m.rx()['selectCalls']), n + 1, f'{key!r} selects')
+    hc = s.mount(rows, tile('wallCards'), theme='hc', types=DATE, formats=FMT)
+    hc.act('.kw-tile', 0, 'click')
+    c.true(all(t['opacity'] in ('', '1') for t in hc.tiles()), 'HC never uses opacity')
+    fx = render.load_fixtures('fixtures_tile.json')
+    for name in ('tile-a-long', 'tile-b-overflow', 'tile-c-long'):
+        f = fx[name]
+        mm = s.mount(f['rows'], f['objects'], vp='narrow', types=f.get('types'), formats=f.get('formats'))
+        found = mm.js(CHECK_JS, [])['findings']
+        c.eq(found, [], f'{name} narrow: overlap/clip/split findings')
+    c.clean(m)
+
+
+@case('B18', 'Constant, all-null, one-point, zero-only, negative and mixed series; no invalid SVG, no false interpolation')
+def b18(s, c):
+    spec = {'NSW': [5, 5, 5], 'VIC': [None, None, None], 'QLD': [3], 'SA': [0, 0, 0],
+            'WA': [-1, -2, -3], 'TAS': [-2, 0, 2], 'NT': [1, None, 3]}
+    rows = series(spec)
+    m = s.mount(rows, tile('signedTrend'), types=DATE, formats=FMT)
+    model = m.model()
+    c.agree(model, ref.build(rows, 'date'))
+    dom = {r['label']: r['aDomain'] for r in model['regions']}
+    c.eq(dom, {'NSW': [0, 5], 'VIC': None, 'QLD': [0, 3], 'SA': [0, 0], 'WA': [-3, 0], 'TAS': [-2, 2], 'NT': [0, 3]}, 'A domains (literal)')
+    w = m.wall()
+    c.eq(w['svgBad'], False, 'no NaN/Infinity in SVG')
+    t = m.tiles()
+    c.eq(by_aria(t, 'QLD')['trend'], False, 'one point: no trend')
+    c.eq(by_aria(t, 'VIC')['val'], 'No data', 'all-null: No data')
+    c.eq(by_aria(t, 'SA')['line'], None, 'zero-only: zero line only, no invented trend')
+    nt = by_aria(t, 'NT')['line'] or ''
+    c.eq(nt.count('M'), 2, f'gap is not interpolated across ({nt})')
+    c.true('L' not in nt, f'no segment joins the points around the gap ({nt})')
+    c.clean(m)
+
+
+@case('B19', 'Neutral vs signed colouring; target status coexists; the key never calls sign performance')
+def b19(s, c):
+    a = s.mount(series({'NSW': [1, 2], 'VIC': [3, -4]}), tile('signedTrend', directionLogic='downIsGood'), types=DATE, formats=FMT)
+    h = HEX['light']
+    t = a.tiles()
+    c.eq(by_aria(t, 'NSW')['border'], rgb(h['success']), 'A positive is the success token whatever directionLogic says')
+    c.eq(by_aria(t, 'VIC')['border'], rgb(h['danger']), 'A negative is the danger token')
+    keys = a.wall()['keys']
+    c.eq(keys, [S('TileMap_Key_A')], 'A key line')
+    c.true('not performance' in keys[0], 'the A key says sign is not performance')
+    rows = series({'NSW': [45, 50]}, extra=lambda lab, i: {'target': 100})
+    b = s.mount(rows, tile('wallCards', directionLogic='upIsGood'), types=DATE, formats=FMT)
+    t = b.tiles()[0]
+    c.eq(t['bar'], rgb(h['danger']), 'target status: 50 of 100 is danger')
+    c.eq(rgb_part(t['pillBg']), rgb(h['success']), 'change +5 is success beside it')
+    n = s.mount(rows, tile('wallCards'), types=DATE, formats=FMT).tiles()[0]
+    c.eq(rgb_part(n['pillBg']), rgb(h['muted']), 'neutral pill is muted')
+    c.clean(b)
+
+
+@case('B20', 'Balanced events, repeated update and destroy, handler cleanup, formatting model, saved objects',
+      split='Save/reopen persistence of every tileMap property and existing fx colours with two category columns '
+            'is Desktop-only (Desktop-only list item 8).')
+def b20(s, c):
+    rows = series({'NSW': [1, 2, 3, 4], 'VIC': [5, 6, 7, 8]})
+    m = s.mount(rows, tile('wallCards'), types=DATE, formats=FMT)
+    for i in range(6):
+        m.update({'rows': rows if i % 2 else rows[:6]})
+        c.true(has_tile_card(m.fm()), f'formatting model after update {i}')
+    rx = m.rx()
+    c.eq((rx['started'], rx['failed']), (rx['finished'], []), 'rendering events balanced, none failed')
+    n = len(rx['tooltipShows'])
+    m.act('.kw-tile', 0, 'focus')
+    c.eq(len(m.rx()['tooltipShows']), n + 1, 'one focus, one tooltip: no listener survived an update')
+    n = len(m.rx()['selectCalls'])
+    m.js('() => { window.__old = document.querySelector(".kw-tile"); KW.instances.host.visual.destroy(); }')
+    m.js('() => window.__old.dispatchEvent(new MouseEvent("click", { bubbles: true }))')
+    c.eq(len(m.rx()['selectCalls']), n, 'a destroyed tile answers nothing')
+    c.eq(m.errors, [], 'destroy raised no page error')
+    saved = tile('sharedColumns', showTrend=False, directionLogic='downIsGood', changeSource='boundOnly', country='AU')
+    a = s.mount(rows, saved, types=DATE, formats=FMT)
+    sl = a.fm()['slices']
+    c.eq((sl.get('tileMap-mode'), sl.get('tileMap-style'), sl.get('tileMap-directionLogic'), sl.get('tileMap-country')),
+         ('tileMap', 'sharedColumns', 'downIsGood', 'AU'), 'saved objects read back into the pane')
+    b = s.mount(rows, saved, types=DATE, formats=FMT)
+    c.eq(render.sha(a.dom().encode()), render.sha(b.dom().encode()), 'reopen with the same saved objects draws identically')
+    c.eq(a.rx()['persistCalls'], 0, 'nothing is persisted by rendering')
+
+
+# ─── L01-L05: scope section 8 licensing, through the mock host (src/shared/licensing.ts unedited) ─────
+LIC_ROWS = [{'cardLabel': code, 'value': i + 1} for i, code in enumerate(STATES)]
+
+
+def visible_tiles(m):
+    return m.js('() => { const h = document.getElementById("host"); return h && getComputedStyle(h).display !== "none" ? document.querySelectorAll(".kw-tile").length : 0; }')
+
+
+@case('L01', 'Any arbitrary plan id that is Active or Warning opens the visual')
+def l01(s, c):
+    for state in (1, 2):
+        m = s.mount(LIC_ROWS, tile('wallCards'), formats=FMT,
+                    licencePlans={'isLicenseInfoAvailable': True, 'isLicenseUnsupportedEnv': False,
+                                  'plans': [{'state': state, 'spIdentifier': 'zz-any-plan-7f3'}]})
+        c.eq((visible_tiles(m), m.rx()['licenceNotices']), (8, 0), f'plan state {state}: 8 tiles, no licence notice')
+        c.true(m.rx()['licenceCalls'] >= 1, 'licence was asked')
+
+
+@case('L02', 'A definitive no-plan answer blocks the whole visual, tile mode included')
+def l02(s, c):
+    for plans in ([], [{'state': 0, 'spIdentifier': 'old'}, {'state': 3, 'spIdentifier': 'gone'}]):
+        m = s.mount(LIC_ROWS, tile('wallCards'), formats=FMT,
+                    licencePlans={'isLicenseInfoAvailable': True, 'isLicenseUnsupportedEnv': False, 'plans': plans})
+        c.eq(visible_tiles(m), 0, f'plans {plans}: no visible tile')
+        c.true(m.rx()['licenceNotices'] >= 1, f'plans {plans}: Power BI licence notice raised')
+
+
+@case('L03', 'Every fail-open path renders tiles: no manager, throw, reject, info unavailable, unsupported env')
+def l03(s, c):
+    variants = {'noLicenseManager': {'noLicenseManager': True}, 'throw': {'licenceThrow': True}, 'reject': {'licenceReject': True},
+                'unavailable': {'licencePlans': {'isLicenseInfoAvailable': False, 'isLicenseUnsupportedEnv': False, 'plans': []}},
+                'unsupported': {'licencePlans': {'isLicenseInfoAvailable': True, 'isLicenseUnsupportedEnv': True, 'plans': []}}}
+    for name, opts in variants.items():
+        m = s.mount(LIC_ROWS, tile('wallCards'), formats=FMT, **opts)
+        c.eq((visible_tiles(m), m.rx()['licenceNotices']), (8, 0), f'{name}: fail open')
+        c.eq(m.errors, [], f'{name}: page errors')
+
+
+def suite_key(payload, sig=b'\x01' * 64):
+    b64 = lambda raw: base64.urlsafe_b64encode(raw).decode().rstrip('=')
+    return f'NCX1.{b64(json.dumps(payload).encode())}.{b64(sig)}'
+
+
+STUB_VERIFY = '() => { const s = crypto.subtle; Object.defineProperty(s, "verify", { value: async () => true, configurable: true }); }'
+
+
+@case('L04', 'Suite key: a verified grant overrides a block; malformed, bad-signature, wrong-scope and expired keys do not')
+def l04(s, c):
+    blocked = {'isLicenseInfoAvailable': True, 'isLicenseUnsupportedEnv': False, 'plans': []}
+    good = {'t': 'tenant-x', 's': ['kpi-wall'], 'e': '2999-01-01'}
+    # Real ECDSA verification (the bundled public key): a malformed key and a well-formed key with a forged
+    # signature both grant nothing.
+    for name, key in (('malformed', 'garbage'), ('bad-signature', suite_key(good))):
+        m = s.mount(LIC_ROWS, dict(tile('wallCards'), licence={'key': key}), formats=FMT, licencePlans=blocked, secure=True)
+        c.eq(m.js('() => !!(window.isSecureContext && crypto.subtle)'), True, f'{name}: page is a secure context with crypto.subtle')
+        m.js('() => new Promise(r => setTimeout(r, 300))')
+        c.eq(visible_tiles(m), 0, f'{name} key: still blocked')
+    # The signature check is stubbed to pass ONLY to reach the scope and expiry branches: there is no issuer
+    # secret in this repository, so a genuinely signed grant is not producible here (stated, not hidden).
+    for name, payload, want in (('scoped grant', good, 8), ('wildcard grant', dict(good, s='*'), 8),
+                                ('wrong scope', dict(good, s=['other-visual']), 0), ('expired', dict(good, e='2000-01-01'), 0)):
+        m = s.mount(LIC_ROWS, dict(tile('wallCards'), licence={'key': suite_key(payload)}), formats=FMT,
+                    licencePlans=blocked, before=STUB_VERIFY, secure=True)
+        m.js('() => new Promise(r => setTimeout(r, 300))')
+        m.js('KW.settle()')
+        c.eq(visible_tiles(m), want, f'{name}: tiles visible')
+
+
+@case('L05', 'Asynchronous licence resolution and teardown')
+def l05(s, c):
+    blocked = {'isLicenseInfoAvailable': True, 'isLicenseUnsupportedEnv': False, 'plans': []}
+    m = s.mount(LIC_ROWS, tile('wallCards'), formats=FMT, licencePlans=blocked, licenceDelayMs=250)
+    c.eq(visible_tiles(m), 0, 'a late no-plan answer still blocks once it lands')
+    rx = m.rx()
+    c.eq((rx['started'], rx['failed']), (rx['finished'], []), 'events balanced across the late redraw')
+    m = s.mount(LIC_ROWS, tile('wallCards'), formats=FMT, licenceDelayMs=250, settle=False)
+    m.js('() => KW.instances.host.visual.destroy()')
+    m.js('() => new Promise(r => setTimeout(r, 450))')
+    c.eq(m.errors, [], 'destroy before the licence lands: no page error')
+    c.eq(m.rx()['failed'], [], 'destroy before the licence lands: no renderingFailed')
+    c.eq(m.js('() => document.querySelectorAll(".kw-tile").length'), 0, 'no redraw after destroy')
+
+
+# ─── SA/SB/SC 1-6: scope section 9 per style ─────────────────────────────────────────────────────────
+STYLE = {'A': 'signedTrend', 'B': 'wallCards', 'C': 'sharedColumns'}
+
+
+def style_rows():
+    return series(a_series())
+
+
+def s1(s, c, L):
+    rows = style_rows()
+    expected = ref.build(rows, 'date')
+    for theme in ('light', 'dark'):
+        m = s.mount(rows, tile(STYLE[L]), theme=theme, types=DATE, formats=FMT)
+        c.agree(m.model(), expected, f'{theme} reference')
+        tiles = m.tiles()
+        c.eq(len(tiles), 8, f'{theme}: 8 tiles')
+        h = HEX[theme]
+        for r in expected['placed']:
+            t = by_aria(tiles, r['code'])
+            _, col, row = ref.AU[r['code']]
+            c.eq((t['gridColumn'], t['gridRow']), (str(col + 1), str(row + 1)), f'{theme} {r["code"]} position')
+            v = int(r['endpoint']['reading'])
+            if L == 'A':
+                c.eq(t['val'], signed(v), f'{theme} {r["code"]} signed headline')
+                want = h['success'] if v > 0 else h['danger'] if v < 0 else h['muted']
+                c.eq(t['border'], rgb(want), f'{theme} {r["code"]} sign outline')
+            else:
+                c.eq(t['val'], thousands(v), f'{theme} {r["code"]} headline')
+            if L == 'B':
+                d = int(r['change']['value'])
+                arrow = UP if d >= 0 else DOWN
+                c.eq(t['pill'], f'{arrow} {thousands(abs(d))}', f'{theme} {r["code"]} computed pill')
+                c.eq(t['src'], [S('TileMap_Change_Previous')], f'{theme} {r["code"]} computed source')
+            if L == 'C':
+                M = expected['M']
+                latest = [x for x in t['cols'] if x['cls'] == 'kw-col-latest']
+                hgt = float(re.search(r'v([-\d.]+)', latest[0]['d']).group(1)) if latest else None
+                c.true(hgt is not None and abs(hgt - float(abs(r['endpoint']['reading']) / M * 46)) < 0.0015,
+                       f'{theme} {r["code"]} latest column height {hgt} vs |v|/M*46')
+        keys = m.wall()['keys']
+        want_key = {'A': [S('TileMap_Key_A')], 'B': [S('TileMap_Key_B')],
+                    'C': [S('TileMap_Key_C', M=thousands(expected['M']))]}[L]
+        c.eq(keys, want_key, f'{theme} key line')
+        c.clean(m, theme)
+
+
+def s2(s, c, L):
+    fx = render.load_fixtures('fixtures_tile.json')[f'tile-{L.lower()}-long']
+    for theme in ('light', 'dark'):
+        m = s.mount(fx['rows'], fx['objects'], theme=theme, vp='narrow', types=fx.get('types'), formats=fx.get('formats'))
+        c.eq(m.js(CHECK_JS, [])['findings'], [], f'{theme} narrow long-label findings')
+        c.eq(sorted(t['eye'] for t in m.tiles()), sorted(STATES), f'{theme} padded lower-case labels resolve to codes')
+        c.clean(m, theme)
+
+
+def s3(s, c, L):
+    rows = style_rows()
+    m = s.mount(rows, tile(STYLE[L]), theme='hc', types=DATE, formats=FMT)
+    tiles = m.tiles()
+    for t in tiles:
+        c.true(t['opacity'] in ('', '1'), f'HC {t["aria"][:12]} opacity {t["opacity"]}')
+        c.true(all(col == HC_FG for col in t['textColors']), f'HC {t["aria"][:12]} text not foreground: {set(t["textColors"])}')
+    if L == 'A':
+        nsw, qld, act = by_aria(tiles, 'NSW'), by_aria(tiles, 'QLD'), by_aria(tiles, 'ACT')
+        c.eq((nsw['borderWidth'], nsw['borderStyle'], nsw['glyph']), ('2px', 'dashed', '▼'), 'HC negative: 2px dashed, down glyph')
+        c.eq((qld['borderWidth'], qld['borderStyle'], qld['glyph']), ('2px', 'solid', '▲'), 'HC positive: 2px solid, up glyph')
+        c.eq((act['borderWidth'], act['borderStyle'], act['glyph']), ('1px', 'solid', None), 'HC zero: 1px solid, no glyph')
+    if L == 'B':
+        p = by_aria(tiles, 'QLD')
+        c.eq((p['pillBg'], p['pillBorder']), ('transparent', '1px solid rgb(255, 255, 255)'), 'HC pill: outlined, no fill')
+    if L == 'C':
+        for t in tiles:
+            for col in t['cols']:
+                want = '#ffffff' if col['cls'] == 'kw-col-latest' else 'none'
+                c.eq(col['fill'], want, f'HC {t["aria"][:6]} {col["cls"]} fill')
+    hl = render.load_fixtures('fixtures_tile.json')[f'tile-{L.lower()}-highlight']
+    m = s.mount(hl['rows'], hl['objects'], theme='hc', types=hl.get('types'), formats=hl.get('formats'), highlight=True)
+    tiles = m.tiles()
+    c.eq(sorted(t['aria'].split(',')[0] for t in tiles if t['dim']), ['NT', 'TAS'], 'HC dimmed tiles take the dashed inner outline')
+    c.true(all(t['opacity'] in ('', '1') for t in tiles), 'HC highlight never uses opacity')
+    c.clean(m)
+
+
+def s4(s, c, L):
+    rows = style_rows()
+    m = s.mount(rows, tile(STYLE[L]), types=DATE, formats=FMT)
+    order = [t['aria'].split(',')[0] for t in m.tiles()]
+    m.act('.kw-tile', order.index('NSW'), 'click')
+    c.eq(m.rx()['selectCalls'][-1]['keys'], ['t.region=s:NSW'], 'click selects the NSW region')
+    tiles = m.tiles()
+    c.eq([t['aria'].split(',')[0] for t in tiles if t['pressed'] == 'true'], ['NSW'], 'only NSW rings')
+    c.true(all(t['opacity'] == '0.55' for t in tiles if not t['aria'].startswith('NSW')), 'unselected tiles recede')
+    m.act('.kw-tile', order.index('VIC'), 'click', {'metaKey': True})
+    c.eq(m.rx()['selectCalls'][-1], {'keys': ['t.region=s:VIC'], 'isArray': False, 'multi': True}, 'Meta+click adds VIC')
+    m.act('.kw-tile', order.index('QLD'), 'contextmenu')
+    c.eq(m.rx()['contextMenus'][-1]['keys'], ['t.region=s:QLD'], 'context menu: QLD region')
+    prevented = m.act('.kw-tile', order.index('WA'), 'key', {'key': 'F10', 'shiftKey': True})
+    c.eq((prevented, m.rx()['contextMenus'][-1]['keys']), (True, ['t.region=s:WA']), 'Shift+F10 opens the WA context menu')
+    c.clean(m)
+
+
+def s5(s, c, L):
+    rows = style_rows()
+    expected = ref.build(rows, 'date')
+    m = s.mount(rows, tile(STYLE[L]), types=DATE, formats=FMT)
+    tiles = m.tiles()
+    order = [t['aria'].split(',')[0] for t in tiles]
+    t = tiles[order.index('VIC')]
+    v = int(expected['regions'][1]['endpoint']['reading'])
+    c.eq((t['role'], t['tabIndex']), ('button', 0), 'tile is a focusable button')
+    c.eq(t['aria'], f'VIC, VIC (Victoria): {signed(v) if L == "A" else thousands(v)}', 'aria label')
+    m.act('.kw-tile', order.index('VIC'), 'focus')
+    tip = m.rx()['tooltipShows'][-1]
+    items = dict(map(tuple, tip['items']))
+    c.eq(items.get('Region'), 'VIC (Victoria)', 'tooltip region')
+    c.eq(items.get('Value'), thousands(v), 'tooltip value')
+    c.eq(tip['keys'], [f't.period=d:{ms(Q[3])}&t.region=s:VIC'], 'tooltip joint identity (latest)')
+    if L == 'B':
+        r = expected['regions'][1]
+        c.eq(items.get(S('TileMap_Tip_ChangeComputed')), signed(int(r['change']['value'])), 'B computed change')
+        c.eq(items.get(S('TileMap_Tip_Operands')), S('TileMap_Tip_OperandsValue', latest=thousands(70), previous=thousands(40),
+                                                    period='Jul 1, 2024'), 'B both operands')
+    if L == 'C':
+        c.eq(items.get(S('TileMap_Tip_Scale')), S('TileMap_Tip_ScaleValue', M=thousands(expected['M'])), 'C shared scale')
+    m.act('.kw-tile', order.index('VIC'), 'key', {'key': 'ArrowLeft'})
+    c.eq(m.rx()['tooltipShows'][-1]['keys'], [f't.period=d:{ms(Q[2])}&t.region=s:VIC'], 'ArrowLeft steps to the previous period')
+    m.act('.kw-tile', order.index('VIC'), 'key', {'key': 'Home'})
+    c.eq(m.rx()['tooltipShows'][-1]['keys'], [f't.period=d:{ms(Q[0])}&t.region=s:VIC'], 'Home steps to the first period')
+    hides = len(m.rx()['tooltipHides'])
+    esc = m.act('.kw-tile', order.index('VIC'), 'key', {'key': 'Escape'})
+    c.eq((esc, m.rx()['tooltipHides'][hides:]), (True, [{'immediately': True}]), 'Escape dismisses the open tooltip and is consumed')
+    esc2 = m.act('.kw-tile', order.index('VIC'), 'key', {'key': 'Escape'})
+    c.eq(esc2, False, 'Escape with no tooltip open passes through to the host')
+    c.clean(m)
+
+
+def s6(s, c, L):
+    rows = style_rows()
+    saved = tile(STYLE[L], showTrend=False, directionLogic='upIsGood', changeSource='boundOnly')
+    a = s.mount(rows, saved, types=DATE, formats=FMT)
+    sl = a.fm()['slices']
+    c.eq(sl.get('tileMap-style'), STYLE[L], 'saved style reads back')
+    want = {'A': ['tileMap-country', 'tileMap-mode', 'tileMap-showTrend', 'tileMap-style'],
+            'B': ['tileMap-changeSource', 'tileMap-country', 'tileMap-directionLogic', 'tileMap-mode', 'tileMap-showTrend', 'tileMap-style'],
+            'C': ['tileMap-country', 'tileMap-directionLogic', 'tileMap-mode', 'tileMap-style']}[L]
+    c.eq(sorted(sl), want, f'{L}: pane shows exactly the slices this style honours')
+    if 'tileMap-showTrend' in sl:
+        c.eq(sl['tileMap-showTrend'], False, 'saved Show trend reads back')
+    b = s.mount(rows, saved, types=DATE, formats=FMT)
+    c.eq(render.sha(a.dom().encode()), render.sha(b.dom().encode()), 'reopen with the same saved objects draws identically')
+    c.eq(a.rx()['persistCalls'], 0, 'rendering persists nothing')
+    if L != 'C':
+        c.true(not any(t['trend'] for t in a.tiles()), 'saved Show trend off: no trend drawn')
+
+
+for _L in 'ABC':
+    for _n, _fn, _title in ((1, s1, 'normal render, positions, headline, semantic colour, key line (light and dark)'),
+                            (2, s2, 'narrow long-label render, no overlap/clip/split'),
+                            (3, s3, 'high contrast: foreground ink, no opacity, sign cues without colour'),
+                            (4, s4, 'selection, ring, Ctrl/Meta, context menu (pointer and Shift+F10)'),
+                            (5, s5, 'tooltip and accessibility: aria, joint identity, period stepping, Escape'),
+                            (6, s6, 'saved objects read back, pane visibility, reopen identical')):
+        _split = ('Save/reopen in Power BI Desktop (persisting each tileMap property through a real .pbix) is '
+                  'Desktop-only (Desktop-only list item 8).') if _n == 6 else None
+        case(f'S{_L}{_n}', f'{_L}: {_title}', split=_split)((lambda f, L: lambda s, c: f(s, c, L))(_fn, _L))
+
+
+# ─── X01-X12: scope section 9 semantics ──────────────────────────────────────────────────────────────
+@case('X01', 'A: sign colour per theme (zero muted), zero-inclusive per-tile domain')
+def x01(s, c):
+    rows = series({'NSW': [5, 7], 'VIC': [-3, -1], 'QLD': [2, 0]})
+    for theme in ('light', 'dark'):
+        m = s.mount(rows, tile('signedTrend'), theme=theme, types=DATE, formats=FMT)
+        t = m.tiles()
+        h = HEX[theme]
+        c.eq(by_aria(t, 'NSW')['border'], rgb(h['success']), f'{theme} positive = success {h["success"]}')
+        c.eq(by_aria(t, 'VIC')['border'], rgb(h['danger']), f'{theme} negative = danger {h["danger"]}')
+        c.eq(by_aria(t, 'QLD')['border'], rgb(h['muted']), f'{theme} zero = muted {h["muted"]}')
+        c.eq([by_aria(t, x)['sign'] for x in ('NSW', 'VIC', 'QLD')], ['pos', 'neg', 'zero'], f'{theme} data-sign')
+        c.eq(by_aria(t, 'NSW')['zero'], 'M0 92H100', f'{theme} NSW [0,7]: zero line at the bottom pad')
+        c.eq(by_aria(t, 'VIC')['zero'], 'M0 8H100', f'{theme} VIC [-3,0]: zero line at the top pad')
+        c.agree(m.model(), ref.build(rows, 'date'), theme)
+
+
+@case('X02', 'B: a bound Change Value takes precedence, its blank included; label only on bound')
+def x02(s, c):
+    rows = series({'NSW': [1, 2, 3], 'VIC': [1, 2, 3], 'QLD': [1, 2, 3]},
+                  extra=lambda lab, i: {'NSW': {'changeValue': None}, 'VIC': {'changeValue': 0.05, 'changeLabel': 'strong'},
+                                        'QLD': {'changeValue': 0.1}}[lab])
+    m = s.mount(rows, tile('wallCards'), types=DATE, formats={'value': '#,0', 'changeValue': '0.0%'})
+    model = m.model()
+    c.agree(model, ref.build(rows, 'date'))
+    reg = {r['label']: r['change'] for r in model['regions']}
+    c.eq((reg['NSW']['kind'], reg['NSW']['value']), ('bound', None), 'bound blank stays blank (no computed 3 - 2)')
+    t = m.tiles()
+    c.eq(by_aria(t, 'NSW')['pill'], None, 'no pill for a bound blank')
+    c.eq(by_aria(t, 'VIC')['pill'], '▲ strong', 'bound label')
+    c.eq(by_aria(t, 'QLD')['pill'], '▲ 10.0%', 'bound value in its own format')
+    c.eq(m.wall()['keys'], [], 'no computed-change key line when Change Value is bound')
+
+
+@case('X03', 'B: absolute computed change in value units; P5 and P7 arithmetic literals')
+def x03(s, c):
+    p5 = [{'cardLabel': 'AU-SA', 'timeAxis': 1, 'value': 10}, {'cardLabel': 'AU-SA', 'timeAxis': 2, 'value': 20},
+          {'cardLabel': 'AU-VIC', 'timeAxis': 1, 'value': 30}]
+    m = s.mount(p5, tile('wallCards'), types=NUM, formats=FMT)
+    model = m.model()
+    c.agree(model, ref.build(p5, 'number'))
+    c.eq(len(model['regions']), 2, 'P5: 2 regions, not 3 cards')
+    sa, vic = model['regions']
+    c.eq((sa['endpoint']['reading'], sa['endpoint']['time']), (20, 2), 'P5: SA endpoint 20 at time 2')
+    c.eq((sa['change']['kind'], sa['change']['value']), ('computed', 10), 'P5: SA computed change +10')
+    c.eq((vic['change']['kind'], vic['change']['reason']), ('none', 'noPrior'), 'P5: VIC has no prior')
+    t = m.tiles()
+    c.eq((by_aria(t, 'SA')['pill'], by_aria(t, 'VIC')['pill']), ('▲ 10', None), 'P5: SA pill +10, VIC no pill')
+    p7 = [{'cardLabel': lab, 'timeAxis': i + 1, 'value': v} for lab, vals in
+          (('NSW', [1e16, 1e16 + 2]), ('VIC', [0.1, 0.3]), ('QLD', [-1e308, 1e308]), ('WA', [10, 4])) for i, v in enumerate(vals)]
+    m = s.mount(p7, tile('wallCards'), types=NUM, formats=FMT)
+    model = m.model()
+    c.agree(model, ref.build(p7, 'number'))
+    ch = {r['label']: r['change'] for r in model['regions']}
+    c.eq(ch['NSW']['value'], 2, 'P7: [1e16, 1e16+2] = 2')
+    c.eq(repr(ch['VIC']['value']), '0.19999999999999998', 'P7: [0.1, 0.3] = 0.19999999999999998')
+    c.eq((ch['QLD']['kind'], ch['QLD']['value']), ('outOfRange', None), 'P7: [-1e308, 1e308] out of range')
+    t = m.tiles()
+    c.eq((by_aria(t, 'QLD')['pill'], by_aria(t, 'QLD')['src']), (None, [S('TileMap_OutOfRange')]), 'P7: out-of-range state, no pill')
+    c.eq(by_aria(t, 'NSW')['pill'], '▲ 2', 'absolute delta in the value format')
+    c.eq(by_aria(t, 'WA')['pill'], '▼ 6', 'negative delta: down arrow, magnitude')
+
+
+@case('X04', 'B: one point and blank prior give no change; a blank is never skipped to manufacture a prior')
+def x04(s, c):
+    rows = series({'NSW': [5], 'VIC': [1, None, 3], 'QLD': [1, 2, None]})
+    m = s.mount(rows, tile('wallCards'), types=DATE, formats=FMT)
+    model = m.model()
+    c.agree(model, ref.build(rows, 'date'))
+    reason = {r['label']: (r['change']['kind'], r['change']['reason']) for r in model['regions']}
+    c.eq(reason, {'NSW': ('none', 'noPrior'), 'VIC': ('none', 'blankOperand'), 'QLD': ('none', 'blankOperand')}, 'change reasons')
+    c.eq([t['pill'] for t in m.tiles()], [None, None, None], 'no pill (VIC is not 3 - 1)')
+
+
+@case('X05', 'B: irregular time is worded as previous supplied period, never quarter-on-quarter')
+def x05(s, c):
+    rows = [{'cardLabel': 'NSW', 'timeAxis': t, 'value': v} for t, v in ((1, 10), (4, 12), (13, 20))]
+    m = s.mount(rows, tile('wallCards'), types=NUM, formats=FMT)
+    t = m.tiles()[0]
+    c.eq((t['pill'], t['src']), ('▲ 8', [S('TileMap_Change_Previous')]), 'pill and source')
+    c.eq(m.wall()['keys'], ['Change: previous supplied period.'], 'key line literal')
+    m.act('.kw-tile', 0, 'focus')
+    items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+    c.eq(items.get('Change on previous supplied period'), '+8', 'tooltip label literal')
+    words = ' '.join([t['src'][0]] + m.wall()['keys'] + list(items))
+    for bad in ('q/q', 'QoQ', 'quarter', 'Quarter', '%'):
+        c.true(bad not in words, f'wording claims a cadence: {bad!r}')
+
+
+@case('X06', 'C: the shared domain includes overflow regions (P7 C literal)')
+def x06(s, c):
+    rows = [{'cardLabel': lab, 'timeAxis': i + 1, 'value': v} for lab, vals in (('NSW', [5, 25]), ('Atlantis', [-40, 10]))
+            for i, v in enumerate(vals)]
+    m = s.mount(rows, tile('sharedColumns'), types=NUM, formats=FMT)
+    model = m.model()
+    c.agree(model, ref.build(rows, 'number'))
+    c.eq(model['cDomain'], {'M': 40, 'zero': False, 'denom': 40}, 'M = 40 from the overflow region')
+    heights = {t['aria'].split(',')[0].split(':')[0]: [h for x in t['cols'] for _, h in subpaths(x['d'], True)] for t in m.tiles()}
+    c.eq(sorted(heights['NSW']), [5.75, 28.75], 'NSW columns 5/40 and 25/40 of 46')
+    c.eq(sorted(heights['Atlantis']), [11.5, 46.0], 'Atlantis columns 10/40 and 40/40 of 46')
+    c.eq(m.wall()['keys'], [S('TileMap_Key_C', M='40')], 'C key states the shared full column')
+
+
+@case('X07', 'C: all-zero and all-null use a stable denominator without claiming a nonzero domain')
+def x07(s, c):
+    for name, vals in (('zero', [0, 0]), ('null', [None, None])):
+        rows = series({'NSW': vals, 'VIC': vals})
+        m = s.mount(rows, tile('sharedColumns'), types=DATE, formats=FMT)
+        model = m.model()
+        c.agree(model, ref.build(rows, 'date'), name)
+        c.eq(model['cDomain'], {'M': 0, 'zero': True, 'denom': 1}, f'{name}: zero domain')
+        c.eq(m.wall()['keys'], [S('TileMap_Key_C_Zero')], f'{name}: key line')
+        c.eq(m.wall()['svgBad'], False, f'{name}: no NaN/Infinity')
+    c.eq([t['val'] for t in m.tiles()], ['No data', 'No data'], 'all-null tiles read No data')
+
+
+@case('X08', 'C: shared sorted period slots with gaps reserved; per-region endpoint explicit')
+def x08(s, c):
+    rows = [{'cardLabel': 'NSW', 'timeAxis': t, 'value': t} for t in (1, 2, 3)] + \
+           [{'cardLabel': 'VIC', 'timeAxis': t, 'value': t} for t in (3, 1)] + [{'cardLabel': 'QLD', 'timeAxis': 1, 'value': 4}]
+    m = s.mount(rows, tile('sharedColumns'), types=NUM, formats=FMT)
+    model = m.model()
+    c.agree(model, ref.build(rows, 'number'))
+    c.eq(model['slots'], [1, 2, 3], 'slots')
+    xs = {t['aria'].split(',')[0]: sorted(x0 for x in t['cols'] for x0, _ in subpaths(x['d'], True)) for t in m.tiles()}
+    c.eq(xs['NSW'], [3.667, 37.0, 70.333], 'NSW in slots 1, 2, 3')
+    c.eq(xs['VIC'], [3.667, 70.333], 'VIC leaves slot 2 empty')
+    c.eq(xs['QLD'], [3.667], 'QLD ends at slot 1, drawn there (not at the global last slot)')
+    qld = [x for x in m.tiles() if x['aria'].startswith('QLD')][0]
+    c.eq([x['cls'] for x in qld['cols']], ['kw-col-latest'], 'QLD latest column is its own endpoint')
+
+
+@case('X09', 'Reduced population disclosed: host segment, point cap, C slot clipping')
+def x09(s, c):
+    rows = [{'cardLabel': 'NSW', 'timeAxis': t, 'value': t % 9} for t in range(1, 131)] + \
+           [{'cardLabel': 'VIC', 'timeAxis': t, 'value': 1} for t in range(200, 206)]
+    expected = ref.build(rows, 'number')
+    clipped = expected['notices']['slotClipped']
+    c.eq(clipped, 6, 'reference: 6 NSW points fall before the latest 120 shared slots')
+    m = s.mount(rows, tile('sharedColumns'), types=NUM, formats=FMT, segment=True)
+    c.agree(m.model(), expected)
+    n = m.wall()['notices']
+    for line in (S('TileMap_Notice_Segment'), S('TileMap_Notice_Points', regions=1, dropped=10), S('TileMap_Notice_Slots', dropped=clipped)):
+        c.true(line in n, f'missing notice {line!r} in {n}')
+    a = s.mount(rows, tile('signedTrend'), types=NUM, formats=FMT).wall()['notices']
+    c.true(S('TileMap_Notice_Slots', dropped=clipped) not in a, 'slot notice is C-only')
+
+
+@case('X10', 'Style and direction persist independently; pane visibility follows the style; nothing written')
+def x10(s, c):
+    rows = series({'NSW': [1, 3], 'VIC': [3, 1]})
+    m = s.mount(rows, tile('wallCards', directionLogic='upIsGood', changeSource='boundOnly'), types=DATE, formats=FMT)
+    sl = m.fm()['slices']
+    c.true('tileMap-changeSource' in sl and 'tileMap-directionLogic' in sl, f'B shows change source and direction: {sorted(sl)}')
+    m.update({'objects': render.deep_merge(theme_obj('light'), tile('sharedColumns', directionLogic='upIsGood', changeSource='boundOnly'))})
+    sl = m.fm()['slices']
+    c.eq(('tileMap-changeSource' in sl, sl.get('tileMap-directionLogic'), 'tileMap-showTrend' in sl), (False, 'upIsGood', False),
+         'C hides change source and show trend, keeps direction')
+    h = HEX['light']
+    fills = {t['aria'].split(',')[0]: {x['fill'] for x in t['cols'] if x['cls'] == 'kw-col-latest'} for t in m.tiles()}
+    c.eq(fills['NSW'], {h['success']}, 'C upIsGood: positive latest column success')
+    m.update({'objects': render.deep_merge(theme_obj('light'), tile('signedTrend', directionLogic='downIsGood', changeSource='boundOnly'))})
+    sl = m.fm()['slices']
+    c.eq(('tileMap-changeSource' in sl, 'tileMap-directionLogic' in sl), (False, False), 'A hides both')
+    c.eq(by_aria(m.tiles(), 'NSW')['border'], rgb(h['success']), 'A sign ignores downIsGood')
+    m.update({'objects': render.deep_merge(theme_obj('light'), {'tileMap': {'mode': 'grid', 'style': 'signedTrend'}}), 'rows': [{'cardLabel': 'NSW', 'value': 1}]})
+    c.eq(sorted(m.fm()['slices']), ['tileMap-mode'], 'Card grid shows only Layout')
+    c.eq(m.rx()['persistCalls'], 0, 'no style or direction value was written')
+
+
+@case('X11', 'Unknown style falls back to A without a write; a near-miss mode stays Card grid')
+def x11(s, c):
+    rows = [{'cardLabel': 'NSW', 'value': 5}, {'cardLabel': 'VIC', 'value': -2}]
+    m = s.mount(rows, tile('bogus'), formats=FMT)
+    c.eq(m.wall()['map'], 'kw-map kw-map-signedTrend', 'unknown style renders A')
+    c.eq(m.rx()['persistCalls'], 0, 'nothing written')
+    m = s.mount(rows, {'tileMap': {'mode': 'TileMap', 'style': 'wallCards'}}, formats=FMT)
+    w = m.wall()
+    c.eq((w['map'], w['legacyCards']), (None, 2), 'mode "TileMap" (wrong case) is the Card grid')
+
+
+@case('X12', 'Repeated A/B/C/grid switching: balanced events, transition tooltip hide, stable focus')
+def x12(s, c):
+    rows = [{'cardLabel': code, 'value': i - 3} for i, code in enumerate(STATES)]
+    m = s.mount(rows, tile('signedTrend'), formats=FMT)
+    order = [t['aria'].split(',')[0] for t in m.tiles()]
+    m.act('.kw-tile', order.index('VIC'), 'focus')
+    for style in ('wallCards', 'sharedColumns', 'signedTrend'):
+        m.update({'objects': render.deep_merge(theme_obj('light'), tile(style))})
+        c.true((m.active_aria() or '').startswith('VIC'), f'focus stays on VIC after switching to {style}')
+    before = sum(1 for h in m.rx()['tooltipHides'] if h['immediately'])
+    m.update({'objects': render.deep_merge(theme_obj('light'), {'tileMap': {'mode': 'grid'}})})
+    c.eq((m.wall()['map'], m.wall()['legacyCards']), (None, 8), 'grid draws the Card grid')
+    c.eq(sum(1 for h in m.rx()['tooltipHides'] if h['immediately']), before + 1, 'leaving tile mode hides the tooltip')
+    m.update({'objects': render.deep_merge(theme_obj('light'), tile('wallCards'))})
+    c.eq(m.wall()['tiles'], 8, 'back to tiles')
+    rx = m.rx()
+    c.eq((rx['started'], rx['failed']), (rx['finished'], []), 'rendering events balanced across every switch')
+    c.true(sum(1 for h in rx['tooltipHides'] if h['immediately']) >= 4, 'every style/mode change hid the tooltip immediately')
+    c.clean(m)
+
+
+# ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
+def _worker(batch):
+    from playwright.sync_api import sync_playwright
+    ids, bundle = batch
+    out = []
+    with sync_playwright() as runner:
+        browser = runner.chromium.launch(executable_path=render.CHROME, headless=True, args=['--no-sandbox'])
+        for cid in ids:
+            spec = CASES[cid]
+            c = Check()
+            s = Session(browser, bundle)
+            t0 = time.time()
+            try:
+                spec['fn'](s, c)
+                status = 'FAIL' if c.fails else 'PASS'
+            except Exception as error:  # a harness exception is never a pass
+                status = 'ERROR'
+                c.fails.append(f'{type(error).__name__}: {str(error)[:400]}')
+            finally:
+                s.close()
+            out.append({'id': cid, 'status': status, 'fails': c.fails, 'notes': c.notes, 'seconds': round(time.time() - t0, 1)})
+        browser.close()
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--only', default='')
+    ap.add_argument('--jobs', type=int, default=int(os.environ.get('KW_JOBS', '8')))
+    ap.add_argument('--list', action='store_true')
+    ap.add_argument('--perf-json', default='')
+    args = ap.parse_args()
+    if args.list:
+        for cid, spec in CASES.items():
+            kind = 'desktop' if spec['desktop'] else 'split' if spec['split'] else 'harness'
+            print(f'{cid}\t{kind}\t{spec["title"]}')
+        print(f'{len(CASES)} registered')
+        return
+    bundle = render.OUT_ROOT / 'bundle' / 'visual.js'
+    if not bundle.exists():
+        print(f'missing bundle {bundle}: run node tests/build.cjs first')
+        sys.exit(2)
+    wanted = [x for x in args.only.split(',') if x] or list(CASES)
+    unknown = [x for x in wanted if x not in CASES]
+    if unknown:
+        print(f'unknown case ids {unknown}')
+        sys.exit(2)
+    runnable = [cid for cid in wanted if not CASES[cid]['desktop']]
+    # B14 (performance) runs alone in its worker so timings are not shared with other cases' browsers.
+    jobs = max(1, min(args.jobs, len(runnable)))
+    batches = [[] for _ in range(jobs)]
+    for i, cid in enumerate(sorted(runnable, key=lambda x: x != 'B14')):
+        batches[i % jobs].append(cid)
+    results = {}
+    with ProcessPoolExecutor(max_workers=jobs) as pool:
+        for part in pool.map(_worker, [(b, str(bundle)) for b in batches if b]):
+            for r in part:
+                results[r['id']] = r
+    passed = failed = errors = 0
+    desktop = []
+    for cid in wanted:
+        spec = CASES[cid]
+        if spec['desktop']:
+            desktop.append(cid)
+            print(f'DESKTOP {cid} {spec["title"]} -- {spec["desktop"]}')
+            continue
+        r = results[cid]
+        extra = f' (+ Desktop half pending: {spec["split"]})' if spec['split'] else ''
+        print(f'{r["status"]} {cid} {spec["title"]} [{r["seconds"]}s]{extra}')
+        for f in r['fails']:
+            print(f'    {f}')
+        if spec['split']:
+            desktop.append(f'{cid}/desktop-half')
+        passed += r['status'] == 'PASS'
+        failed += r['status'] == 'FAIL'
+        errors += r['status'] == 'ERROR'
+    perf = results.get('B14', {}).get('notes') or []
+    if perf:
+        rows = json.loads(perf[0])
+        for p in rows:
+            print(f"PERF {p['style']:<14} regions={p['regions']} points/region={p['points'] if p['points'] else p['rows'] // p['regions']} "
+                  f"rows={p['rows']} tiles={p['tiles']} maxUpdateMs={p['maxMs']} maxNodesPerTile={p['maxNodesPerTile']}")
+        if args.perf_json:
+            Path(args.perf_json).write_text(json.dumps(rows, indent=1))
+    print(f'TILE_CASES: {len(CASES)} registered, {len(wanted)} selected, {passed} passed, {failed} failed, {errors} harness errors, '
+          f'{len(desktop)} desktop-only items (G7: {", ".join(desktop)})')
+    sys.exit(2 if errors else 1 if failed else 0)
+
+
+if __name__ == '__main__':
+    main()
