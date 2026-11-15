@@ -2728,6 +2728,33 @@ def w02(s, c):
         c.clean(m, f'tile-b-target {L}')
 
 
+PANE_NAMES_JS = r"""
+() => { const m = KW.instances.host.visual.getFormattingModel(), out = { cards: {}, tileSlices: {} };
+  for (const c of m.cards || []) { out.cards[c.uid] = c.displayName;
+    if (String(c.uid || '').startsWith('tileMap')) for (const g of c.groups || []) for (const s of g.slices || []) out.tileSlices[s.uid] = s.displayName; }
+  return out; }
+"""
+
+
+@case('W03', 'Format pane: the Tile map dropdown reads "Display as", never the Layout card\'s own name; the mismatch state names it (W3)')
+def w03(s, c):
+    f = render.load_fixtures('fixtures_tile.json')['tile-a']
+    m = s.mount(f['rows'], f['objects'], formats=f['formats'], types=f.get('types', DATE))
+    p = m.js(PANE_NAMES_JS)
+    mode = [v for k, v in p['tileSlices'].items() if 'mode' in k]
+    c.eq(mode, ['Display as'], f'Tile map mode slice display name ({p["tileSlices"]})')
+    layout = [v for k, v in p['cards'].items() if str(k).startswith('layout')]
+    c.eq(layout, ['Layout'], f'the Layout card keeps its name ({p["cards"]})')
+    c.true(not set(mode) & set(layout), 'no two pane controls share the name "Layout"')
+    c.clean(m)
+    st = render.load_fixtures('fixtures_tile.json')['tile-state-mismatch']
+    m = s.mount(st['rows'], st['objects'], formats=st.get('formats'), types=st.get('types', DATE))
+    body = m.wall()['state']
+    c.eq(body, [S('TileMap_State_Mismatch')], 'mismatch state text')
+    c.true(bool(body) and 'Tile map > Display as' in body[0], f'mismatch state names the renamed control ({body})')
+    c.clean(m, 'mismatch')
+
+
 def KW_SEL(m):
     return m.js('() => KW.instances.host.visual.selectedKeys.size')
 

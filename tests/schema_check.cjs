@@ -39,7 +39,8 @@ const FRAGMENT = {
             { value: 'signedTrend', displayName: 'Signed trend tiles' },
             { value: 'wallCards', displayName: 'Wall cards in place' },
             { value: 'sharedColumns', displayName: 'Shared-scale columns' }] } },
-        mode: { displayName: 'Layout', type: { enumeration: [
+        // Display text differs from the scope fragment ('Layout'): renamed in fix round 4 (#1138 W3), names unchanged.
+        mode: { displayName: 'Display as', type: { enumeration: [
             { value: 'grid', displayName: 'Card grid' }, { value: 'tileMap', displayName: 'Geographic tiles' }] } },
         country: { displayName: 'Country layout', type: { enumeration: [{ value: 'AU', displayName: 'Australia' }] } },
         showTrend: { displayName: 'Show trend', type: { bool: true } },

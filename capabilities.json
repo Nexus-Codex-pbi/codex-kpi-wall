@@ -934,7 +934,7 @@
           }
         },
         "mode": {
-          "displayName": "Layout",
+          "displayName": "Display as",
           "type": {
             "enumeration": [
               { "value": "grid", "displayName": "Card grid" },

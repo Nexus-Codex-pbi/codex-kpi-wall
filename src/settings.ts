@@ -128,7 +128,9 @@ class LayoutCard extends FormattingSettingsCard {
 // values it holds are preserved while hidden (visibility only, never a write).
 export class TileMapCard extends FormattingSettingsCard {
     mode = new formattingSettings.ItemDropdown({
-        name: "mode", displayName: "Layout",
+        // Display name only (#1138 W3): the Layout card (Columns, Min card
+        // width, Gap) already uses "Layout". Property name "mode" unchanged.
+        name: "mode", displayName: "Display as",
         items: [
             { displayName: "Card grid", value: "grid" },
             { displayName: "Geographic tiles", value: "tileMap" },
