@@ -76,8 +76,9 @@ def load_fixtures(name='fixtures.json'):
     return json.loads((HERE / name).read_text())
 
 
-def make_page(browser, width, height, bundle):
-    context = browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=1, reduced_motion='reduce')
+def make_page(browser, width, height, bundle, timezone_id=None):
+    extra = {'timezone_id': timezone_id} if timezone_id else {}
+    context = browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=1, reduced_motion='reduce', **extra)
     page = context.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))

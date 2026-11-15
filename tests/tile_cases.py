@@ -241,7 +241,7 @@ class Session:
         page.add_script_tag(path=str(HERE / 'normalize.js'))
         return context, page, errors
 
-    def mount(self, rows, objects=None, theme='light', vp='wide', before=None, settle=True, secure=False, codex=True, **opts):
+    def mount(self, rows, objects=None, theme='light', vp='wide', before=None, settle=True, secure=False, codex=True, zone=None, **opts):
         width, height = render.VIEWPORTS[vp] if isinstance(vp, str) else vp
         if os.environ.get('KW_CONSTANT_IDENTITY'):  # negative control: every selection id the same key
             opts.setdefault('constantIdentity', True)
@@ -251,7 +251,7 @@ class Session:
         if secure:
             context, page, errors = self.secure_page(width, height)
         else:
-            context, page, errors = render.make_page(self.browser, width, height, Path(self.bundle))
+            context, page, errors = render.make_page(self.browser, width, height, Path(self.bundle), timezone_id=zone)
         m = Mounted(page, context, errors)
         self.open.append(m)
         if before:
@@ -1428,6 +1428,37 @@ def f05(s, c):
     sa = {x['aria'].split(',')[0]: x for x in m.tiles()}['SA']
     r = m.js(HOVER_JS, ['SA', col_centres(sa)[1][0]])
     c.eq((r['shown'], r['tip']['keys'] if r['tip'] else None), (1, ['t.period=n:2&t.region=s:SA']), 'sparse C: SA period-2 bar by pointer')
+
+
+@case('F02', 'Offset-less date-times are UTC wall-clock: identical endpoints in UTC, New York and Adelaide; offsets kept',
+      split='Whether Desktop ever delivers Time axis date-times as offset-less strings (rather than Date objects) is '
+            'Desktop-only (Desktop-only list item 3).')
+def f02(s, c):
+    rows = [{'cardLabel': 'SA', 'timeAxis': '2026-01-01T00:00:00', 'value': 10},
+            {'cardLabel': 'SA', 'timeAxis': '2025-12-31T20:00:00Z', 'value': 20},
+            {'cardLabel': 'VIC', 'timeAxis': '2026-03-01T09:30:00.5', 'value': 1},
+            {'cardLabel': 'VIC', 'timeAxis': '2026-03-01T10:00:00+10:30', 'value': 2}]
+    expected = ref.build(rows, 'date')
+    c.eq(ref.iso_ms('2026-01-01T00:00:00'), 1767225600000, 'reference: offset-less midnight is 2026-01-01T00:00Z')
+    seen = {}
+    for zone in ('UTC', 'America/New_York', 'Australia/Adelaide'):
+        m = s.mount(rows, tile('wallCards'), types=DATE, formats=FMT, zone=zone)
+        c.eq(m.js('() => Intl.DateTimeFormat().resolvedOptions().timeZone'), zone, f'page runs in {zone}')
+        model = m.model()
+        c.agree(model, expected, zone)
+        sa, vic = model['regions']
+        seen[zone] = (sa['endpoint']['time'], sa['endpoint']['reading'], sa['change']['value'],
+                      vic['endpoint']['time'], vic['endpoint']['reading'], [t['pill'] for t in m.tiles()])
+    c.eq(seen['UTC'], (1767225600000, 10, -10, 1772357400500, 1, ['\u25bc 10', '\u25bc 1']),
+         'UTC literals: SA ends 10 at 2026-01-01T00:00Z (20 at 20:00Z the day before), change -10; '
+         'VIC 09:30:00.5 wall-clock UTC (value 1) is after 10:00+10:30 = 23:30Z the day before (value 2): change -1')
+    c.eq(seen['America/New_York'], seen['UTC'], 'New York gives the same endpoints, change and pills as UTC')
+    c.eq(seen['Australia/Adelaide'], seen['UTC'], 'Adelaide gives the same endpoints, change and pills as UTC')
+    # A host Date object is unchanged: same instant in every zone.
+    drows = [{'cardLabel': 'SA', 'timeAxis': '@@date:2026-01-01', 'value': 3}, {'cardLabel': 'SA', 'timeAxis': '@@date:2026-02-01', 'value': 4}]
+    ends = {z: s.mount(drows, tile('wallCards'), types=DATE, formats=FMT, zone=z).model()['regions'][0]['endpoint']['time']
+            for z in ('UTC', 'Australia/Adelaide')}
+    c.eq(ends, {'UTC': ms('@@date:2026-02-01'), 'Australia/Adelaide': ms('@@date:2026-02-01')}, 'Date objects keep their instant')
 
 
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────

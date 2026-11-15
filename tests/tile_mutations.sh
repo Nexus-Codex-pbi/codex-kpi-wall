@@ -44,6 +44,7 @@ MT18-tiles-ignore-theme @@ src/visual.ts @@ renderTileMap(this.tileCtx(theme, co
 MT19-history-tint-without-edge @@ src/tileMapRenderers.ts @@ attrs.stroke = ink; @@ attrs.stroke = "none"; @@ H02
 MT20-C-pointer-from-own-observations @@ src/tileMapRenderers.ts @@ if (ctx.style !== "sharedColumns") return r.obs.map((_, i) => xOf(i, r.obs.length)); @@ return r.obs.map((_, i) => xOf(i, r.obs.length)); @@ F01
 MT21-mousemove-returns-immediately @@ src/visual.ts @@ let i = w.endTip; @@ if (e) return; let i = w.endTip; @@ F05
+MT22-offset-less-through-Date-parse @@ src/tileMap.ts @@ const ms = m[8] ? Date.parse(s) : Date.UTC(y, mo - 1, d, h, mi, sec, frac); @@ const ms = Date.parse(s); @@ F02
 EOF
 )
 

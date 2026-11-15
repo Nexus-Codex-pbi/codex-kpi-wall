@@ -59,13 +59,13 @@ def decode(v):
     return v
 
 
-_ISO = re.compile(r'^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2}))?$')
+_ISO = re.compile(r'^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2})?)?$')
 
 
 def iso_ms(s, lenient_local=False):
-    """Epoch ms of a strict ISO date (UTC) or date-time WITH an offset; None for anything else, including
-    a calendar date that does not exist. Offset-less date-times are local time in a browser and are not
-    used by the tests, so they are refused here rather than guessed."""
+    """Epoch ms of a strict ISO date (UTC) or date-time; None for anything else, including a calendar date that
+    does not exist. A date-time with an offset keeps its instant; one WITHOUT an offset is UTC wall-clock (fix round
+    1 ruling F2: never the viewer's zone)."""
     m = _ISO.match(s)
     if not m:
         return None

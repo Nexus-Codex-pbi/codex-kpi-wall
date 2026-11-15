@@ -143,19 +143,27 @@ export function typedKey(v: unknown): string {
     return `${typeof v}:${String(v)}`;
 }
 
-const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/;
+const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2})?)?$/;
 
 /** Epoch ms of a strict ISO-8601 date or date-time string, else null. The
- *  calendar date must exist (2026-02-30 is rejected, not rolled forward). */
+ *  calendar date must exist (2026-02-30 is rejected, not rolled forward).
+ *  A string WITH an offset (Z or +hh:mm) keeps its instant. A string with no
+ *  offset is read as UTC wall-clock from its own components, never through
+ *  Date.parse: Date.parse reads an offset-less date-time in the VIEWER's
+ *  zone, so the same report picked a different endpoint in Adelaide than in
+ *  New York (Codex finding 2). Date objects from the host are unchanged
+ *  (timeOf). Whether Desktop ever delivers such strings is Desktop-only. */
 export function parseIsoStrict(s: string): number | null {
     const m = ISO.exec(s);
     if (!m) return null;
-    const ms = Date.parse(s);
-    if (!isFinite(ms)) return null;
     const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
     const probe = new Date(Date.UTC(y, mo - 1, d));
     if (probe.getUTCFullYear() !== y || probe.getUTCMonth() !== mo - 1 || probe.getUTCDate() !== d) return null;
-    return ms;
+    const h = Number(m[4] ?? 0), mi = Number(m[5] ?? 0), sec = Number(m[6] ?? 0);
+    if (h > 23 || mi > 59 || sec > 59) return null;
+    const frac = m[7] ? Number(m[7].padEnd(3, "0")) : 0;
+    const ms = m[8] ? Date.parse(s) : Date.UTC(y, mo - 1, d, h, mi, sec, frac);
+    return isFinite(ms) ? ms : null;
 }
 
 function timeKindOf(col: DataViewCategoryColumn): TimeKind | "text" {
