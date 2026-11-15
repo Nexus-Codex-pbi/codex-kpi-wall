@@ -46,6 +46,11 @@
       "name": "changeLabel",
       "kind": "Measure",
       "description": "Optional. Text inside the pill. If blank, Change Value is formatted from its own model format."
+    },
+    {
+      "name": "timeAxis",
+      "displayName": "Time axis",
+      "kind": "Grouping"
     }
   ],
   "dataViewMappings": [
@@ -69,6 +74,9 @@
           },
           "changeLabel": {
             "max": 1
+          },
+          "timeAxis": {
+            "max": 0
           }
         }
       ],
@@ -80,6 +88,89 @@
           "dataReductionAlgorithm": {
             "top": {
               "count": 100
+            }
+          }
+        },
+        "values": {
+          "select": [
+            {
+              "bind": {
+                "to": "value"
+              }
+            },
+            {
+              "bind": {
+                "to": "target"
+              }
+            },
+            {
+              "bind": {
+                "to": "sortOrder"
+              }
+            },
+            {
+              "bind": {
+                "to": "changeValue"
+              }
+            },
+            {
+              "bind": {
+                "to": "changeLabel"
+              }
+            },
+            {
+              "for": {
+                "in": "tooltips"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "cardLabel": {
+            "max": 1
+          },
+          "value": {
+            "max": 1
+          },
+          "target": {
+            "max": 1
+          },
+          "sortOrder": {
+            "max": 1
+          },
+          "changeValue": {
+            "max": 1
+          },
+          "changeLabel": {
+            "max": 1
+          },
+          "timeAxis": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ],
+      "categorical": {
+        "categories": {
+          "select": [
+            {
+              "for": {
+                "in": "cardLabel"
+              }
+            },
+            {
+              "for": {
+                "in": "timeAxis"
+              }
+            }
+          ],
+          "dataReductionAlgorithm": {
+            "top": {
+              "count": 30000
             }
           }
         },
@@ -825,6 +916,63 @@
           "displayName": "Corner Radius (px)",
           "type": {
             "numeric": true
+          }
+        }
+      }
+    },
+    "tileMap": {
+      "displayName": "Tile map",
+      "properties": {
+        "style": {
+          "displayName": "Style",
+          "type": {
+            "enumeration": [
+              { "value": "signedTrend", "displayName": "Signed trend tiles" },
+              { "value": "wallCards", "displayName": "Wall cards in place" },
+              { "value": "sharedColumns", "displayName": "Shared-scale columns" }
+            ]
+          }
+        },
+        "mode": {
+          "displayName": "Layout",
+          "type": {
+            "enumeration": [
+              { "value": "grid", "displayName": "Card grid" },
+              { "value": "tileMap", "displayName": "Geographic tiles" }
+            ]
+          }
+        },
+        "country": {
+          "displayName": "Country layout",
+          "type": {
+            "enumeration": [
+              { "value": "AU", "displayName": "Australia" }
+            ]
+          }
+        },
+        "showTrend": {
+          "displayName": "Show trend",
+          "type": {
+            "bool": true
+          }
+        },
+        "directionLogic": {
+          "displayName": "Direction logic (card and column styles)",
+          "type": {
+            "enumeration": [
+              { "value": "neutral", "displayName": "Neutral" },
+              { "value": "upIsGood", "displayName": "Up is Good" },
+              { "value": "downIsGood", "displayName": "Down is Good" }
+            ]
+          }
+        },
+        "changeSource": {
+          "displayName": "Change source (card style)",
+          "type": {
+            "enumeration": [
+              { "value": "boundOrPrevious", "displayName": "Change Value or previous period" },
+              { "value": "boundOnly", "displayName": "Change Value only" }
+            ]
           }
         }
       }

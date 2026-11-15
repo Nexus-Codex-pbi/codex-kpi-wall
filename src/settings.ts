@@ -121,6 +121,74 @@ class LayoutCard extends FormattingSettingsCard {
     slices: FormattingSettingsSlice[] = [this.columnsMode, this.minCardWidth, this.cardGap];
 }
 
+// ─── Tile map (Geographic tiles, #1138) ─────────────────────────────────────
+// ADDITIVE. Layout defaults to "grid" (Card grid), so a saved report that
+// persists no tileMap object, or any mode other than exactly "tileMap", is the
+// existing wall. Every other slice is shown only in Geographic tiles mode; the
+// values it holds are preserved while hidden (visibility only, never a write).
+export class TileMapCard extends FormattingSettingsCard {
+    mode = new formattingSettings.ItemDropdown({
+        name: "mode", displayName: "Layout",
+        items: [
+            { displayName: "Card grid", value: "grid" },
+            { displayName: "Geographic tiles", value: "tileMap" },
+        ],
+        value: { displayName: "Card grid", value: "grid" },
+    });
+    style = new formattingSettings.ItemDropdown({
+        name: "style", displayName: "Style",
+        items: [
+            { displayName: "Signed trend tiles", value: "signedTrend" },
+            { displayName: "Wall cards in place", value: "wallCards" },
+            { displayName: "Shared-scale columns", value: "sharedColumns" },
+        ],
+        value: { displayName: "Signed trend tiles", value: "signedTrend" },
+    });
+    country = new formattingSettings.ItemDropdown({
+        name: "country", displayName: "Country layout",
+        items: [{ displayName: "Australia", value: "AU" }],
+        value: { displayName: "Australia", value: "AU" },
+    });
+    showTrend = new formattingSettings.ToggleSwitch({ name: "showTrend", displayName: "Show trend", value: true });
+    directionLogic = new formattingSettings.ItemDropdown({
+        name: "directionLogic", displayName: "Direction logic (card and column styles)",
+        items: [
+            { displayName: "Neutral", value: "neutral" },
+            { displayName: "Up is Good", value: "upIsGood" },
+            { displayName: "Down is Good", value: "downIsGood" },
+        ],
+        value: { displayName: "Neutral", value: "neutral" },
+    });
+    changeSource = new formattingSettings.ItemDropdown({
+        name: "changeSource", displayName: "Change source (card style)",
+        items: [
+            { displayName: "Change Value or previous period", value: "boundOrPrevious" },
+            { displayName: "Change Value only", value: "boundOnly" },
+        ],
+        value: { displayName: "Change Value or previous period", value: "boundOrPrevious" },
+    });
+    name = "tileMap"; displayName = "Tile map";
+    slices: FormattingSettingsSlice[] = [
+        this.mode, this.style, this.country, this.showTrend, this.directionLogic, this.changeSource,
+    ];
+}
+
+/** The three tile styles. A string union, never an enum (cert rule for new code). */
+export type TileStyle = "signedTrend" | "wallCards" | "sharedColumns";
+
+/** True only for the exact persisted value "tileMap"; absent, "grid", unknown
+ *  strings and numbers all mean Card grid. */
+export function tileMapModeOn(card: TileMapCard | undefined): boolean {
+    return card?.mode?.value?.value === "tileMap";
+}
+
+/** Unknown or missing style falls back to A (Signed trend), without rewriting
+ *  the saved value. */
+export function tileStyleOf(card: TileMapCard | undefined): TileStyle {
+    const v = card?.style?.value?.value;
+    return v === "wallCards" || v === "sharedColumns" ? v : "signedTrend";
+}
+
 class ValueStyleCard extends FormattingSettingsCard {
     fontFamily = new formattingSettings.FontPicker({ name: "fontFamily", displayName: "Font Family", value: "Segoe UI, sans-serif" });
     fontSize = new formattingSettings.NumUpDown({ name: "fontSize", displayName: "Font Size", description: "0 = automatic (board 42)", value: 0 });
@@ -284,9 +352,10 @@ export class VisualFormattingSettingsModel extends FormattingSettingsModel {
     visualBorder = new BorderSettings();
 
     licence = new LicenceSettings();
+    tileMap = new TileMapCard();
 
     cards = [
-        this.kpiWall, this.layout,
+        this.kpiWall, this.layout, this.tileMap,
         this.valueStyle, this.valueFormat, this.labelStyle,
         this.changeSettings, this.subtitleStyle,
         this.titleSettings, this.background, this.codexTheme, this.cardSignature,
@@ -294,4 +363,45 @@ export class VisualFormattingSettingsModel extends FormattingSettingsModel {
 
         this.licence
     ];
+}
+
+type Visibility = { visible?: boolean };
+/** The visibility each managed control had BEFORE tile mode ever touched it,
+ *  so Card grid restores exactly that (undefined for every legacy control) and
+ *  the pane is byte-identical to main. Keyed by object, so a fresh model from
+ *  the next update starts clean. */
+const originalVisibility = new WeakMap<Visibility, boolean | undefined>();
+function setShown(target: Visibility, shown: boolean): void {
+    if (!originalVisibility.has(target)) originalVisibility.set(target, target.visible);
+    target.visible = shown ? originalVisibility.get(target) : false;
+}
+
+/** Per-mode and per-style pane visibility (plan Decisions table). Recomputed
+ *  from the CURRENT mode on every getFormattingModel call, so nothing sticks:
+ *  Card grid hides nothing new; Geographic tiles hides what the active style
+ *  does not honour. Values are never written. */
+export function applyTileMapVisibility(m: VisualFormattingSettingsModel): void {
+    const t = m.tileMap;
+    const on = tileMapModeOn(t);
+    const style = tileStyleOf(t);
+    const a = on && style === "signedTrend";
+    const b = on && style === "wallCards";
+    const c = on && style === "sharedColumns";
+    // Tile map card: Layout always; the rest only in Geographic tiles mode.
+    setShown(t.style, on);
+    setShown(t.country, on);
+    setShown(t.showTrend, on && !c);
+    setShown(t.directionLogic, b || c);
+    setShown(t.changeSource, b);
+    // Layout: Columns and Min card width have no meaning on a fixed map; Gap is the tile gap.
+    setShown(m.layout.columnsMode, !on);
+    setShown(m.layout.minCardWidth, !on);
+    // KPI Wall card (accent, corners, cell accent, dot, pill, target line, strip): B only.
+    setShown(m.kpiWall, !on || b);
+    // Change Indicator: its Direction Logic is replaced by tileMap.directionLogic in every
+    // style; its font/alignment drive B's pill only, so the whole card hides in A and C.
+    setShown(m.changeSettings, !on || b);
+    setShown(m.changeSettings.changeDirection, !on);
+    // Subtitle (the target line): B only.
+    setShown(m.subtitleStyle, !on || b);
 }

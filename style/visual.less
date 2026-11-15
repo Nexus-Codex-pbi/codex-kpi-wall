@@ -185,3 +185,27 @@
 .kw-nd .kw-head { align-self: stretch; }
 .kw-ndv { font-size: 34px; font-weight: 700; opacity: 0.5; line-height: 1; }
 .kw-ndt { font-size: 12.5px; margin-top: 8px; }
+
+/* ─── Geographic tiles (#1138) ─────────────────────────────────
+ * Everything below is scoped under .kw-map-root, which only the tile-mode
+ * path creates, so no Card grid render can match these rules. */
+.kw-map-root {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-height: 100%;
+    height: 100%;
+}
+.kw-map-root .codex-visual-title { flex: 0 0 auto; }
+.kw-map-state {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px;
+    text-align: center;
+}
+.kw-map-state-title { font-size: 15px; font-weight: 700; }
+.kw-map-state-body { font-size: 12px; max-width: 420px; }

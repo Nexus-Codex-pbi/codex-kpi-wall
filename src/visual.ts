@@ -26,7 +26,7 @@ import VisualTooltipDataItem = powerbi.extensibility.VisualTooltipDataItem;
 import ISandboxExtendedColorPalette = powerbi.extensibility.ISandboxExtendedColorPalette;
 import DataView = powerbi.DataView;
 
-import { VisualFormattingSettingsModel, textAlignFor, marginsFor } from "./settings";
+import { VisualFormattingSettingsModel, textAlignFor, marginsFor, tileMapModeOn, tileStyleOf, applyTileMapVisibility } from "./settings";
 
 import { toRgba, compositeOver, contrastInk, contrastRatio, mutedInk } from "./shared/colorHelpers";
 import { Band, Theme, band, bandColor, accentToken } from "./shared/bandEngine";
@@ -151,6 +151,17 @@ export class Visual implements IVisual {
      *  theme tokens and keep their own decision (NEXUS cycle-08 §7). */
     private wallSurfaceHex = "#ffffff";
 
+    /** Geographic tiles (#1138). Reset to false at the START of every update,
+     *  before dispatch, so a Card grid render can never take the tile ring. */
+    private tileMapActive = false;
+    /** "" for Card grid; otherwise the tile-mode state/style key of the last
+     *  update. A CHANGE of key away from a tile key hides any open tooltip, so
+     *  grid-to-grid updates make no new host call. */
+    private lastTileKey = "";
+    /** Created lazily on the tile-mode path only, so the legacy host call log
+     *  is unchanged (no createLocalizationManager call in Card grid). */
+    private localization: powerbi.extensibility.ILocalizationManager | null = null;
+
 
     constructor(options: VisualConstructorOptions) {
 
@@ -229,6 +240,7 @@ export class Visual implements IVisual {
         if (this.disposed || !this.target || !this.rootDiv) return;
         this.events.renderingStarted(options);
         this.lastUpdateOptions = options;
+        this.tileMapActive = false;
 
         if (this.licenseGate.blockedThisFrame(options.dataViews)) {
             this.target.style.display = "none";
@@ -347,6 +359,20 @@ export class Visual implements IVisual {
 
             this.highlightActive = !!dv?.categorical?.values?.find(
                 v => v.source.roles && v.source.roles["value"])?.highlights;
+
+            // ── Geographic tiles (#1138) ──
+            // Card grid with no Time axis bound falls straight through to the
+            // existing parse/sort/layout/render path below, untouched.
+            const tileKey = this.tileModeKey(dv);
+            if (tileKey !== this.lastTileKey) {
+                if (this.lastTileKey !== "") this.tooltipService.hide({ isTouchEvent: false, immediately: true });
+                this.lastTileKey = tileKey;
+            }
+            if (tileKey !== "") {
+                this.renderTileMode(dv, tileKey, theme, codex, focusedKey);
+                this.events.renderingFinished(options);
+                return;
+            }
 
             const cards = dv ? this.parseCards(dv) : [];
             if (cards.length === 0) {
@@ -991,6 +1017,7 @@ export class Visual implements IVisual {
 
     /** Board .k2.sel — accent ring on selected cards, others untouched. */
     private applySelectionRing(): void {
+        if (this.tileMapActive) { this.applyTileRing(); return; }
         // The theme the LAST update resolved — never a second derivation. A
         // ring drawn before the first render has no cells to draw on, so the
         // fallback is only ever reached with an empty register.
@@ -1028,6 +1055,94 @@ export class Visual implements IVisual {
             // in the accessibility tree too (NEXUS cycle-08 §9).
             el.setAttribute("aria-pressed", sel ? "true" : "false");
             if (!this.highlightActive) el.style.opacity = any && !sel ? "0.55" : "1";
+        });
+    }
+
+    // ─── Geographic tiles (#1138) ──────────────────────────────
+
+    /** "" = Card grid, the legacy path. Otherwise the tile-mode key: "mismatch"
+     *  when a Time axis is bound while the layout is Card grid (repeated
+     *  region-period rows must never reach parseCards), else "tile:<style>". */
+    private tileModeKey(dv: DataView | undefined): string {
+        const timeBound = !!dv?.categorical?.categories?.some(c => c.source?.roles?.["timeAxis"]);
+        const on = tileMapModeOn(this.formattingSettings.tileMap);
+        if (!on && !timeBound) return "";
+        if (!on) return "mismatch";
+        return `tile:${tileStyleOf(this.formattingSettings.tileMap)}`;
+    }
+
+    /** A resource string (stringResources/en-US/resources.resjson) with {name}
+     *  placeholders filled. The localisation manager is created on first use,
+     *  which only the tile-mode path reaches. */
+    private tileText(key: string, vars?: Record<string, string | number>): string {
+        if (!this.localization) this.localization = this.host.createLocalizationManager();
+        let text = this.localization.getDisplayName(key);
+        if (vars) for (const name of Object.keys(vars)) text = text.split(`{${name}}`).join(String(vars[name]));
+        return text;
+    }
+
+    /** The tile-mode root: a flex column that fills the visual (title, notices,
+     *  map, overflow row, key line). Built INSIDE rootDiv, so rootDiv itself is
+     *  never restyled and a later Card grid update starts from main's state. */
+    private tileRoot(): HTMLDivElement {
+        const wrap = document.createElement("div");
+        wrap.className = "kw-map-root";
+        // The title (rendered before dispatch) moves into the column so the map
+        // fills the root MINUS the title.
+        const title = this.rootDiv.querySelector(".codex-visual-title");
+        if (title) wrap.appendChild(title);
+        this.rootDiv.appendChild(wrap);
+        return wrap;
+    }
+
+    /** A stated configuration problem: resource-backed text, never an accidental
+     *  render. Wall-level text, so it takes the wall's composited ink. */
+    private renderTileState(wrap: HTMLDivElement, key: string, vars?: Record<string, string | number>): void {
+        const box = document.createElement("div");
+        box.className = "kw-map-state";
+        box.setAttribute("role", "status");
+        const ink = this.wallInk(surfaceTokens("light").text);
+        const h = document.createElement("div");
+        h.className = "kw-map-state-title";
+        h.style.color = this.isHighContrast ? this.hcForeground : ink;
+        h.textContent = this.tileText("TileMap_State_Heading");
+        const p = document.createElement("div");
+        p.className = "kw-map-state-body";
+        p.style.color = this.isHighContrast ? this.hcForeground : mutedInk(ink, this.wallSurfaceHex);
+        p.textContent = this.tileText(key, vars);
+        box.appendChild(h);
+        box.appendChild(p);
+        wrap.appendChild(box);
+    }
+
+    private renderTileMode(dv: DataView | undefined, tileKey: string, theme: Theme, codex: ResolvedCodexTheme, focusedKey: string | null): void {
+        this.tileMapActive = true;
+        const wrap = this.tileRoot();
+        if (tileKey === "mismatch") {
+            this.renderTileState(wrap, "TileMap_State_Mismatch");
+            return;
+        }
+        const cats = dv?.categorical?.categories || [];
+        const vals = dv?.categorical?.values || [];
+        const labelCol = cats.find(c => c.source?.roles?.["cardLabel"]);
+        const valueCol = vals.find(v => v.source?.roles?.["value"]);
+        if (!labelCol || !valueCol) {
+            this.renderTileState(wrap, "TileMap_State_Missing");
+            return;
+        }
+        const map = document.createElement("div");
+        map.className = "kw-map";
+        wrap.appendChild(map);
+        void theme; void codex; void focusedKey;
+    }
+
+    /** The tile-mode selection ring, reached only through applySelectionRing's
+     *  early branch while tileMapActive. */
+    private applyTileRing(): void {
+        this.cardEls.forEach((el, i) => {
+            if (!el) return;
+            const sel = this.cardKeys[i] !== "" && this.selectedKeys.has(this.cardKeys[i]);
+            el.setAttribute("aria-pressed", sel ? "true" : "false");
         });
     }
 
@@ -1104,6 +1219,7 @@ export class Visual implements IVisual {
 
     public getFormattingModel(): powerbi.visuals.FormattingModel {
         this.formattingSettings.codexTheme.reveal();
+        applyTileMapVisibility(this.formattingSettings);
         return this.formattingSettingsService.buildFormattingModel(this.formattingSettings);
     }
 
