@@ -1400,6 +1400,36 @@ def f01(s, c):
     c.clean(m)
 
 
+@case('F05', 'Pointer tooltips, all three styles: every point by real mousemove, off-mark endpoint, leave hides; sparse C')
+def f05(s, c):
+    rows = style_rows()
+    for L in 'ABC':
+        m = s.mount(rows, tile(STYLE[L]), types=DATE, formats=FMT)
+        t = {x['aria'].split(',')[0]: x for x in m.tiles()}['NSW']
+        xs = [x for x, _ in col_centres(t)] if L == 'C' else [i / 3 for i in range(4)]
+        c.eq(len(xs), 4, f'{L}: four NSW points to hover')
+        for i, f in enumerate(xs):
+            r = m.js(HOVER_JS, ['NSW', f])
+            items = dict(map(tuple, r['tip']['items'])) if r['tip'] else {}
+            c.eq((r['shown'], r['tip']['keys'] if r['tip'] else None, items.get('Value')),
+                 (1, [f't.period=d:{ms(Q[i])}&t.region=s:NSW'], thousands(a_series()['NSW'][i])),
+                 f'{L}: pointer on NSW point {i + 1} shows that period and value')
+        r = m.js(HOVER_JS, ['NSW', None])
+        c.eq((r['shown'], r['tip']['keys'] if r['tip'] else None), (1, [f't.period=d:{ms(Q[3])}&t.region=s:NSW']),
+             f'{L}: pointer over the headline shows the endpoint')
+        hides = len(m.rx()['tooltipHides'])
+        m.js('() => { const t = Array.from(document.querySelectorAll(".kw-tile")).find(e => e.getAttribute("aria-label").startsWith("NSW"));'
+             ' t.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false })); }')
+        c.eq(len(m.rx()['tooltipHides']) - hides, 1, f'{L}: mouseleave hides the tooltip')
+        c.clean(m, L)
+    sparse = [{'cardLabel': 'SA', 'timeAxis': t, 'value': t * 10} for t in (1, 2, 10)] + \
+             [{'cardLabel': 'VIC', 'timeAxis': t, 'value': t * 100} for t in range(1, 11)]
+    m = s.mount(sparse, tile('sharedColumns'), types=NUM, formats=FMT)
+    sa = {x['aria'].split(',')[0]: x for x in m.tiles()}['SA']
+    r = m.js(HOVER_JS, ['SA', col_centres(sa)[1][0]])
+    c.eq((r['shown'], r['tip']['keys'] if r['tip'] else None), (1, ['t.period=n:2&t.region=s:SA']), 'sparse C: SA period-2 bar by pointer')
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright
