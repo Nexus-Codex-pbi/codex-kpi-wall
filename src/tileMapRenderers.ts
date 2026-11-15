@@ -29,6 +29,9 @@ import { VisualFormattingSettingsModel, TileStyle, marginsFor } from "./settings
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** Minimum tile size per style, from the approved drawing (px). */
+/** The tile's CSS corner radius (style/visual.less .kw-map .kw-tile) when no cell-border radius is set. */
+const TILE_RADIUS = 8;
+
 export const TILE_MIN: Record<TileStyle, { w: number; h: number }> = {
     signedTrend: { w: 92, h: 52 },
     wallCards: { w: 92, h: 84 },
@@ -583,10 +586,15 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     const accentHex = (verdict || isEmpty) ? bandHex : neonColorFor(bandHex, codex);
     if (glow && codex.neon) out.baseShadow = neonShadow(accentHex, codex.glow);
 
+    // Corner marks sit in the padding box: their outer radius is the tile's
+    // INNER radius (outer radius minus border), so they hug the border's curve
+    // instead of leaving a crescent between them (#1138 F13; notched in HC).
+    const innerRadius = `${Math.max(0, (ctx.border.radius ?? TILE_RADIUS) - ctx.border.width)}px`;
     if (kw.showAccent.value !== false) {
         const bar = div("kw-bar", el);
         if (accentStyle === "cornerBracket") {
             bar.style.borderColor = accentHex;
+            bar.style.borderTopLeftRadius = innerRadius;
             if (glow) bar.style.filter = `drop-shadow(0 0 4px ${toRgba(accentHex, glowPct)})`;
         } else {
             bar.style.background = hc ? ctx.fg :
@@ -596,6 +604,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
         if (twoCorners) {
             const c2 = div("kw-corner2", el);
             c2.style.borderColor = accentHex;
+            c2.style.borderBottomRightRadius = innerRadius;
             if (glow) c2.style.filter = `drop-shadow(0 0 4px ${toRgba(accentHex, glowPct)})`;
         }
     }

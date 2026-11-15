@@ -1660,6 +1660,56 @@ def f12(s, c):
     c.eq(by_aria(off.tiles(), 'SA')['sub'], None, 'Target line off: no zero-target caption either')
 
 
+CORNER_JS = r"""
+() => Array.from(document.querySelectorAll('.kw-tile-b')).map(t => { const r = t.getBoundingClientRect(), cs = getComputedStyle(t);
+  const bar = t.querySelector('.kw-bar'), c2 = t.querySelector('.kw-corner2');
+  return { code: t.getAttribute('aria-label').split(',')[0], x: r.left, y: r.top, w: r.width, h: r.height,
+           radius: parseFloat(cs.borderTopLeftRadius), bw: parseFloat(cs.borderTopWidth),
+           barR: bar ? parseFloat(getComputedStyle(bar).borderTopLeftRadius) : null,
+           c2R: c2 ? parseFloat(getComputedStyle(c2).borderBottomRightRadius) : null }; })
+"""
+
+
+def light_runs(img, pts):
+    """Number of separate light runs (luminance > 128) along a pixel path."""
+    runs, prev = 0, False
+    for x, y in pts:
+        r, g, b = img.getpixel((x, y))[:3]
+        on = (r + g + b) / 3 > 128
+        if on and not prev:
+            runs += 1
+        prev = on
+    return runs
+
+
+@case('F13', 'B corner marks follow the tile corner: no notch between border and bracket (HC and light, both corners)')
+def f13(s, c):
+    from io import BytesIO
+    from PIL import Image
+    rows = [{'cardLabel': k, 'value': v} for k, v in (('NSW', -2590), ('VIC', -410), ('QLD', 1980), ('WA', 97))]
+    for theme, cellborder in (('hc', None), ('light', None), ('hc', {'show': True, 'width': 3, 'radius': 12})):
+        objects = tile('wallCards')
+        if cellborder:
+            objects = render.deep_merge(objects, {'cellBorder': cellborder})
+        m = s.mount(rows, objects, theme=theme, formats=FMT)
+        geo = m.js(CORNER_JS)
+        img = Image.open(BytesIO(m.page.screenshot())).convert('RGB')
+        what = f'{theme}{" cell border 3/12" if cellborder else ""}'
+        for g in geo:
+            inner = max(0.0, g['radius'] - g['bw'])
+            c.eq((g['barR'], g['c2R']), (inner, inner), f'{what} {g["code"]}: bracket radii = tile inner radius {inner}')
+            if theme != 'hc':
+                continue
+            # HC: border and bracket are both foreground; along each corner diagonal they must form ONE light band.
+            x0, y0, x1, y1 = round(g['x']), round(g['y']), round(g['x'] + g['w']) - 1, round(g['y'] + g['h']) - 1
+            # 10 px: border + bracket + the gap a notch would leave; the eyebrow text starts beyond it.
+            tl = [(x0 + i, y0 + i) for i in range(10)]
+            br = [(x1 - i, y1 - i) for i in range(10)]
+            c.eq(light_runs(img, tl), 1, f'{what} {g["code"]}: top-left corner diagonal is one light band (no notch)')
+            c.eq(light_runs(img, br), 1, f'{what} {g["code"]}: bottom-right corner diagonal is one light band (no notch)')
+        c.clean(m, what)
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright
