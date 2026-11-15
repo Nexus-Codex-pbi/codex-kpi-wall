@@ -1257,7 +1257,7 @@ export class Visual implements IVisual {
         };
         let cur = w.endTip;
         const show = (i: number, x: number, y: number) => {
-            const tip = w.tips[i];
+            const tip = w.tip(i);
             if (!tip) return;
             this.tileTipOpen = true;
             this.tooltipService.show({ coordinates: [x, y], isTouchEvent: false, dataItems: tip.items, identities: tip.identities });
@@ -1286,13 +1286,13 @@ export class Visual implements IVisual {
                 e.stopPropagation();
                 const [x, y] = centre();
                 this.selectionManager.showContextMenu(w.regionId, { x, y });
-            } else if (w.tips.length > 1 && (key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End")) {
+            } else if (w.tipCount > 1 && (key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End")) {
                 // Step the tooltip through the periods; consumed only when the
                 // tile has more than one point.
                 e.preventDefault();
                 e.stopPropagation();
-                cur = key === "Home" ? 0 : key === "End" ? w.tips.length - 1
-                    : key === "ArrowLeft" ? Math.max(0, cur - 1) : Math.min(w.tips.length - 1, cur + 1);
+                cur = key === "Home" ? 0 : key === "End" ? w.tipCount - 1
+                    : key === "ArrowLeft" ? Math.max(0, cur - 1) : Math.min(w.tipCount - 1, cur + 1);
                 const [x, y] = centre();
                 show(cur, x, y);
             }
@@ -1305,12 +1305,12 @@ export class Visual implements IVisual {
         el.addEventListener("blur", hide, { signal });
         el.addEventListener("mousemove", (e: MouseEvent) => {
             let i = w.endTip;
-            if (w.trend && w.tips.length > 1) {
+            if (w.trend && w.tipCount > 1) {
                 const r = w.trend.getBoundingClientRect();
                 if (r.width > 0 && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6) {
                     const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
                     let best = Infinity;
-                    w.tips.forEach((t, k) => { const d = Math.abs(t.x - f); if (d < best) { best = d; i = k; } });
+                    w.tipX.forEach((x, k) => { const d = Math.abs(x - f); if (d < best) { best = d; i = k; } });
                 }
             }
             show(i, e.clientX, e.clientY);

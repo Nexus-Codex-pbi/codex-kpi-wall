@@ -47,7 +47,13 @@ export interface TileTip {
 export interface TileWire {
     regionId: ISelectionId;
     ariaLabel: string;
-    tips: TileTip[];
+    /** Number of points (one tooltip each). */
+    tipCount: number;
+    /** Horizontal position of each point across the trend, 0..1; -1 static. */
+    tipX: number[];
+    /** The tooltip at point i, built on first show and kept: building every
+     *  point's tooltip up front cost seconds at 100 regions x 120 points. */
+    tip: (i: number) => TileTip | null;
     /** The endpoint tooltip (focus and pointer-off-trend show this one). */
     endTip: number;
     focusRing: string;
@@ -396,11 +402,18 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
     }
     if (dim) { if (hc) el.classList.add("kw-tile-dim"); else el.style.opacity = "0.35"; }
 
-    const tips: TileTip[] = r.obs.map((p, i) => {
-        const t = tipFor(ctx, cols, model, r, p, i === r.obs.length - 1);
-        t.x = cols.time ? xOf(i, r.obs.length) : -1;
+    const tipX = r.obs.map((_, i) => cols.time ? xOf(i, r.obs.length) : -1);
+    const tipCache: Array<TileTip | undefined> = [];
+    const tip = (i: number): TileTip | null => {
+        if (i < 0 || i >= r.obs.length) return null;
+        let t = tipCache[i];
+        if (!t) {
+            t = tipFor(ctx, cols, model, r, r.obs[i], i === r.obs.length - 1);
+            t.x = tipX[i];
+            tipCache[i] = t;
+        }
         return t;
-    });
+    };
     const name = r.place ? `${r.place.code}, ${regionTitle(r)}` : r.label;
     const shown = isEmpty ? ctx.text("TileMap_NoData") : (ctx.style === "signedTrend" && !textMode ? signedHeadline(ctx, reading as number, cols) : headline);
     let aria = `${name}: ${shown}`;
@@ -409,8 +422,10 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
     ctx.wire(el, {
         regionId: ctx.selectionId([cols.label], r.firstRow),
         ariaLabel: aria,
-        tips,
-        endTip: tips.length - 1,
+        tipCount: r.obs.length,
+        tipX,
+        tip,
+        endTip: r.obs.length - 1,
         focusRing: hc ? ctx.fg : accentToken(ctx.theme),
         baseBorder: out.baseBorder,
         baseShadow: out.baseShadow,
