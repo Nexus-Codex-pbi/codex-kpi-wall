@@ -193,7 +193,6 @@
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    min-height: 100%;
     height: 100%;
 }
 .kw-map-root .codex-visual-title { flex: 0 0 auto; }
@@ -209,3 +208,145 @@
 }
 .kw-map-state-title { font-size: 15px; font-weight: 700; }
 .kw-map-state-body { font-size: 12px; max-width: 420px; }
+
+/* Notices, overflow caption and key lines: wall-level text, wrapping at word
+ * boundaries only (never break-all / anywhere). */
+.kw-map-notices, .kw-map-key {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 14px;
+}
+.kw-map-notices { padding-top: 10px; padding-left: 16px; }
+.kw-map-notice, .kw-map-key-line, .kw-map-overflow-caption {
+    font-size: 11.5px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+.kw-map-key { padding-bottom: 8px; }
+.kw-map-overflow { flex: 0 0 auto; }
+.kw-map-overflow-caption {
+    padding: 2px 14px 6px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+/* The map: a CSS grid of the layout's columns x rows; track sizes are set
+ * inline (minmax(<measured min>, 1fr)) so it fills the root and scrolls below
+ * the minimum. */
+.kw-map {
+    flex: 1 0 auto;
+    display: grid;
+    box-sizing: border-box;
+    width: 100%;
+}
+.kw-map-overflow-row {
+    display: grid;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+/* A tile is a .kw-card (so the context menu and root click resolve it), sized
+ * by its grid cell rather than the Card grid's 158px card. */
+.kw-map .kw-tile, .kw-map-overflow-row .kw-tile {
+    min-height: 0;
+    min-width: 0;
+    padding: 8px 10px;
+    gap: 4px;
+    border-radius: 8px;
+    justify-content: flex-start;
+}
+.kw-tile .kw-tile-head {
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+.kw-tile .kw-tile-eye {
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    flex: 0 0 auto;
+    overflow: visible;
+    text-overflow: clip;
+}
+/* Overflow labels wrap (at word boundaries, up to their natural lines) and add
+ * no width of their own, so a long label never widens the column. */
+.kw-tile .kw-tile-eye-wrap {
+    flex: 1 1 auto;
+    width: 0;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: normal;
+    line-height: 1.25;
+}
+.kw-tile-over .kw-tile-head { flex-wrap: wrap; row-gap: 2px; }
+.kw-tile-over .kw-tile-eye-wrap { flex: 1 1 100%; }
+.kw-tile .kw-tile-dup {
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: normal;
+}
+.kw-tile .kw-tile-val {
+    font-weight: 700;
+    font-feature-settings: "tnum";
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    line-height: 1.1;
+}
+.kw-tile .kw-tile-val-a, .kw-tile .kw-tile-val-c {
+    margin-left: auto;
+    font-size: 15px;
+    text-align: right;
+}
+.kw-tile .kw-tile-val-b { font-size: 21px; }
+.kw-tile .kw-tile-nd { font-weight: 600; font-size: 12px; }
+.kw-tile .kw-tile-glyph { margin-right: 3px; font-size: 0.8em; }
+
+/* A trend never sizes its tile: zero height, it flexes into the space the
+ * grid row gives the tile, down to its minimum. */
+.kw-tile .kw-trend {
+    display: block;
+    flex: 1 1 18px;
+    width: 100%;
+    height: 0;
+    min-height: 18px;
+    overflow: visible;
+}
+.kw-tile-c .kw-cols { min-height: 34px; }
+.kw-measuring .kw-trend, .kw-measuring .kw-tile-eye-wrap { display: none; }
+
+/* B: the Wall's card chrome at tile scale. */
+.kw-tile-b .kw-tile-dot { width: 8px; height: 8px; margin-left: auto; align-self: center; }
+.kw-tile-b .kw-tile-foot { gap: 6px; }
+.kw-tile-b .kw-tile-pill { font-size: 10.5px; padding: 1px 7px; }
+.kw-tile-b .kw-tile-src, .kw-tile-b .kw-tile-sub { font-size: 10.5px; white-space: nowrap; }
+.kw-tile-b .kw-tile-strip { margin-top: 2px; }
+.kw-tile-b .kw-tile-strip span { height: 4px; }
+.kw-tile-b.kw-cornerBracket .kw-bar {
+    width: 18px; height: 18px;
+    border-top-width: 2px; border-left-width: 2px;
+    border-radius: 8px 0 0 0;
+}
+.kw-tile-b .kw-corner2 {
+    width: 18px; height: 18px;
+    border-bottom-width: 2px; border-right-width: 2px;
+    border-radius: 0 0 8px 0;
+}
+.kw-tile-b.kw-flat .kw-bar { width: 3px; }
+.kw-tile-b.kw-glassTube .kw-bar { width: 4px; left: 3px; top: 8px; bottom: 8px; }
+.kw-tile-b.kw-glassTube .kw-bar::after { left: 1px; width: 1.2px; }
+.kw-tile-b { padding-left: 12px; }
+
+/* High contrast: no opacity anywhere. Focus is a foreground ring; a dimmed
+ * (non-contributing or non-selected) tile carries a dashed inner outline. */
+.kw-map-hc .kw-tile:focus-visible {
+    outline-style: none;
+    box-shadow: 0 0 0 3px var(--kw-ring);
+}
+.kw-map-hc .kw-tile.kw-tile-dim,
+.kw-map-hc .kw-tile.kw-tile-dim:focus-visible {
+    outline: 1px dashed var(--kw-ring);
+    outline-offset: -5px;
+}

@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Write tests/fixtures_tile.json: Geographic tiles fixtures for screenshots, the overlap check and the
+tile cases. Data is synthetic and deterministic (no external or ABS data): a "net new accounts" series
+per Australian state or territory over 12 quarters.
+
+  python3 tests/make_tile_fixtures.py
+"""
+import json
+import math
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+STATES = ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'NT', 'ACT']
+# Scale and drift per state, so A shows both signs and C shows large and small flows.
+SHAPE = {'NSW': (-1400, -60), 'VIC': (-600, 40), 'QLD': (2600, 30), 'SA': (-220, 15),
+         'WA': (900, -55), 'TAS': (60, -12), 'NT': (-140, 4), 'ACT': (0, 0)}
+QUARTERS = [f'@@date:{2023 + (m // 12)}-{m % 12 + 1:02d}-01' for m in range(3, 3 + 36, 3)]
+FMT = {'value': '#,0', 'target': '#,0', 'changeValue': '#,0'}
+TYPES = {'timeAxis': 'dateTime'}
+
+
+def series(code):
+    base, drift = SHAPE[code]
+    out = []
+    for i in range(len(QUARTERS)):
+        wobble = math.sin(i * 1.3 + len(code)) * (abs(base) * 0.35 + 40)
+        out.append(int(round(base + drift * i + wobble)))
+    if code == 'ACT':
+        out[-1] = 0  # a zero latest period: no sign, muted
+    return out
+
+
+def trend_rows(codes=STATES, label=lambda c: c, target=None):
+    rows = []
+    for c in codes:
+        for q, v in zip(QUARTERS, series(c)):
+            row = {'cardLabel': label(c), 'timeAxis': q, 'value': v}
+            if target and c in target:
+                row['target'] = target[c]
+            rows.append(row)
+    return rows
+
+
+def tile(style, **extra):
+    obj = {'tileMap': {'mode': 'tileMap', 'style': style}}
+    for k, v in extra.items():
+        obj['tileMap'][k] = v
+    return obj
+
+
+def fixtures():
+    f = {}
+    for style, short in (('signedTrend', 'a'), ('wallCards', 'b'), ('sharedColumns', 'c')):
+        f[f'tile-{short}'] = {'rows': trend_rows(), 'objects': tile(style), 'formats': FMT, 'types': TYPES}
+        static = [{'cardLabel': c, 'value': series(c)[-1]} for c in STATES]
+        f[f'tile-{short}-static'] = {'rows': static, 'objects': tile(style), 'formats': FMT}
+        over = trend_rows(['NSW', 'VIC', 'QLD', 'WA'], label=lambda c: {'NSW': 'New South Wales', 'VIC': 'AU-VIC'}.get(c, c))
+        extra_regions = []
+        for name, code in (('NSW', 'NSW'), ('New Zealand', 'SA'), ('Jervis Bay Territory and other external territories', 'TAS')):
+            for q, v in zip(QUARTERS, series(code)):
+                extra_regions.append({'cardLabel': name, 'timeAxis': q, 'value': v})
+        f[f'tile-{short}-overflow'] = {'rows': over + extra_regions, 'objects': tile(style), 'formats': FMT, 'types': TYPES}
+        capped = []
+        for c in ('NSW', 'QLD', 'WA'):
+            for t in range(130):
+                capped.append({'cardLabel': c, 'timeAxis': t + 1, 'value': int(round(math.sin(t / 9 + len(c)) * 500 + (t - 60) * 3))})
+        f[f'tile-{short}-capped'] = {'rows': capped, 'objects': tile(style), 'formats': FMT, 'types': {'timeAxis': 'numeric'}, 'segment': True}
+        f[f'tile-{short}-long'] = {'rows': trend_rows(label=lambda c: f'  {c.lower()}  '), 'objects': tile(style),
+                                    'formats': {'value': '#,0.00'}, 'types': TYPES}
+    # B with targets and a bound Change Value (+ label on one region).
+    rows = trend_rows(target={'NSW': 500, 'QLD': 2000, 'WA': 1200, 'SA': 100})
+    for r in rows:
+        r['changeValue'] = r['value'] // 10
+        if r['cardLabel'] == 'QLD':
+            r['changeLabel'] = 'strong'
+    f['tile-b-bound'] = {'rows': rows, 'objects': tile('wallCards', directionLogic='upIsGood'), 'formats': FMT, 'types': TYPES}
+    # Cross-highlight: TAS and NT do not contribute.
+    rows = trend_rows()
+    for r in rows:
+        if r['cardLabel'] not in ('TAS', 'NT'):
+            r['valueHL'] = int(r['value'] * 0.6)
+    for style, short in (('signedTrend', 'a'), ('wallCards', 'b'), ('sharedColumns', 'c')):
+        f[f'tile-{short}-highlight'] = {'rows': rows, 'objects': tile(style), 'formats': FMT, 'types': TYPES, 'highlight': True}
+    # C: every value zero.
+    f['tile-c-zero'] = {'rows': [dict(r, value=0) for r in trend_rows()], 'objects': tile('sharedColumns'), 'formats': FMT, 'types': TYPES}
+    # States.
+    f['tile-state-texttime'] = {'rows': [{'cardLabel': 'NSW', 'timeAxis': 'Q1', 'value': 1}, {'cardLabel': 'VIC', 'timeAxis': 'Q2', 'value': 2}],
+                                'objects': tile('signedTrend'), 'types': {'timeAxis': 'text'}}
+    f['tile-state-mismatch'] = {'rows': trend_rows(['NSW', 'VIC']), 'objects': {}, 'formats': FMT, 'types': TYPES}
+    return f
+
+
+def main():
+    out = HERE / 'fixtures_tile.json'
+    out.write_text(json.dumps(fixtures(), indent=1, sort_keys=True) + '\n')
+    print(f'wrote {out.name}: {len(fixtures())} fixtures')
+
+
+if __name__ == '__main__':
+    main()

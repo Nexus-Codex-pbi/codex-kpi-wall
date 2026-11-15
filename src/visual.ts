@@ -40,6 +40,7 @@ import { LicenseGate } from "./shared/licensing";
 import { formatModelNumber } from "./shared/numberFormat";
 import { buildTileModel, TileModel, ChangeSource } from "./tileMap";
 import { TILE_LAYOUTS, AU_LAYOUT } from "./tileLayouts";
+import { renderTileMap, TileCtx, TileWire, TileDirection } from "./tileMapRenderers";
 
 /** Luminance theme pick off the shared Background card (suite idiom). */
 function themeFor(hex: string): Theme {
@@ -165,6 +166,12 @@ export class Visual implements IVisual {
     /** Created lazily on the tile-mode path only, so the legacy host call log
      *  is unchanged (no createLocalizationManager call in Card grid). */
     private localization: powerbi.extensibility.ILocalizationManager | null = null;
+    /** Per tile, in register order: dimmed by a cross-highlight it does not
+     *  contribute to (the ring must not undo that). */
+    private tileDim: boolean[] = [];
+    /** True while a tooltip this visual opened (pointer or keyboard) may be
+     *  showing, so Escape is consumed ONLY when it dismissed something. */
+    private tileTipOpen = false;
 
 
     constructor(options: VisualConstructorOptions) {
@@ -1144,19 +1151,188 @@ export class Visual implements IVisual {
             this.renderTileState(wrap, key, { rejected: model.notices.rejectedTime });
             return;
         }
-        const map = document.createElement("div");
-        map.className = "kw-map";
-        wrap.appendChild(map);
-        void theme; void codex; void focusedKey;
+        if (model.regions.length === 0) {
+            this.renderTileState(wrap, "TileMap_State_NoRows");
+            return;
+        }
+        this.tileDim = [];
+        this.tileTipOpen = false;
+        renderTileMap(this.tileCtx(theme, codex), dv as DataView, model, wrap);
+        // Escape: a root listener on the cardEvents signal, tile mode only.
+        // Consumed only when it actually dismissed a tooltip this visual opened.
+        this.rootDiv.addEventListener("keydown", (e: KeyboardEvent) => {
+            if (e.key !== "Escape" || !this.tileTipOpen) return;
+            this.tooltipService.hide({ isTouchEvent: false, immediately: true });
+            this.tileTipOpen = false;
+            e.preventDefault();
+            e.stopPropagation();
+        }, { signal: this.cardEvents.signal });
+        this.syncSelectionFromHost();
+        if (focusedKey != null) {
+            const focused = this.cardKeys.indexOf(focusedKey);
+            if (focused >= 0) this.cardEls[focused].focus({ preventScroll: true });
+        }
+    }
+
+    /** Everything the tile renderers need from the visual, built once per
+     *  render. The helpers are the Card grid's own (formatValue,
+     *  formatExplicit, formatChange, applyTypography, targetBand), reached
+     *  through this object so renderCard is never called with altered state. */
+    private tileCtx(theme: Theme, codex: ResolvedCodexTheme): TileCtx {
+        const t = this.formattingSettings.tileMap;
+        const hc = this.isHighContrast;
+        const surf = surfaceTokens(theme);
+        const dir = String(t?.directionLogic?.value?.value ?? "neutral");
+        // The per-cell border, resolved exactly as renderCard resolves it.
+        const cellBorder = this.cellBorderPaint;
+        const cellBorderHex = this.formattingSettings.cellBorder?.color.value?.value ?? "";
+        const cellChrome = forcedChrome(cellBorderHex, surf.border, codex, cellBorderHex.toLowerCase() === BORDER_DEFAULT_HEX);
+        const borderColor = hc ? this.hcForeground
+            : !cellBorder ? surf.border
+            : cellChrome === cellBorderHex ? cellBorder.colorCss
+            : cellChrome;
+        const ink = this.wallInk(surfaceTokens("light").text);
+        return {
+            theme, codex, hc, fg: this.hcForeground, bg: this.hcBackground,
+            s: this.formattingSettings,
+            style: tileStyleOf(t),
+            showTrend: t?.showTrend?.value !== false,
+            direction: (dir === "upIsGood" || dir === "downIsGood" ? dir : "neutral") as TileDirection,
+            highlightActive: this.highlightActive,
+            wallInk: ink,
+            wallMuted: mutedInk(ink, this.wallSurfaceHex),
+            border: { width: cellBorder ? cellBorder.width : (hc ? 2 : 1), color: borderColor, radius: cellBorder ? cellBorder.radius : null },
+            gap: this.formattingSettings.layout.cardGap.value ?? 14,
+            locale: this.host?.locale,
+            text: (key, vars) => this.tileText(key, vars),
+            formatModel: (n, format) => this.formatValue(n, format),
+            formatExplicit: (n, type) => this.formatExplicit(n, type),
+            formatChangeBound: (cv, format) => this.formatChange(cv, format),
+            valueFormatType: () => this.valueFormatType(),
+            applyTypography: (el, style, weights) => this.applyTypography(el, style, weights),
+            targetBand: (reading, target, direction) => this.targetBand(reading, target, direction),
+            selectionId: (columns, row) => {
+                let b = this.host.createSelectionIdBuilder();
+                for (const c of columns) b = b.withCategory(c, row);
+                return b.createSelectionId();
+            },
+            keyOf: id => this.keyOf(id),
+            wire: (el, w) => this.wireTile(el, w),
+        };
+    }
+
+    /** Registers a tile in the per-cell registers (so the context-menu
+     *  resolver and the root click work unchanged) and wires pointer,
+     *  keyboard and tooltip behaviour. Points are not separately selectable:
+     *  clicks, Enter and Space select the REGION. */
+    private wireTile(el: HTMLDivElement, w: TileWire): void {
+        this.cardEls.push(el);
+        this.cardIds.push(w.regionId);
+        this.cardKeys.push(this.keyOf(w.regionId));
+        this.cardBaseBorder.push(w.baseBorder);
+        this.cardBaseShadow.push(w.baseShadow);
+        this.tileDim.push(w.dim);
+        const signal = this.cardEvents.signal;
+        const selectionComplete = (ids: ISelectionId[]) => {
+            if (!signal.aborted) this.setSelectedKeys(ids);
+        };
+        let cur = w.endTip;
+        const show = (i: number, x: number, y: number) => {
+            const tip = w.tips[i];
+            if (!tip) return;
+            this.tileTipOpen = true;
+            this.tooltipService.show({ coordinates: [x, y], isTouchEvent: false, dataItems: tip.items, identities: tip.identities });
+        };
+        const hide = () => {
+            this.tileTipOpen = false;
+            this.tooltipService.hide({ isTouchEvent: false, immediately: false });
+        };
+        const centre = (): [number, number] => {
+            const rect = el.getBoundingClientRect();
+            return [rect.left + rect.width / 2, rect.top + rect.height / 2];
+        };
+        el.tabIndex = 0;
+        el.setAttribute("role", "button");
+        el.setAttribute("aria-label", w.ariaLabel);
+        el.style.outlineColor = w.focusRing;
+        el.style.setProperty("--kw-ring", w.focusRing);
+        el.addEventListener("keydown", (e: KeyboardEvent) => {
+            const key = e.key;
+            if (key === "Enter" || key === " " || key === "Spacebar") {
+                e.preventDefault();
+                e.stopPropagation();
+                this.selectionManager.select(w.regionId, e.ctrlKey || e.metaKey).then(selectionComplete);
+            } else if (key === "ContextMenu" || (e.shiftKey && key === "F10")) {
+                e.preventDefault();
+                e.stopPropagation();
+                const [x, y] = centre();
+                this.selectionManager.showContextMenu(w.regionId, { x, y });
+            } else if (w.tips.length > 1 && (key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End")) {
+                // Step the tooltip through the periods; consumed only when the
+                // tile has more than one point.
+                e.preventDefault();
+                e.stopPropagation();
+                cur = key === "Home" ? 0 : key === "End" ? w.tips.length - 1
+                    : key === "ArrowLeft" ? Math.max(0, cur - 1) : Math.min(w.tips.length - 1, cur + 1);
+                const [x, y] = centre();
+                show(cur, x, y);
+            }
+        }, { signal });
+        el.addEventListener("focus", () => {
+            cur = w.endTip;
+            const [x, y] = centre();
+            show(cur, x, y);
+        }, { signal });
+        el.addEventListener("blur", hide, { signal });
+        el.addEventListener("mousemove", (e: MouseEvent) => {
+            let i = w.endTip;
+            if (w.trend && w.tips.length > 1) {
+                const r = w.trend.getBoundingClientRect();
+                if (r.width > 0 && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6) {
+                    const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+                    let best = Infinity;
+                    w.tips.forEach((t, k) => { const d = Math.abs(t.x - f); if (d < best) { best = d; i = k; } });
+                }
+            }
+            show(i, e.clientX, e.clientY);
+        }, { signal });
+        el.addEventListener("mouseleave", hide, { signal });
+        el.addEventListener("click", (e: MouseEvent) => {
+            this.selectionManager.select(w.regionId, e.ctrlKey || e.metaKey).then(selectionComplete);
+            e.stopPropagation();
+        }, { signal });
     }
 
     /** The tile-mode selection ring, reached only through applySelectionRing's
      *  early branch while tileMapActive. */
     private applyTileRing(): void {
+        const codex = this.codex;
+        const theme: Theme = codex ? codex.theme : "light";
+        const hc = this.isHighContrast;
+        const accToken = accentToken(theme);
+        const acc = hc ? this.hcForeground : codex ? neonColorFor(accToken, codex) : accToken;
+        const ringGlow = codex?.neon ? codex.glow : 70;
+        const sel = this.cardKeys.map(k => k !== "" && this.selectedKeys.has(k));
+        const any = sel.some(x => x);
         this.cardEls.forEach((el, i) => {
             if (!el) return;
-            const sel = this.cardKeys[i] !== "" && this.selectedKeys.has(this.cardKeys[i]);
-            el.setAttribute("aria-pressed", sel ? "true" : "false");
+            const on = sel[i];
+            const base = this.cardBaseShadow[i] ?? "";
+            const dimmed = !!this.tileDim[i] || (!this.highlightActive && any && !on);
+            if (hc) {
+                // High contrast: never opacity. Selection is a 3px foreground
+                // outline; a dimmed tile gets a dashed inner outline.
+                el.style.outline = on ? `3px solid ${this.hcForeground}` : "";
+                el.style.outlineOffset = on ? "2px" : "";
+                el.classList.toggle("kw-tile-dim", dimmed && !on);
+            } else {
+                el.style.boxShadow = on
+                    ? `0 0 0 1px ${acc}${theme === "dark" ? `, 0 0 14px ${toRgba(acc, ringGlow)}` : ""}${base ? `, ${base}` : ""}`
+                    : base;
+                el.style.borderColor = on ? acc : (this.cardBaseBorder[i] ?? "");
+                if (!this.highlightActive) el.style.opacity = any && !on ? "0.55" : "1";
+            }
+            el.setAttribute("aria-pressed", on ? "true" : "false");
         });
     }
 

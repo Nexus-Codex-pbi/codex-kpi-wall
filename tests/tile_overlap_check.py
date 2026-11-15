@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""P10: overlap and clipping check for Geographic tiles.
+
+Runs every fixture in tests/fixtures_tile.json (or --fixtures) in every style x light, dark and high
+contrast x narrow 360x520 and wide 1024x560 (HC at both), mounted through the real bundle and mock host,
+and asserts on the laid-out DOM:
+  1. no text overlaps other text (per text node, client rects of a Range; 0.5px tolerance);
+  2. no text is clipped by its own tile (every text rect inside the tile's border box);
+  3. no word is split across lines (each word's Range has exactly one client rect);
+  4. no rendered text equals a resource key from stringResources/en-US/resources.resjson;
+  5. no NaN or Infinity in any SVG attribute;
+  6. at wide, the map's box spans at least 95% of the root's width or height.
+State fixtures (no .kw-map) are checked for 1-5 only.
+
+  python3 tests/tile_overlap_check.py [--fixtures a,b] [--jobs N] [--inject-css CSS]
+--inject-css adds a stylesheet after mount: the sensitivity control (forced overlap, split words, clipping,
+an under-filled map) must turn this check red; see tests/README.md.
+Prints one line per finding and `OVERLAP: <cases> cases, <findings> findings`; exit 0 clean, 1 findings,
+2 harness error (never reported as clean).
+"""
+import argparse
+import json
+import os
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import render  # noqa: E402  (the harness's own page and config helpers)
+
+STYLES = ('signedTrend', 'wallCards', 'sharedColumns')
+
+CHECK_JS = r"""
+(keys) => {
+  const out = [];
+  const root = document.querySelector('.codex-visual-root');
+  const texts = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    const s = n.textContent;
+    if (!s || !s.trim()) continue;
+    const el = n.parentElement;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const rects = Array.from(range.getClientRects()).filter(r => r.width > 0 && r.height > 0);
+    if (!rects.length) continue;
+    texts.push({ node: n, el, s, rects });
+    if (keys.includes(s.trim())) out.push(`resource key rendered as text: ${s.trim()}`);
+    // 3: one client rect per word
+    const re = /\S+/g; let m;
+    while ((m = re.exec(s))) {
+      const wr = document.createRange();
+      wr.setStart(n, m.index); wr.setEnd(n, m.index + m[0].length);
+      const wrs = Array.from(wr.getClientRects()).filter(r => r.width > 0 && r.height > 0);
+      if (wrs.length > 1) out.push(`word split across lines: "${m[0]}" in "${s.trim().slice(0, 60)}"`);
+    }
+    // 2: clipped by its own tile
+    const tile = el.closest('.kw-tile');
+    if (tile) {
+      const t = tile.getBoundingClientRect();
+      for (const r of rects) {
+        if (r.left < t.left - 0.5 || r.right > t.right + 0.5 || r.top < t.top - 0.5 || r.bottom > t.bottom + 0.5) {
+          out.push(`text clipped by its tile: "${s.trim().slice(0, 60)}" rect ${[r.left, r.top, r.right, r.bottom].map(Math.round)} tile ${[t.left, t.top, t.right, t.bottom].map(Math.round)}`);
+          break;
+        }
+      }
+      // An ellipsis on an element that overflows is clipping too.
+      if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible')
+        out.push(`text overflows its element: "${s.trim().slice(0, 60)}" (${el.scrollWidth} > ${el.clientWidth})`);
+    }
+  }
+  // 1: text over text
+  for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
+    for (const a of texts[i].rects) for (const b of texts[j].rects) {
+      const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (x > 0.5 && y > 0.5) { out.push(`text overlap: "${texts[i].s.trim().slice(0, 40)}" x "${texts[j].s.trim().slice(0, 40)}"`); }
+    }
+  }
+  // 5: SVG attributes
+  for (const el of root.querySelectorAll('svg, svg *')) {
+    for (const a of el.attributes) if (/NaN|Infinity/.test(a.value)) out.push(`SVG ${el.tagName} ${a.name}="${a.value.slice(0, 60)}"`);
+  }
+  // 6: fill
+  const map = root.querySelector('.kw-map');
+  const rr = root.getBoundingClientRect();
+  const fill = map ? (() => { const m = map.getBoundingClientRect(); return { w: m.width / rr.width, h: m.height / rr.height }; })() : null;
+  return { findings: Array.from(new Set(out)), fill, tiles: root.querySelectorAll('.kw-tile').length, texts: texts.length };
+}
+"""
+
+
+def cases_for(fixtures, names):
+    out = []
+    for fx in names:
+        styles = STYLES if fixtures[fx].get('objects', {}).get('tileMap', {}).get('mode') == 'tileMap' else (None,)
+        for style in styles:
+            for theme in ('light', 'dark', 'hc'):
+                for vp in ('narrow', 'wide'):
+                    out.append((fx, style, theme, vp))
+    return out
+
+
+def _worker(batch):
+    from playwright.sync_api import sync_playwright
+    cases, fixtures, bundle, keys, inject = batch
+    results = []
+    with sync_playwright() as runner:
+        browser = runner.chromium.launch(executable_path=render.CHROME, headless=True, args=['--no-sandbox'])
+        for fx, style, theme, vp in cases:
+            name = f'{fx}__{style or "-"}__{theme}__{vp}'
+            width, height = render.VIEWPORTS[vp]
+            overlay = {'tileMap': {'style': style}} if style else {}
+            config = render.mount_config(fixtures[fx], theme, width, height, overlay)
+            context, page, errors = render.make_page(browser, width, height, Path(bundle))
+            try:
+                page.evaluate('c => KW.mountVisual(c)', config)
+                page.evaluate('KW.settle()')
+                if inject:
+                    page.add_style_tag(content=inject)
+                r = page.evaluate(CHECK_JS, keys)
+                f = list(r['findings'])
+                if vp == 'wide' and r['fill'] is not None and max(r['fill']['w'], r['fill']['h']) < 0.95:
+                    f.append(f"map fill {r['fill']['w']:.3f} x {r['fill']['h']:.3f} of root (< 0.95 on both)")
+                if errors:
+                    f.append(f'page errors: {errors[:2]}')
+                results.append({'case': name, 'findings': f, 'fill': r['fill'], 'tiles': r['tiles'], 'texts': r['texts']})
+            except Exception as error:
+                results.append({'case': name, 'error': str(error)})
+            finally:
+                context.close()
+        browser.close()
+    return results
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--fixtures', default='')
+    ap.add_argument('--fixture-file', default='fixtures_tile.json')
+    ap.add_argument('--jobs', type=int, default=int(os.environ.get('KW_JOBS', '12')))
+    ap.add_argument('--json', default='')
+    ap.add_argument('--inject-css', default='')
+    args = ap.parse_args()
+    fixtures = render.load_fixtures(args.fixture_file)
+    names = args.fixtures.split(',') if args.fixtures else list(fixtures.keys())
+    bundle = render.OUT_ROOT / 'bundle' / 'visual.js'
+    if not bundle.exists():
+        print(f'missing bundle {bundle}: run node tests/build.cjs first')
+        sys.exit(2)
+    keys = list(json.loads((HERE.parent / 'stringResources' / 'en-US' / 'resources.resjson').read_text(encoding='utf-8-sig')).keys())
+    cases = cases_for(fixtures, names)
+    jobs = max(1, min(args.jobs, len(cases)))
+    results = []
+    with ProcessPoolExecutor(max_workers=jobs) as pool:
+        for part in pool.map(_worker, [(cases[i::jobs], fixtures, str(bundle), keys, args.inject_css) for i in range(jobs)]):
+            results.extend(part)
+    results.sort(key=lambda r: r['case'])
+    if args.json:
+        Path(args.json).write_text(json.dumps(results, indent=1))
+    errors = [r for r in results if 'error' in r]
+    findings = sum(len(r.get('findings', [])) for r in results)
+    for r in results:
+        for f in r.get('findings', []):
+            print(f"FINDING {r['case']}: {f}")
+        if 'error' in r:
+            print(f"ERROR {r['case']}: {r['error']}")
+    print(f'OVERLAP: {len(results)} cases, {findings} findings, {len(errors)} harness errors')
+    sys.exit(2 if errors else 1 if findings else 0)
+
+
+if __name__ == '__main__':
+    main()

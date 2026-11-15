@@ -1,0 +1,727 @@
+"use strict";
+
+/* ─── Geographic tiles: renderers (#1138) ────────────────────────────────────
+ * Draws a TileModel (src/tileMap.ts) as three styles:
+ *   A Signed trend tiles   (sign of the latest period on outline, trend, dot)
+ *   B Wall cards in place  (the Wall's own card chrome plus a trend row)
+ *   C Shared-scale columns (one symmetric scale shared by every tile)
+ * Everything visual.ts owns (formatting helpers, identities, the host's
+ * tooltip/selection services, the per-cell registers) reaches this module
+ * through a TileCtx built in visual.ts, so renderCard is neither called nor
+ * changed. Marks are batched per tile (one SVG path per series kind), so the
+ * node count grows with tiles, never with points. No innerHTML anywhere.
+ */
+
+import powerbi from "powerbi-visuals-api";
+import DataView = powerbi.DataView;
+import DataViewCategoryColumn = powerbi.DataViewCategoryColumn;
+import DataViewValueColumn = powerbi.DataViewValueColumn;
+import ISelectionId = powerbi.visuals.ISelectionId;
+import VisualTooltipDataItem = powerbi.extensibility.VisualTooltipDataItem;
+import { TileModel, TileRegionModel, TileObservation } from "./tileMap";
+import { Band, Theme, bandColor, accentToken, directionColor } from "./shared/bandEngine";
+import { surfaceTokens, mix } from "./shared/designTokens";
+import { toRgba, compositeOver, contrastInk } from "./shared/colorHelpers";
+import { neonColorFor, neonShadow, ResolvedCodexTheme, forcedInk } from "./shared/codexThemeSettings";
+import { statusGlyph } from "./shared/highContrast";
+import { VisualFormattingSettingsModel, TileStyle, marginsFor } from "./settings";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** Minimum tile size per style, from the approved drawing (px). */
+export const TILE_MIN: Record<TileStyle, { w: number; h: number }> = {
+    signedTrend: { w: 92, h: 52 },
+    wallCards: { w: 92, h: 84 },
+    sharedColumns: { w: 92, h: 68 },
+};
+
+export type TileDirection = "neutral" | "upIsGood" | "downIsGood";
+
+export interface TileTip {
+    items: VisualTooltipDataItem[];
+    identities: ISelectionId[];
+    /** Horizontal position of this point across the trend, 0..1; -1 static. */
+    x: number;
+}
+
+export interface TileWire {
+    regionId: ISelectionId;
+    ariaLabel: string;
+    tips: TileTip[];
+    /** The endpoint tooltip (focus and pointer-off-trend show this one). */
+    endTip: number;
+    focusRing: string;
+    baseBorder: string;
+    baseShadow: string;
+    /** Non-contributing under an active cross-highlight. */
+    dim: boolean;
+    trend: SVGSVGElement | null;
+}
+
+type Typo = { fontFamily?: { value?: string }; fontSize?: { value?: number };
+    bold?: { value?: boolean }; italic?: { value?: boolean }; underline?: { value?: boolean } };
+
+export interface TileCtx {
+    theme: Theme;
+    codex: ResolvedCodexTheme;
+    hc: boolean;
+    fg: string;
+    bg: string;
+    s: VisualFormattingSettingsModel;
+    style: TileStyle;
+    showTrend: boolean;
+    direction: TileDirection;
+    highlightActive: boolean;
+    /** Wall-level inks (notices, key lines, overflow caption). */
+    wallInk: string;
+    wallMuted: string;
+    border: { width: number; color: string; radius: number | null };
+    gap: number;
+    locale: string | undefined;
+    text(key: string, vars?: Record<string, string | number>): string;
+    formatModel(n: number, format: string | null): string;
+    formatExplicit(n: number, type: string): string;
+    formatChangeBound(cv: number, format: string | null): string;
+    valueFormatType(): string;
+    applyTypography(el: HTMLElement, style: Typo, weights: { on: string; off: string }): void;
+    targetBand(reading: number, target: number, direction: string): Band;
+    selectionId(cols: DataViewCategoryColumn[], row: number): ISelectionId;
+    keyOf(id: ISelectionId): string;
+    wire(el: HTMLDivElement, w: TileWire): void;
+}
+
+interface Cols {
+    label: DataViewCategoryColumn;
+    time: DataViewCategoryColumn | null;
+    value: DataViewValueColumn;
+    target: DataViewValueColumn | undefined;
+    change: DataViewValueColumn | undefined;
+    tooltips: DataViewValueColumn[];
+    valueFmt: string | null;
+    targetFmt: string | null;
+    changeFmt: string | null;
+}
+
+function colsOf(dv: DataView): Cols {
+    const cats = dv.categorical?.categories || [];
+    const vals = dv.categorical?.values || [];
+    const find = (role: string) => vals.find(v => v.source?.roles?.[role]);
+    const value = find("value") as DataViewValueColumn;
+    const target = find("target");
+    const change = find("changeValue");
+    return {
+        label: cats.find(c => c.source?.roles?.["cardLabel"]) as DataViewCategoryColumn,
+        time: cats.find(c => c.source?.roles?.["timeAxis"]) || null,
+        value, target, change,
+        tooltips: vals.filter(v => v.source?.roles?.["tooltips"]),
+        valueFmt: value?.source?.format ?? null,
+        targetFmt: target?.source?.format ?? null,
+        changeFmt: change?.source?.format ?? null,
+    };
+}
+
+function div(cls: string, parent?: HTMLElement): HTMLDivElement {
+    const el = document.createElement("div");
+    el.className = cls;
+    if (parent) parent.appendChild(el);
+    return el;
+}
+
+function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string>, parent?: Element): SVGElementTagNameMap[K] {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const k of Object.keys(attrs)) el.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(el);
+    return el;
+}
+
+/** Fixed 3-decimal coordinates; a non-finite coordinate is never written. */
+function c3(n: number): string {
+    return isFinite(n) ? (Math.round(n * 1000) / 1000).toString() : "0";
+}
+
+/** A trend SVG in a 0..100 x 0..100 box, stretched to the tile. Strokes keep
+ *  their width through vector-effect; the end dot is a zero-length round-capped
+ *  segment, so it stays round however the box is stretched. */
+function trendSvg(cls: string): SVGSVGElement {
+    return svgEl("svg", { class: cls, viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true", focusable: "false" });
+}
+
+function strokePath(svg: SVGSVGElement, d: string, stroke: string, width: number, extra: Record<string, string> = {}): void {
+    if (d === "") return;
+    svgEl("path", Object.assign({ d, fill: "none", stroke, "stroke-width": String(width), "vector-effect": "non-scaling-stroke",
+        "stroke-linejoin": "round", "stroke-linecap": "round" }, extra), svg);
+}
+
+/** Point positions along a trend: index spacing across the region's own
+ *  retained buckets (first at 0, last at 1). */
+function xOf(i: number, n: number): number {
+    return n <= 1 ? 1 : i / (n - 1);
+}
+
+/** One path for the series (a blank bucket breaks the line, never bridged),
+ *  one for the dashed zero line, one dot at the endpoint. Domain [lo, hi]
+ *  always contains 0; a zero span draws the zero line only. */
+function drawTrend(svg: SVGSVGElement, obs: TileObservation[], domain: [number, number] | null, ink: string, zeroInk: string, hc: boolean): void {
+    const n = obs.length;
+    const lo = domain ? domain[0] : 0, hi = domain ? domain[1] : 0;
+    const span = hi - lo;
+    const pad = 8;
+    const y = (v: number) => span > 0 ? (100 - pad) - (v - lo) / span * (100 - 2 * pad) : 50;
+    const zy = y(0);
+    strokePath(svg, `M0 ${c3(zy)}H100`, zeroInk, 1, { "stroke-dasharray": "2 2", class: "kw-trend-zero" });
+    if (!(span > 0)) return;
+    let d = "";
+    let pen = false;
+    for (let i = 0; i < n; i++) {
+        const v = obs[i].reading;
+        if (v == null) { pen = false; continue; }
+        const px = xOf(i, n) * 100, py = y(v);
+        if (!isFinite(px) || !isFinite(py)) { pen = false; continue; }
+        d += `${pen ? "L" : "M"}${c3(px)} ${c3(py)}`;
+        pen = true;
+    }
+    strokePath(svg, d, ink, hc ? 2 : 1.6, { class: "kw-trend-line" });
+    const end = obs[n - 1];
+    if (end && end.reading != null) {
+        const ex = xOf(n - 1, n) * 100, ey = y(end.reading);
+        strokePath(svg, `M${c3(ex)} ${c3(ey)}h0`, ink, 5, { class: "kw-trend-dot" });
+    }
+}
+
+export interface TileRenderResult {
+    /** Wall-level text shown below the map. */
+    keyLines: string[];
+}
+
+export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap: HTMLDivElement): TileRenderResult {
+    const cols = colsOf(dv);
+    const notices = noticeLines(ctx, model);
+    if (notices.length) {
+        const box = div("kw-map-notices", wrap);
+        box.setAttribute("role", "status");
+        for (const line of notices) {
+            const p = div("kw-map-notice", box);
+            p.style.color = ctx.hc ? ctx.fg : ctx.wallMuted;
+            p.textContent = line;
+        }
+    }
+
+    const map = div(`kw-map kw-map-${ctx.style}`, wrap);
+    map.classList.toggle("kw-map-hc", ctx.hc);
+    map.style.gap = `${ctx.gap}px`;
+    map.style.padding = `${Math.max(8, ctx.gap)}px`;
+    map.setAttribute("role", "group");
+    map.setAttribute("aria-label", ctx.text("TileMap_Map_Label", { country: model.layout.countryName }));
+    const keyState = { computed: false };
+    const tiles: HTMLDivElement[] = [];
+    for (const r of model.placed) {
+        const tile = renderTile(ctx, cols, model, r, keyState);
+        tile.style.gridColumn = String((r.place as { col: number }).col + 1);
+        tile.style.gridRow = String((r.place as { row: number }).row + 1);
+        map.appendChild(tile);
+        tiles.push(tile);
+    }
+
+    let over: HTMLDivElement | null = null;
+    const overTiles: HTMLDivElement[] = [];
+    if (model.overflow.length) {
+        const section = div("kw-map-overflow", wrap);
+        const cap = div("kw-map-overflow-caption", section);
+        cap.style.color = ctx.hc ? ctx.fg : ctx.wallMuted;
+        cap.textContent = ctx.text("TileMap_Overflow_Caption", { count: model.overflow.length, country: model.layout.countryName });
+        over = div(`kw-map-overflow-row kw-map-${ctx.style}`, section);
+        over.classList.toggle("kw-map-hc", ctx.hc);
+        over.style.gap = `${ctx.gap}px`;
+        over.style.padding = `0 ${Math.max(8, ctx.gap)}px ${Math.max(8, ctx.gap)}px`;
+        for (const r of model.overflow) {
+            const tile = renderTile(ctx, cols, model, r, keyState);
+            over.appendChild(tile);
+            overTiles.push(tile);
+        }
+    }
+
+    const keyLines: string[] = [];
+    if (ctx.style === "signedTrend") keyLines.push(ctx.text("TileMap_Key_A"));
+    if (ctx.style === "sharedColumns") {
+        keyLines.push(model.cDomain.zero ? ctx.text("TileMap_Key_C_Zero")
+            : ctx.text("TileMap_Key_C", { M: headlineOf(ctx, model.cDomain.M, null, cols) }));
+    }
+    if (ctx.style === "wallCards" && keyState.computed) keyLines.push(ctx.text("TileMap_Key_B"));
+    if (keyLines.length) {
+        const key = div("kw-map-key", wrap);
+        for (const line of keyLines) {
+            const p = div("kw-map-key-line", key);
+            p.style.color = ctx.hc ? ctx.fg : ctx.wallMuted;
+            p.textContent = line;
+        }
+    }
+
+    fitTracks(ctx, model, map, tiles, over, overTiles);
+    return { keyLines };
+}
+
+/** Each bound overflows into its own notice; host reduction is separate. */
+function noticeLines(ctx: TileCtx, model: TileModel): string[] {
+    const n = model.notices;
+    const out: string[] = [];
+    if (n.segment) out.push(ctx.text("TileMap_Notice_Segment"));
+    if (n.droppedRows > 0) out.push(ctx.text("TileMap_Notice_Rows", { shown: n.inputRows - n.droppedRows, total: n.inputRows }));
+    if (n.droppedRegions > 0) out.push(ctx.text("TileMap_Notice_Regions", { shown: n.totalRegions - n.droppedRegions, total: n.totalRegions }));
+    if (n.cappedRegions > 0) out.push(ctx.text("TileMap_Notice_Points", { regions: n.cappedRegions, dropped: n.droppedPoints }));
+    if (n.slotClipped > 0 && ctx.style === "sharedColumns") out.push(ctx.text("TileMap_Notice_Slots", { dropped: n.slotClipped }));
+    if (n.duplicates > 0) out.push(ctx.text("TileMap_Notice_Duplicates", { count: n.duplicates }));
+    if (n.rejectedTime > 0) out.push(ctx.text("TileMap_Notice_Rejected", { count: n.rejectedTime }));
+    if (model.noMatch) out.push(ctx.text("TileMap_Notice_NoMatch", { country: model.layout.countryName }));
+    return out;
+}
+
+/** The headline of a reading: Text format prints the delivered value; Model
+ *  format uses the Value's own format; an explicit format overrides. */
+function headlineOf(ctx: TileCtx, n: number, raw: powerbi.PrimitiveValue | null | undefined, cols: Cols): string {
+    const type = ctx.valueFormatType();
+    if (type === "text" && raw !== undefined) return raw == null ? "" : String(raw);
+    return type === "auto" || type === "text" ? ctx.formatModel(n, cols.valueFmt) : ctx.formatExplicit(n, type);
+}
+
+function textReading(ctx: TileCtx, p: TileObservation | null): string | null {
+    if (!p) return null;
+    const raw = p.highlighting ? p.highlight : p.rawReading;
+    return raw == null || String(raw).trim() === "" ? null : String(raw);
+}
+
+function periodText(ctx: TileCtx, cols: Cols, p: TileObservation): string {
+    const raw = p.timeRaw;
+    if (raw instanceof Date || (typeof raw === "string" && p.time != null && cols.time?.source?.type?.dateTime)) {
+        const d = new Date(p.time as number);
+        const hasTime = d.getUTCHours() + d.getUTCMinutes() + d.getUTCSeconds() !== 0;
+        return d.toLocaleDateString(ctx.locale, Object.assign({ year: "numeric", month: "short", day: "numeric", timeZone: "UTC" },
+            hasTime ? { hour: "2-digit", minute: "2-digit" } : {}) as Intl.DateTimeFormatOptions);
+    }
+    return typeof raw === "number" ? ctx.formatModel(raw, cols.time?.source?.format ?? null) : String(raw ?? "");
+}
+
+function regionTitle(r: TileRegionModel): string {
+    return r.place && r.label.trim().toUpperCase() !== r.place.name.toUpperCase()
+        ? `${r.label} (${r.place.name})` : r.label;
+}
+
+/** The tooltip at one bucket: region, period, reading on the displayed
+ *  population (and the unfiltered total under a highlight), target, change
+ *  (B: supplied or computed with both operands), C's shared scale, extra
+ *  tooltip measures. All at THIS bucket's original row. */
+function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, p: TileObservation, isEnd: boolean): TileTip {
+    const items: VisualTooltipDataItem[] = [{ displayName: cols.label.source.displayName || "Region", value: regionTitle(r) }];
+    if (r.duplicateOf) items.push({ displayName: ctx.text("TileMap_Tip_Placement"), value: ctx.text("TileMap_Duplicate", { code: r.duplicateOf }) });
+    if (cols.time && p.time != null) items.push({ displayName: cols.time.source.displayName || ctx.text("TileMap_Tip_Period"), value: periodText(ctx, cols, p) });
+    const vName = cols.value.source.displayName;
+    if (ctx.valueFormatType() === "text") {
+        const t = textReading(ctx, p);
+        items.push({ displayName: vName, value: t ?? ctx.text("TileMap_NoData") });
+    } else if (p.reading != null) {
+        items.push({ displayName: vName, value: ctx.formatModel(p.reading, cols.valueFmt) });
+    } else {
+        items.push({ displayName: vName, value: ctx.text("TileMap_NoData") });
+    }
+    if (p.highlighting && p.value != null && p.value !== p.highlight) {
+        items.push({ displayName: ctx.text("TileMap_Tip_Unfiltered", { name: vName }), value: ctx.formatModel(p.value, cols.valueFmt) });
+    }
+    if (p.target != null && cols.target) items.push({ displayName: cols.target.source.displayName, value: ctx.formatModel(p.target, cols.targetFmt ?? cols.valueFmt) });
+    if (ctx.style === "wallCards" && isEnd) {
+        const ch = r.change;
+        if (ch.kind === "bound" && ch.value != null && cols.change) {
+            items.push({ displayName: cols.change.source.displayName, value: ch.label ?? (cols.changeFmt
+                ? ctx.formatModel(ch.value, cols.changeFmt) : `${(ch.value * 100).toFixed(1)}%`) });
+        } else if (ch.kind === "computed" && ch.latest && ch.previous) {
+            items.push({ displayName: ctx.text("TileMap_Tip_ChangeComputed"), value: signed(ctx, ch.value as number, cols) });
+            items.push({ displayName: ctx.text("TileMap_Tip_Operands"), value: ctx.text("TileMap_Tip_OperandsValue", {
+                latest: ctx.formatModel(ch.latest.reading as number, cols.valueFmt),
+                previous: ctx.formatModel(ch.previous.reading as number, cols.valueFmt),
+                period: periodText(ctx, cols, ch.previous) }) });
+        } else if (ch.kind === "outOfRange") {
+            items.push({ displayName: ctx.text("TileMap_Tip_ChangeComputed"), value: ctx.text("TileMap_OutOfRange") });
+        }
+    }
+    if (ctx.style === "sharedColumns") {
+        items.push({ displayName: ctx.text("TileMap_Tip_Scale"), value: model.cDomain.zero
+            ? ctx.text("TileMap_Tip_ScaleZero") : ctx.text("TileMap_Tip_ScaleValue", { M: ctx.formatModel(model.cDomain.M, cols.valueFmt) }) });
+    }
+    for (const tc of cols.tooltips) {
+        const tv = tc.values?.[p.row];
+        if (tv != null) items.push({ displayName: tc.source.displayName, value: typeof tv === "number" ? ctx.formatModel(tv, tc.source.format ?? null) : String(tv) });
+    }
+    // Joint identity for a trend point; the region's own identity when static.
+    const ids = cols.time ? ctx.selectionId([cols.label, cols.time], p.row) : ctx.selectionId([cols.label], p.row);
+    return { items, identities: [ids], x: -1 };
+}
+
+/** A signed magnitude in the Value's own model format (U+2212 minus). */
+function signed(ctx: TileCtx, v: number, cols: Cols): string {
+    const body = ctx.formatModel(Math.abs(v), cols.valueFmt);
+    return v > 0 ? `+${body}` : v < 0 ? `−${body}` : body;
+}
+
+function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, keyState: { computed: boolean }): HTMLDivElement {
+    const hc = ctx.hc;
+    const surf = surfaceTokens(ctx.theme);
+    const el = document.createElement("div");
+    const letter = ctx.style === "signedTrend" ? "a" : ctx.style === "wallCards" ? "b" : "c";
+    el.className = `kw-card kw-tile kw-tile-${letter}`;
+    el.classList.toggle("kw-hc", hc);
+    if (r.overflow) el.classList.add("kw-tile-over");
+    el.style.background = hc ? ctx.bg : surf.card;
+    el.style.border = `${ctx.border.width}px solid ${ctx.border.color}`;
+    if (ctx.border.radius != null) el.style.borderRadius = `${ctx.border.radius}px`;
+
+    const e = r.endpoint;
+    const textMode = ctx.valueFormatType() === "text";
+    const textValue = textMode ? textReading(ctx, e) : null;
+    const reading = e ? e.reading : null;
+    const isEmpty = textMode ? textValue == null : reading == null;
+    const headline = isEmpty ? "" : textMode ? (textValue as string) : headlineOf(ctx, reading as number, undefined, cols);
+
+    const out = { baseShadow: "", baseBorder: ctx.border.color, trend: null as SVGSVGElement | null };
+    if (ctx.style === "signedTrend") drawA(ctx, cols, el, r, isEmpty, textMode, out);
+    else if (ctx.style === "wallCards") drawB(ctx, cols, el, r, isEmpty, textMode, headline, out, keyState);
+    else drawC(ctx, el, r, model, isEmpty, headline, out);
+
+    const dim = ctx.highlightActive && !r.contributes;
+    // HC never uses opacity: a dashed inner outline marks a dimmed tile instead.
+    if (r.duplicateOf) {
+        const tag = document.createElement("div");
+        tag.className = "kw-tile-dup";
+        tag.style.color = hc ? ctx.fg : surf.muted;
+        tag.textContent = ctx.text("TileMap_Duplicate", { code: r.duplicateOf });
+        const head = el.querySelector(".kw-tile-head");
+        if (head && head.nextSibling) el.insertBefore(tag, head.nextSibling); else el.appendChild(tag);
+    }
+    if (dim) { if (hc) el.classList.add("kw-tile-dim"); else el.style.opacity = "0.35"; }
+
+    const tips: TileTip[] = r.obs.map((p, i) => {
+        const t = tipFor(ctx, cols, model, r, p, i === r.obs.length - 1);
+        t.x = cols.time ? xOf(i, r.obs.length) : -1;
+        return t;
+    });
+    const name = r.place ? `${r.place.code}, ${regionTitle(r)}` : r.label;
+    const shown = isEmpty ? ctx.text("TileMap_NoData") : (ctx.style === "signedTrend" && !textMode ? signedHeadline(ctx, reading as number, cols) : headline);
+    let aria = `${name}: ${shown}`;
+    if (!isEmpty && !textMode && e && e.target != null && cols.target) aria += `, ${ctx.text("TileMap_Aria_Target", { target: ctx.formatModel(e.target, cols.targetFmt ?? cols.valueFmt) })}`;
+    if (r.duplicateOf) aria += `, ${ctx.text("TileMap_Duplicate", { code: r.duplicateOf })}`;
+    ctx.wire(el, {
+        regionId: ctx.selectionId([cols.label], r.firstRow),
+        ariaLabel: aria,
+        tips,
+        endTip: tips.length - 1,
+        focusRing: hc ? ctx.fg : accentToken(ctx.theme),
+        baseBorder: out.baseBorder,
+        baseShadow: out.baseShadow,
+        dim,
+        trend: out.trend,
+    });
+    el.style.boxShadow = out.baseShadow;
+    return el;
+}
+
+function signedHeadline(ctx: TileCtx, v: number, cols: Cols): string {
+    const type = ctx.valueFormatType();
+    const body = type === "auto" || type === "text" ? ctx.formatModel(Math.abs(v), cols.valueFmt) : ctx.formatExplicit(Math.abs(v), type);
+    return v > 0 ? `+${body}` : v < 0 ? `−${body}` : body;
+}
+
+/** The eyebrow: the canonical code on the map; the delivered label (wrapping
+ *  to two lines) in the overflow row. Label ink as visual.ts:757-759. */
+function eyebrow(ctx: TileCtx, r: TileRegionModel, parent: HTMLElement): HTMLSpanElement {
+    const ls = ctx.s.labelStyle;
+    const eye = document.createElement("span");
+    eye.className = r.overflow ? "kw-eye kw-tile-eye kw-tile-eye-wrap" : "kw-eye kw-tile-eye";
+    const label = r.place ? r.place.code : r.label;
+    eye.textContent = ls.uppercase.value ? label.toUpperCase() : label;
+    ctx.applyTypography(eye, ls, { on: "700", off: "600" });
+    const labelInk = ls.color.value?.value ?? "";
+    eye.style.color = ctx.hc ? ctx.fg : forcedInk(labelInk, surfaceTokens(ctx.theme).muted, ctx.codex, !labelInk);
+    parent.appendChild(eye);
+    return eye;
+}
+
+/** The headline: text ink in every style (value ink as visual.ts:809-817). */
+function headlineEl(ctx: TileCtx, text: string, isEmpty: boolean, parent: HTMLElement, cls: string): HTMLDivElement {
+    const vs = ctx.s.valueStyle;
+    const surf = surfaceTokens(ctx.theme);
+    const val = div(`kw-tile-val ${cls}`, parent);
+    if (isEmpty) {
+        val.classList.add("kw-tile-nd");
+        val.style.color = ctx.hc ? ctx.fg : surf.muted;
+        val.textContent = ctx.text("TileMap_NoData");
+        return val;
+    }
+    val.textContent = text;
+    ctx.applyTypography(val, vs, { on: "700", off: "500" });
+    const valueInk = vs.color.value?.value ?? "";
+    val.style.color = ctx.hc ? ctx.fg : forcedInk(valueInk, surf.text, ctx.codex, !valueInk);
+    val.style.textShadow = ctx.codex.neon && !ctx.hc ? neonShadow(neonColorFor(val.style.color, ctx.codex), ctx.codex.glow) : "";
+    return val;
+}
+
+/* ── A: signed trend tiles ── */
+function drawA(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel, isEmpty: boolean, textMode: boolean,
+    out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }): void {
+    const hc = ctx.hc;
+    const surf = surfaceTokens(ctx.theme);
+    const v = isEmpty || textMode ? null : (r.endpoint as TileObservation).reading;
+    // Zero has no sign: a zero (or blank, or text) latest takes the muted token.
+    const signInk = v == null || v === 0 ? surf.muted : directionColor(v, ctx.theme);
+    el.style.background = hc ? ctx.bg : mix(surf.card, surf.track, 0.6);
+    if (hc) {
+        el.style.borderColor = ctx.fg;
+        // Zero has neither sign cue: a 1px solid outline, no glyph.
+        el.style.borderWidth = v != null && v !== 0 ? "2px" : "1px";
+        el.style.borderStyle = v != null && v < 0 ? "dashed" : "solid";
+        out.baseBorder = ctx.fg;
+    } else {
+        el.style.borderColor = signInk;
+        out.baseBorder = signInk;
+        if (ctx.codex.neon && v != null && v !== 0) out.baseShadow = neonShadow(signInk, ctx.codex.glow);
+    }
+    el.dataset.sign = v == null ? "none" : v > 0 ? "pos" : v < 0 ? "neg" : "zero";
+    const head = div("kw-head kw-tile-head", el);
+    eyebrow(ctx, r, head);
+    const text = isEmpty ? "" : textMode ? (textReading(ctx, r.endpoint) as string) : signedHeadline(ctx, v as number, cols);
+    const val = headlineEl(ctx, text, isEmpty, head, "kw-tile-val-a");
+    if (hc && v != null && v !== 0) {
+        const g = document.createElement("span");
+        g.className = "kw-tile-glyph";
+        g.setAttribute("aria-hidden", "true");
+        g.textContent = statusGlyph(v > 0 ? "up" : "down");
+        val.insertBefore(g, val.firstChild);
+    }
+    if (ctx.showTrend && r.obs.length > 1) {
+        const svg = trendSvg("kw-trend kw-trend-a");
+        drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : signInk, hc ? ctx.fg : surf.muted, hc);
+        el.appendChild(svg);
+        out.trend = svg;
+    }
+}
+
+/* ── B: wall cards in place ── */
+function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel, isEmpty: boolean, textMode: boolean, headline: string,
+    out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }, keyState: { computed: boolean }): void {
+    const hc = ctx.hc;
+    const kw = ctx.s.kpiWall;
+    const cs = ctx.s.changeSettings;
+    const ss = ctx.s.subtitleStyle;
+    const surf = surfaceTokens(ctx.theme);
+    const theme = ctx.theme;
+    const codex = ctx.codex;
+    const e = r.endpoint;
+    const accentStyle = String(kw.accentStyle.value?.value || "cornerBracket");
+    const twoCorners = accentStyle === "cornerBracket" && String(kw.corners.value?.value || "two") === "two";
+    el.classList.add(`kw-${accentStyle}`);
+    const reading = e ? e.reading : null;
+    const target = e ? e.target : null;
+    const hasTarget = !textMode && !isEmpty && target != null && target > 0;
+    const direction = ctx.direction;
+    const verdict: Band | null = hasTarget && direction !== "neutral" ? ctx.targetBand(reading as number, target as number, direction) : null;
+    const bandHex = hc ? ctx.fg : isEmpty ? surf.muted : verdict ? bandColor(verdict, theme) : accentToken(theme);
+    const glow = !hc && theme === "dark" && !isEmpty;
+    const glowPct = codex.neon ? codex.glow : 40;
+    const accentHex = (verdict || isEmpty) ? bandHex : neonColorFor(bandHex, codex);
+    if (glow && codex.neon) out.baseShadow = neonShadow(accentHex, codex.glow);
+
+    if (kw.showAccent.value !== false) {
+        const bar = div("kw-bar", el);
+        if (accentStyle === "cornerBracket") {
+            bar.style.borderColor = accentHex;
+            if (glow) bar.style.filter = `drop-shadow(0 0 4px ${toRgba(accentHex, glowPct)})`;
+        } else {
+            bar.style.background = hc ? ctx.fg :
+                `linear-gradient(180deg, ${mix("#ffffff", accentHex, 0.55)}, ${accentHex} 45%, ${mix("#000000", accentHex, 0.70)})`;
+            if (glow) bar.style.boxShadow = `0 0 8px ${toRgba(accentHex, glowPct)}`;
+        }
+        if (twoCorners) {
+            const c2 = div("kw-corner2", el);
+            c2.style.borderColor = accentHex;
+            if (glow) c2.style.filter = `drop-shadow(0 0 4px ${toRgba(accentHex, glowPct)})`;
+        }
+    }
+    const head = div("kw-head kw-tile-head", el);
+    eyebrow(ctx, r, head);
+    if (kw.showDot.value) {
+        const dot = document.createElement("span");
+        dot.className = "kw-dot kw-tile-dot";
+        dot.style.background = hc ? ctx.fg
+            : `radial-gradient(circle at 35% 30%, ${mix("#ffffff", accentHex, 0.35)}, ${accentHex} 55%, ${mix("#000000", accentHex, 0.55)})`;
+        if (glow) dot.style.boxShadow = `0 0 6px ${toRgba(accentHex, glowPct)}`;
+        head.appendChild(dot);
+    }
+    headlineEl(ctx, headline, isEmpty, el, "kw-tile-val-b");
+
+    const ch = r.change;
+    const showChange = kw.showPill.value && !isEmpty && !textMode;
+    const subOn = kw.showSub.value && hasTarget;
+    if ((showChange && ch.kind !== "none") || subOn) {
+        const foot = div("kw-foot kw-tile-foot", el);
+        if (showChange && (ch.kind === "bound" || ch.kind === "computed") && ch.value != null) {
+            const cv = ch.value;
+            const good = direction === "upIsGood" ? cv >= 0 : cv < 0;
+            const pillHex = hc ? ctx.fg : direction === "neutral" ? surf.muted : bandColor(good ? "success" : "danger", theme);
+            const pill = document.createElement("span");
+            pill.className = "kw-pill kw-tile-pill";
+            const arrow = cv >= 0 ? "▲" : "▼";
+            pill.textContent = ch.kind === "bound"
+                ? (ch.label != null ? `${arrow} ${ch.label}` : `${arrow} ${ctx.formatChangeBound(cv, cols.changeFmt)}`)
+                : `${arrow} ${ctx.formatModel(Math.abs(cv), cols.valueFmt)}`;
+            const pillSurface = compositeOver(pillHex, 85, surf.card);
+            pill.style.color = hc ? ctx.fg : contrastInk(pillSurface, pillHex, surf.text);
+            pill.style.background = hc ? "transparent" : toRgba(pillHex, 85);
+            if (!hc && codex.neon) pill.style.boxShadow = neonShadow(pillHex, codex.glow);
+            if (hc) pill.style.border = `1px solid ${ctx.fg}`;
+            ctx.applyTypography(pill, cs, { on: "700", off: "500" });
+            const m = marginsFor(String(cs.changeAlign?.value ?? "left"));
+            pill.style.marginLeft = m.left;
+            pill.style.marginRight = m.right;
+            foot.appendChild(pill);
+            if (ch.kind === "computed") {
+                keyState.computed = true;
+                const src = document.createElement("span");
+                src.className = "kw-sub kw-tile-src";
+                src.style.color = hc ? ctx.fg : surf.muted;
+                src.textContent = ctx.text("TileMap_Change_Previous");
+                foot.appendChild(src);
+            }
+        } else if (showChange && ch.kind === "outOfRange") {
+            const note = document.createElement("span");
+            note.className = "kw-sub kw-tile-src";
+            note.style.color = hc ? ctx.fg : surf.muted;
+            note.textContent = ctx.text("TileMap_OutOfRange");
+            foot.appendChild(note);
+        }
+        if (subOn) {
+            const sub = document.createElement("span");
+            sub.className = "kw-sub kw-tile-sub";
+            const subInk = ss.subtitleColor.value?.value ?? "";
+            sub.style.color = hc ? ctx.fg : forcedInk(subInk, surf.muted, codex, !subInk);
+            ctx.applyTypography(sub, ss, { on: "700", off: "400" });
+            const delta = (reading as number) / (target as number) - 1;
+            sub.textContent = ctx.text(delta >= 0 ? "TileMap_Target_Vs" : "TileMap_Target_To",
+                { target: ctx.formatModel(target as number, cols.targetFmt ?? cols.valueFmt) });
+            foot.appendChild(sub);
+        }
+    }
+    if (hasTarget && kw.showStrip.value) {
+        const strip = div("kw-strip kw-tile-strip", el);
+        const lit = Math.round(Math.max(0, Math.min((reading as number) / (target as number), 1)) * 10);
+        for (let s = 0; s < 10; s++) {
+            const seg = document.createElement("span");
+            if (s < lit) seg.style.background = accentHex;
+            else {
+                seg.style.background = hc ? "transparent" : surf.track;
+                if (hc) seg.style.border = `1px solid ${ctx.fg}`;
+            }
+            strip.appendChild(seg);
+        }
+    }
+    if (ctx.showTrend && r.obs.length > 1) {
+        const svg = trendSvg("kw-trend kw-trend-b");
+        drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : neonColorFor(accentToken(theme), codex), hc ? ctx.fg : surf.muted, hc);
+        el.appendChild(svg);
+        out.trend = svg;
+    }
+}
+
+/* ── C: shared-scale columns ── */
+function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: TileModel, isEmpty: boolean, headline: string,
+    out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }): void {
+    const hc = ctx.hc;
+    const surf = surfaceTokens(ctx.theme);
+    el.style.background = hc ? ctx.bg : mix(surf.card, surf.track, 0.45);
+    const head = div("kw-head kw-tile-head", el);
+    eyebrow(ctx, r, head);
+    headlineEl(ctx, headline, isEmpty, head, "kw-tile-val-c");
+
+    const svg = trendSvg("kw-trend kw-cols");
+    // Slots: the shared period union (latest 120), or one column when static.
+    const slots = model.timeBound ? model.slots : [0];
+    const n = Math.max(1, slots.length);
+    const at = new Map<number, number>();
+    slots.forEach((t, i) => at.set(t, i));
+    const step = 100 / n;
+    const bw = step * 0.78;
+    const half = 46;
+    const denom = model.cDomain.denom;
+    const accent = hc ? ctx.fg : neonColorFor(accentToken(ctx.theme), ctx.codex);
+    const inkFor = (v: number): string => {
+        if (hc || ctx.direction === "neutral") return accent;
+        const good = ctx.direction === "upIsGood" ? v >= 0 : v < 0;
+        return bandColor(good ? "success" : "danger", ctx.theme);
+    };
+    // Up to four batched paths: {history, latest} x {ink}. One subpath per column.
+    const paths = new Map<string, string>();
+    const end = r.endpoint;
+    for (const p of r.obs) {
+        if (p.reading == null) continue;
+        const i = model.timeBound ? at.get(p.time as number) : 0;
+        if (i === undefined) continue;
+        const h = Math.abs(p.reading) / denom * half;
+        if (!isFinite(h)) continue;
+        const x = i * step + (step - bw) / 2;
+        const y = p.reading >= 0 ? 50 - h : 50;
+        const kind = `${p === end ? "latest" : "history"}|${inkFor(p.reading)}`;
+        paths.set(kind, (paths.get(kind) || "") + `M${c3(x)} ${c3(y)}h${c3(bw)}v${c3(h)}h${c3(-bw)}Z`);
+    }
+    paths.forEach((d, kind) => {
+        const [which, ink] = kind.split("|");
+        const latest = which === "latest";
+        const attrs: Record<string, string> = { d, class: latest ? "kw-col-latest" : "kw-col-history" };
+        if (hc) {
+            // HC: no fill opacity. Latest is solid foreground; history is outlined.
+            attrs.fill = latest ? ctx.fg : "none";
+            attrs.stroke = ctx.fg;
+            attrs["stroke-width"] = "1";
+            attrs["vector-effect"] = "non-scaling-stroke";
+        } else {
+            attrs.fill = latest ? ink : toRgba(ink, 30);
+        }
+        svgEl("path", attrs, svg);
+    });
+    strokePath(svg, "M0 50H100", hc ? ctx.fg : surf.muted, 1, { class: "kw-cols-zero" });
+    el.appendChild(svg);
+    out.trend = model.timeBound ? svg : null;
+}
+
+/** Fit the grid: measure every tile's natural size once, then raise the
+ *  style's minimum column width and row height to fit the widest headline row
+ *  and the tallest content, so nothing is ellipsised or clipped; the map
+ *  stretches to fill (1fr) and the root scrolls below the minimum. */
+function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: HTMLDivElement[],
+    over: HTMLDivElement | null, overTiles: HTMLDivElement[]): void {
+    const min = TILE_MIN[ctx.style];
+    // Measuring pass: trends leave the flow (an SVG's intrinsic 300x150 would
+    // otherwise size the tile); each tile with a trend adds the trend's
+    // minimum height back.
+    map.classList.add("kw-measuring");
+    if (over) over.classList.add("kw-measuring");
+    map.style.gridTemplateColumns = `repeat(${model.layout.cols}, max-content)`;
+    map.style.gridTemplateRows = `repeat(${model.layout.rows}, max-content)`;
+    if (over) over.style.gridTemplateColumns = `repeat(${Math.max(1, overTiles.length)}, max-content)`;
+    const trendMin = ctx.style === "sharedColumns" ? 34 : 18;
+    let w = min.w, h = min.h;
+    // Map tiles set both tracks. Overflow tiles only widen the column (their
+    // wrapping label is out of the measure); their rows grow with content.
+    for (const t of tiles.concat(overTiles)) {
+        const rect = t.getBoundingClientRect();
+        const extra = t.querySelector(".kw-trend") ? trendMin + 4 : 0;
+        if (rect.width > w) w = rect.width;
+        if (tiles.indexOf(t) >= 0 && rect.height + extra > h) h = rect.height + extra;
+    }
+    map.classList.remove("kw-measuring");
+    if (over) over.classList.remove("kw-measuring");
+    w = Math.ceil(w);
+    h = Math.ceil(h);
+    map.style.gridTemplateColumns = `repeat(${model.layout.cols}, minmax(${w}px, 1fr))`;
+    map.style.gridTemplateRows = `repeat(${model.layout.rows}, minmax(${h}px, 1fr))`;
+    if (over) {
+        // Overflow labels are free text: a wider minimum keeps them to a few
+        // lines (they wrap at word boundaries and are never clipped).
+        over.style.gridTemplateColumns = `repeat(auto-fill, minmax(${Math.max(w, 150)}px, 1fr))`;
+        over.style.gridAutoRows = `minmax(${h}px, auto)`;
+    }
+}
