@@ -404,7 +404,7 @@ def b05(s, c):
     for code, want, nd in (('NSW', 'No data', True), ('VIC', 'No data', True), ('QLD', 'On call', False), ('SA', 'No data', True)):
         t = by_aria(tiles, code)
         c.eq((t['val'], t['nd']), (want, nd), f'{code} text-mode headline')
-    c.eq(by_aria(tiles, 'QLD')['aria'], 'QLD, QLD (Queensland): On call', 'QLD aria label')
+    c.eq(by_aria(tiles, 'QLD')['aria'], 'QLD, Queensland: On call', 'QLD aria label (code said once, W5)')
     m2 = s.mount([{'cardLabel': 'NSW', 'value': 1250}], tile('wallCards'), formats=FMT)
     c.eq(m2.tiles()[0]['val'], '1,250', 'model format unchanged')
     c.clean(m)
@@ -965,7 +965,7 @@ def s5(s, c, L):
     t = tiles[order.index('VIC')]
     v = int(expected['regions'][1]['endpoint']['reading'])
     c.eq((t['role'], t['tabIndex']), ('button', 0), 'tile is a focusable button')
-    c.eq(t['aria'], f'VIC, VIC (Victoria): {signed(v) if L == "A" else thousands(v)}', 'aria label')
+    c.eq(t['aria'], f'VIC, Victoria: {signed(v) if L == "A" else thousands(v)}', 'aria label (code said once, W5)')
     m.act('.kw-tile', order.index('VIC'), 'focus')
     tip = m.rx()['tooltipShows'][-1]
     items = dict(map(tuple, tip['items']))
@@ -2753,6 +2753,22 @@ def w03(s, c):
     c.eq(body, [S('TileMap_State_Mismatch')], 'mismatch state text')
     c.true(bool(body) and 'Tile map > Display as' in body[0], f'mismatch state names the renamed control ({body})')
     c.clean(m, 'mismatch')
+
+
+@case('W05', 'Screen-reader name says the code once: a label equal to the code reads "NSW, New South Wales", a full name or an alias keeps its title, A/B/C (W5)')
+def w05(s, c):
+    rows = series({'NSW': [1, -85], ' qld ': [2, 3], 'New South Wales': [4, 5], 'AU-VIC': [6, 7], 'Tasmania': [8, 9]})
+    want = {'NSW': 'NSW, New South Wales: ', 'QLD': 'QLD, Queensland: ', 'VIC': 'VIC, AU-VIC (Victoria): ', 'TAS': 'TAS, Tasmania: '}
+    for L in 'ABC':
+        m = s.mount(rows, tile(STYLE[L]), types=DATE, formats=FMT)
+        placed = [t['aria'] for t in m.tiles() if not t['over']]
+        for code, prefix in want.items():
+            got = [a for a in placed if a.startswith(code + ',')]
+            c.true(len(got) == 1 and got[0].startswith(prefix), f'{L} {code}: aria starts {prefix!r} ({got})')
+        for a in placed:
+            code = a.split(',')[0]
+            c.true(a.split(':')[0].count(code) == 1 or code == 'VIC', f'{L}: the code is said once in {a!r}')
+        c.clean(m, L)
 
 
 def KW_SEL(m):

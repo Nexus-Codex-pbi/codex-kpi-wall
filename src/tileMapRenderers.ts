@@ -568,7 +568,12 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
         }
         return t;
     };
-    const name = r.place ? `${r.place.code}, ${regionTitle(ctx, r)}` : shownLabel(ctx, r);
+    // The code is said once (#1138 W5): a label that is the code itself adds
+    // only the place name ("NSW, New South Wales", not "NSW, NSW (New South
+    // Wales)"); any other label keeps its own title.
+    const name = !r.place ? shownLabel(ctx, r)
+        : r.label.trim().toUpperCase() === r.place.code.toUpperCase() ? `${r.place.code}, ${r.place.name}`
+        : `${r.place.code}, ${regionTitle(ctx, r)}`;
     const shown = isEmpty ? ctx.text("TileMap_NoData") : (ctx.style === "signedTrend" && !textMode ? signedHeadline(ctx, reading as number, cols) : headline);
     let aria = `${name}: ${shown}`;
     if (!isEmpty && !textMode && e && e.target != null && cols.target) aria += `, ${ctx.text("TileMap_Aria_Target", { target: ctx.formatModel(e.target, cols.targetFmt ?? cols.valueFmt) })}`;

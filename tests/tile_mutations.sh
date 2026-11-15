@@ -96,6 +96,7 @@ MT70-zero-line-always @@ src/tileMapRenderers.ts @@ const zeroIn = lo <= 0 && hi
 MT71-key-always-claims-zero @@ src/tileMapRenderers.ts @@ ctx.text(keyState.zero ? "TileMap_Key_A" : "TileMap_Key_A_NoZero") @@ ctx.text(keyState.zero || true ? "TileMap_Key_A" : "TileMap_Key_A_NoZero") @@ W02
 MT72-domain-forces-zero @@ src/tileMap.ts @@ aDomain: lo <= hi ? [lo, hi] : null, @@ aDomain: lo <= hi ? [Math.min(lo, 0), Math.max(hi, 0)] : null, @@ W02
 MT73-mode-named-layout @@ src/settings.ts @@ name: "mode", displayName: "Display as", @@ name: "mode", displayName: "Layout", @@ W03
+MT74-aria-code-twice @@ src/tileMapRenderers.ts @@ : r.label.trim().toUpperCase() === r.place.code.toUpperCase() ? @@ : r.label === "\u0000" ? @@ W05
 EOF
 )
 
