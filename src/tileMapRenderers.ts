@@ -170,10 +170,17 @@ function xOf(i: number, n: number): number {
 function drawTrend(svg: SVGSVGElement, obs: TileObservation[], domain: [number, number] | null, ink: string, zeroInk: string, hc: boolean): void {
     const n = obs.length;
     const lo = domain ? domain[0] : 0, hi = domain ? domain[1] : 0;
-    const span = hi - lo;
+    // Normalise by the largest magnitude BEFORE taking the span: hi - lo of
+    // finite readings overflows to Infinity at [-1e308, 1e308], which drew
+    // every point on the bottom pad (Codex finding 3). Divided first, the span
+    // is at most 2 and every coordinate stays finite.
+    const scale = Math.max(Math.abs(lo), Math.abs(hi));
+    const nlo = scale > 0 ? lo / scale : 0, nhi = scale > 0 ? hi / scale : 0;
+    const span = nhi - nlo;
     const pad = 8;
-    const y = (v: number) => span > 0 ? (100 - pad) - (v - lo) / span * (100 - 2 * pad) : 50;
+    const y = (v: number) => span > 0 ? (100 - pad) - (v / scale - nlo) / span * (100 - 2 * pad) : 50;
     const zy = y(0);
+    if (!isFinite(zy)) return;
     strokePath(svg, `M0 ${c3(zy)}H100`, zeroInk, 1, { "stroke-dasharray": "2 2", class: "kw-trend-zero" });
     if (!(span > 0)) return;
     let d = "";
@@ -190,7 +197,8 @@ function drawTrend(svg: SVGSVGElement, obs: TileObservation[], domain: [number, 
     const end = obs[n - 1];
     if (end && end.reading != null) {
         const ex = xOf(n - 1, n) * 100, ey = y(end.reading);
-        strokePath(svg, `M${c3(ex)} ${c3(ey)}h0`, ink, 5, { class: "kw-trend-dot" });
+        // An invalid coordinate draws no dot (c3 would have written it as 0).
+        if (isFinite(ex) && isFinite(ey)) strokePath(svg, `M${c3(ex)} ${c3(ey)}h0`, ink, 5, { class: "kw-trend-dot" });
     }
 }
 

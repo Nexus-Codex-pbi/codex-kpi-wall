@@ -1461,6 +1461,28 @@ def f02(s, c):
     c.eq(ends, {'UTC': ms('@@date:2026-02-01'), 'Australia/Adelaide': ms('@@date:2026-02-01')}, 'Date objects keep their instant')
 
 
+@case('F03', 'A/B: finite interpolation at extreme ranges; [-1e308, 0, 1e308] draws y 92/50/8 with zero at 50')
+def f03(s, c):
+    rows = [{'cardLabel': 'SA', 'timeAxis': i + 1, 'value': v} for i, v in enumerate([-1e308, 0, 1e308])] + \
+           [{'cardLabel': 'VIC', 'timeAxis': i + 1, 'value': v} for i, v in enumerate([-1.7976931348623157e308, 1e308])] + \
+           [{'cardLabel': 'QLD', 'timeAxis': i + 1, 'value': v} for i, v in enumerate([3, 7, 5])]
+    for L in 'AB':
+        m = s.mount(rows, tile(STYLE[L]), types=NUM, formats=FMT)
+        t = {x['aria'].split(',')[0]: x for x in m.tiles()}
+        dot = lambda code: m.js('c => { const t = Array.from(document.querySelectorAll(".kw-tile")).find(e => e.getAttribute("aria-label").startsWith(c));'
+                                ' const d = t.querySelector(".kw-trend-dot"); return d ? d.getAttribute("d") : null; }', code)
+        c.eq((t['SA']['zero'], t['SA']['line'], dot('SA')), ('M0 50H100', 'M0 92L50 50L100 8', 'M100 8h0'),
+             f'{L} SA [-1e308, 0, 1e308]: zero at 50, points at 92, 50, 8, end dot at 8')
+        # VIC [-MAX, 1e308]: lo = -MAX is the scale; y(-MAX) = 92, y(0) = 92 - 84 * MAX/(MAX + 1e308), y(1e308) = 8.
+        mx = 1.7976931348623157e308
+        zy = round(92 - 84 * (mx / mx) / (1 + 1e308 / mx), 3)
+        c.eq((t['VIC']['zero'], t['VIC']['line']), (f'M0 {zy:g}H100', 'M0 92L100 8'), f'{L} VIC [-MAX, 1e308]: finite, zero at {zy:g}')
+        # An ordinary range is drawn exactly as before: [3, 7, 5] with domain [0, 7].
+        c.eq((t['QLD']['zero'], t['QLD']['line']), ('M0 92H100', 'M0 56L50 8L100 32'), f'{L} QLD [3, 7, 5] unchanged')
+        c.eq(m.wall()['svgBad'], False, f'{L}: no NaN/Infinity in any SVG attribute')
+        c.clean(m, L)
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright
