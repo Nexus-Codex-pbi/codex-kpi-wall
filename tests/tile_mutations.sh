@@ -33,7 +33,7 @@ MT07-blank-operand-skipped @@ src/tileMap.ts @@ if (latest.reading == null || pr
 MT08-C-domain-excludes-overflow @@ src/tileMap.ts @@ if (p.reading != null && Math.abs(p.reading) > M) M = Math.abs(p.reading); @@ if (p.reading != null && !r.overflow && Math.abs(p.reading) > M) M = Math.abs(p.reading); @@ X06
 MT09-A-zero-takes-sign-colour @@ src/tileMapRenderers.ts @@ const signInk = v == null || v === 0 ? surf.muted : directionColor(v, ctx.theme); @@ const signInk = v == null ? surf.muted : directionColor(v, ctx.theme); @@ X01
 MT10-HC-uses-opacity @@ src/tileMapRenderers.ts @@ if (dim) { if (hc) el.classList.add("kw-tile-dim"); else el.style.opacity = "0.35"; } @@ if (dim) { el.style.opacity = "0.35"; if (hc) el.classList.add("kw-tile-dim"); } @@ SA3
-MT11-Escape-always-consumed @@ src/visual.ts @@ if (e.key !== "Escape" || !this.tileTipOpen) return; @@ if (e.key !== "Escape") return; @@ SA5
+MT11-Escape-always-consumed @@ src/visual.ts @@ if (!this.tileTipOpen && !this.selectedKeys.size) return; @@ if (false) return; @@ SA5
 MT12-resource-key-wrong @@ src/tileMapRenderers.ts @@ cap.textContent = ctx.text("TileMap_Overflow_Caption", @@ cap.textContent = ctx.text("TileMap_Overflow_Caption_Missing", @@ B15
 MT13-pane-change-source-in-every-style @@ src/settings.ts @@ setShown(t.changeSource, b); @@ setShown(t.changeSource, on); @@ SA6
 MT14-point-cap-keeps-oldest @@ src/tileMap.ts @@ obs = obs.slice(obs.length - TILE_POINT_CAP); @@ obs = obs.slice(0, TILE_POINT_CAP); @@ B10
@@ -87,6 +87,8 @@ MT61-growth-ignores-room @@ src/tileMapRenderers.ts @@ if (text > 0) scale = Mat
 MT62-latest-tick-thin @@ src/tileMapRenderers.ts @@ const key = `${p === end ? "3" : "1.5"} @@ const key = `${p === end ? "1.5" : "1.5"} @@ S14
 MT63-static-b-centred @@ src/tileMapRenderers.ts @@ (ctx.style === "wallCards" ? "start" : "center") @@ (ctx.style === "wallCards" ? "center" : "center") @@ S14
 MT64-zero-target-hidden @@ src/tileMapRenderers.ts @@ const zeroTarget = !textMode && !isEmpty && target === 0; @@ const zeroTarget = !textMode && !isEmpty && target === -1; @@ S14
+MT65-escape-on-root-only @@ src/visual.ts @@ this.rootDiv.ownerDocument.addEventListener("keydown" @@ this.rootDiv.addEventListener("keydown" @@ S15
+MT66-escape-skips-selection @@ src/visual.ts @@ if (!this.tileTipOpen && !this.selectedKeys.size) return; @@ if (!this.tileTipOpen) return; @@ S15
 EOF
 )
 

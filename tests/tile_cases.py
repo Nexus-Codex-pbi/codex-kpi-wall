@@ -2479,6 +2479,73 @@ def s14(s, c):
             c.clean(m, what)
 
 
+ESC_AT_JS = r"""
+(where) => { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  const el = where === 'body' ? document.body : document.querySelector(where);
+  const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }); el.dispatchEvent(e);
+  return { consumed: e.defaultPrevented, focusInRoot: document.querySelector('.codex-visual-root').contains(document.activeElement),
+           selected: KW.instances.host.visual.selectedKeys.size }; }
+"""
+
+
+@case('S15', 'Escape with focus outside the visual root closes a pointer tooltip; then clears the tile selection; else goes to the host; Card grid unchanged')
+def s15(s, c):
+    rows = style_rows()
+    for L in 'ABC':
+        m = s.mount(rows, tile(STYLE[L]), types=DATE, formats=FMT)
+        rx = lambda: (len(m.rx()['tooltipHides']), m.rx()['clearCalls'])
+        c.eq(m.js(HOVER_JS, ['NSW', 0.5])['shown'], 1, f'{L}: pointer tooltip open')
+        h0, k0 = rx()
+        e = m.js(ESC_AT_JS, 'body')
+        c.eq((e['consumed'], e['focusInRoot']), (True, False), f'{L}: Escape on the body (focus outside the root) is consumed ({e})')
+        c.eq(rx(), (h0 + 1, k0), f'{L}: exactly one immediate hide, no selection call')
+        c.eq((m.rx()['tooltipHides'] or [None])[-1], {'immediately': True}, f'{L}: the hide is immediate')
+        e = m.js(ESC_AT_JS, 'body')
+        c.eq((e['consumed'], rx()), (False, (h0 + 1, k0)), f'{L}: nothing open, nothing selected: Escape goes to the host')
+        # Tooltip and selection: tooltip first, then the selection, then the host.
+        order = [t['aria'].split(',')[0] for t in m.tiles()]
+        m.act('.kw-tile', order.index('VIC'), 'click')
+        c.eq(KW_SEL(m), 1, f'{L}: VIC selected')
+        m.js(HOVER_JS, ['NSW', 0.5])
+        h1, k1 = rx()
+        e1 = m.js(ESC_AT_JS, 'body')
+        c.eq((e1['consumed'], e1['selected'], rx()), (True, 1, (h1 + 1, k1)), f'{L}: first Escape closes the tooltip only')
+        e2 = m.js(ESC_AT_JS, 'body')
+        c.eq((e2['consumed'], e2['selected'], rx()), (True, 0, (h1 + 1, k1 + 1)), f'{L}: second Escape clears the selection')
+        c.eq(m.js("() => Array.from(document.querySelectorAll('.kw-tile')).filter(t => t.getAttribute('aria-pressed') === 'true' || t.style.opacity === '0.55').length"), 0, f'{L}: no tile ring or dimming after the clear')
+        e3 = m.js(ESC_AT_JS, 'body')
+        c.eq((e3['consumed'], rx()), (False, (h1 + 1, k1 + 1)), f'{L}: third Escape goes to the host')
+        # Focus on a tile: one Escape, one hide (the document listener does not double up).
+        m.js(HOVER_JS, ['NSW', 0.5])
+        h2, _ = rx()
+        m.act('.kw-tile', order.index('NSW'), 'focus')
+        esc = m.act('.kw-tile', order.index('NSW'), 'key', {'key': 'Escape'})
+        c.eq((esc, rx()[0] - h2 >= 1, len([x for x in m.rx()['tooltipHides'][h2:] if x == {'immediately': True}])), (True, True, 1),
+             f'{L}: Escape on a focused tile is consumed with one immediate hide')
+        c.clean(m, L)
+    # A redraw replaces the listener (cardEvents signal): one hide per Escape after several updates.
+    m = s.mount(rows, tile('signedTrend'), types=DATE, formats=FMT)
+    for _ in range(3):
+        m.update({'rows': rows})
+    m.js(HOVER_JS, ['NSW', 0.5])
+    h = len(m.rx()['tooltipHides'])
+    c.eq((m.js(ESC_AT_JS, 'body')['consumed'], len(m.rx()['tooltipHides']) - h), (True, 1), 'after 3 updates: one listener, one hide')
+    c.clean(m, 'updates')
+    # Card grid (legacy): Escape is never consumed and never clears its selection.
+    m = s.mount([{'cardLabel': k, 'value': v} for k, v in (('NSW', 1), ('VIC', 2))], {'tileMap': {'mode': 'grid'}}, formats=FMT)
+    m.act('.kw-card', 0, 'click')
+    k = m.rx()['clearCalls']
+    sel = KW_SEL(m)
+    e = m.js(ESC_AT_JS, 'body')
+    c.eq((e['consumed'], e['selected'], m.rx()['clearCalls']), (False, sel, k), f'Card grid: Escape not consumed, selection kept ({sel} selected)')
+    c.true(sel == 1, f'Card grid: a card was selected for the check ({sel})')
+    c.clean(m, 'grid')
+
+
+def KW_SEL(m):
+    return m.js('() => KW.instances.host.visual.selectedKeys.size')
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright

@@ -1180,12 +1180,23 @@ export class Visual implements IVisual {
         }
         this.tileDim = [];
         renderTileMap(this.tileCtx(theme, codex), dv as DataView, model, wrap);
-        // Escape: a root listener on the cardEvents signal, tile mode only.
-        // Consumed only when it actually dismissed a tooltip this visual opened.
-        this.rootDiv.addEventListener("keydown", (e: KeyboardEvent) => {
-            if (e.key !== "Escape" || !this.tileTipOpen) return;
-            this.tooltipService.hide({ isTouchEvent: false, immediately: true });
-            this.tileTipOpen = false;
+        // Escape, tile mode only (#1138 S15): listened for at the visual's own
+        // document on the cardEvents signal, so it works wherever focus sits in
+        // the visual's frame (a pointer tooltip leaves focus on the body, not
+        // in the root). In order: a tooltip this visual opened, then the tile
+        // selection; otherwise it is not consumed and goes to the host. The
+        // Card grid installs no such listener (unchanged).
+        this.rootDiv.ownerDocument.addEventListener("keydown", (e: KeyboardEvent) => {
+            if (e.key !== "Escape" || e.defaultPrevented) return;
+            if (!this.tileTipOpen && !this.selectedKeys.size) return;
+            if (this.tileTipOpen) {
+                this.tooltipService.hide({ isTouchEvent: false, immediately: true });
+                this.tileTipOpen = false;
+            } else {
+                this.selectionManager.clear();
+                this.selectedKeys.clear();
+                this.applySelectionRing();
+            }
             e.preventDefault();
             e.stopPropagation();
         }, { signal: this.cardEvents.signal });
