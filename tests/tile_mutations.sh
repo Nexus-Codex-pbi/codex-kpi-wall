@@ -46,6 +46,7 @@ MT20-C-pointer-from-own-observations @@ src/tileMapRenderers.ts @@ if (ctx.style
 MT21-mousemove-returns-immediately @@ src/visual.ts @@ let i = w.endTip; @@ if (e) return; let i = w.endTip; @@ F05
 MT22-offset-less-through-Date-parse @@ src/tileMap.ts @@ const ms = m[8] ? Date.parse(s) : Date.UTC(y, mo - 1, d, h, mi, sec, frac); @@ const ms = Date.parse(s); @@ F02
 MT23-span-before-normalising @@ src/tileMapRenderers.ts @@ const scale = Math.max(Math.abs(lo), Math.abs(hi)); @@ const scale = 1; @@ F03
+MT24-no-dismiss-before-tile-redraw @@ src/visual.ts @@ if (!this.tileTipOpen) return; @@ return; @@ F04
 EOF
 )
 

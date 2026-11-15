@@ -378,6 +378,7 @@ export class Visual implements IVisual {
             const tileKey = this.tileModeKey(dv);
             if (tileKey !== this.lastTileKey) {
                 if (this.lastTileKey !== "") this.tooltipService.hide({ isTouchEvent: false, immediately: true });
+                this.tileTipOpen = false;
                 this.lastTileKey = tileKey;
             }
             if (tileKey !== "") {
@@ -1148,6 +1149,9 @@ export class Visual implements IVisual {
     private renderTileMode(dv: DataView | undefined, tileKey: string, theme: Theme, codex: ResolvedCodexTheme, focusedKey: string | null): void {
         this.tileMapActive = true;
         this.tileModel = null;
+        // Every Tile redraw (state screens included) first dismisses a tooltip
+        // this visual opened: its anchor is about to be replaced (#1138 F4).
+        this.dismissTileTip();
         const wrap = this.tileRoot();
         if (tileKey === "mismatch") {
             this.renderTileState(wrap, "TileMap_State_Mismatch");
@@ -1175,7 +1179,6 @@ export class Visual implements IVisual {
             return;
         }
         this.tileDim = [];
-        this.tileTipOpen = false;
         renderTileMap(this.tileCtx(theme, codex), dv as DataView, model, wrap);
         // Escape: a root listener on the cardEvents signal, tile mode only.
         // Consumed only when it actually dismissed a tooltip this visual opened.
@@ -1431,6 +1434,13 @@ export class Visual implements IVisual {
         this.formattingSettings.codexTheme.reveal();
         applyTileMapVisibility(this.formattingSettings);
         return this.formattingSettingsService.buildFormattingModel(this.formattingSettings);
+    }
+
+    /** Hides the host tooltip only when a tile opened it; idle redraws make no host call. */
+    private dismissTileTip(): void {
+        if (!this.tileTipOpen) return;
+        this.tileTipOpen = false;
+        this.tooltipService.hide({ isTouchEvent: false, immediately: true });
     }
 
     public destroy(): void {

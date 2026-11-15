@@ -1483,6 +1483,53 @@ def f03(s, c):
         c.clean(m, L)
 
 
+@case('F04', 'An owned tooltip is dismissed before every Tile update/teardown, early returns included; Escape stays honest')
+def f04(s, c):
+    rows = style_rows()
+    hides = lambda m: [h['immediately'] for h in m.rx()['tooltipHides']]
+    esc_root = ('() => { const e = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });'
+                ' document.querySelector(".codex-visual-root").dispatchEvent(e); return e.defaultPrevented; }')
+    steps = (
+        ('empty rows (missing fields state)', {'rows': []}, 'TileMap_State_Missing'),
+        ('same-mode data update', {'rows': series({'NSW': [1, 2], 'VIC': [3, 4]})}, None),
+        ('text Time axis (state)', {'types': {'timeAxis': 'text'}, 'rows': [{'cardLabel': 'NSW', 'timeAxis': 'Jan', 'value': 1}]}, 'TileMap_State_TimeText'),
+        ('no rows survive (all times invalid)', {'rows': [{'cardLabel': 'NSW', 'timeAxis': 'not a date', 'value': 1}]}, 'TileMap_State_TimeInvalid'),
+    )
+    for what, change, state in steps:
+        m = s.mount(rows, tile('signedTrend'), types=DATE, formats=FMT)
+        r = m.js(HOVER_JS, ['NSW', 0.5])
+        c.eq(r['shown'], 1, f'{what}: tooltip open before the update')
+        before = hides(m)
+        m.update(change)
+        if state:
+            c.true(len(m.wall()['state']) == 1, f'{what}: the state screen is shown ({m.wall()["state"]})')
+        c.eq(hides(m)[len(before):], [True], f'{what}: exactly one immediate hide before the redraw')
+        c.eq(m.js(esc_root), False, f'{what}: a later Escape is not consumed (no tooltip is open)')
+        c.clean(m, what)
+    # Mode/style change: the existing transition hide fires once, never twice.
+    for what, objects in (('style change A -> B', tile('wallCards')), ('Tile map -> Card grid', {'tileMap': {'mode': 'grid'}})):
+        m = s.mount(rows, tile('signedTrend'), types=DATE, formats=FMT)
+        m.js(HOVER_JS, ['NSW', 0.5])
+        before = hides(m)
+        m.update({'objects': render.deep_merge(theme_obj('light'), objects)})
+        c.eq(hides(m)[len(before):], [True], f'{what}: one immediate hide')
+    # No tooltip open: an update hides nothing (the call log of an idle update is unchanged).
+    m = s.mount(rows, tile('signedTrend'), types=DATE, formats=FMT)
+    before = hides(m)
+    m.update({'rows': []})
+    c.eq(hides(m)[len(before):], [], 'no tooltip open: no hide call')
+    # A tooltip reopened after a state screen is handled again (Escape listener reinstalled with the tiles).
+    m.update({'rows': rows})
+    m.js(HOVER_JS, ['NSW', 0.5])
+    c.eq(m.js(esc_root), True, 'after tiles return, Escape dismisses the reopened tooltip')
+    # Teardown: destroy with an owned tooltip open hides it.
+    m = s.mount(rows, tile('signedTrend'), types=DATE, formats=FMT)
+    m.js(HOVER_JS, ['NSW', 0.5])
+    before = hides(m)
+    m.js('() => KW.instances.host.visual.destroy()')
+    c.eq(hides(m)[len(before):], [True], 'destroy with an owned tooltip open hides it immediately')
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright
