@@ -110,6 +110,18 @@ MT84-notices-never-give-way @@ style/visual.less @@ .kw-map-notices { flex: 0 1 
 MT85-b-key-no-trend-clause @@ src/tileMapRenderers.ts @@ if (keyState.trend) parts.push( @@ if (keyState.trend && false) parts.push( @@ Z02
 MT86-b-key-always-claims-zero @@ src/tileMapRenderers.ts @@ ctx.text(keyState.zero ? "TileMap_Key_B_Trend" : "TileMap_Key_B_TrendNoZero") @@ ctx.text(keyState.zero || true ? "TileMap_Key_B_Trend" : "TileMap_Key_B_TrendNoZero") @@ Z02
 MT87-b-key-drops-change-source @@ src/tileMapRenderers.ts @@ if (keyState.computed) parts.push(ctx.text("TileMap_Key_B")); @@ if (keyState.computed && false) parts.push(ctx.text("TileMap_Key_B")); @@ Z02
+MT88-map-row-never-kept @@ src/tileMapRenderers.ts @@ const short = (): boolean => body.clientHeight + 0.5 < need; @@ const short = (): boolean => false; @@ V01
+MT89-notices-cap-cuts-a-line @@ src/tileMapRenderers.ts @@ for (const b of bottoms) if (b <= budget) h = b; @@ for (const b of bottoms) if (b <= budget) h = b; h -= 6; @@ V01
+MT90-too-small-keeps-slivers @@ src/tileMapRenderers.ts @@ renderTooSmall(ctx, wrap); @@ void renderTooSmall; @@ V01
+MT91-one-line-key-loses-its-text @@ src/tileMapRenderers.ts @@ line.title = line.textContent || ""; @@ line.title = ""; @@ V01
+MT92-empty-map-keeps-height @@ style/visual.less @@ .kw-map.kw-map-empty { @@ .kw-map.kw-map-empty-off { @@ V02
+MT93-empty-map-never-flagged @@ src/tileMapRenderers.ts @@ map.classList.toggle("kw-map-empty", model.placed.length === 0); @@ map.classList.toggle("kw-map-empty", model.placed.length === -1); @@ V02
+MT94-vcue-below-always @@ src/tileMapRenderers.ts @@ box.classList.toggle("kw-fade-b", rest > 1); @@ box.classList.toggle("kw-fade-b", true); @@ V03
+MT95-vcue-not-updated-on-scroll @@ src/tileMapRenderers.ts @@ box.addEventListener("scroll", edges, { passive: true }); @@ void edges; @@ V03
+MT96-map-region-has-no-vcue @@ src/tileMapRenderers.ts @@ enableVCue(body); @@ void body; @@ V03
+MT97-hc-vcue-fades @@ style/visual.less @@ .kw-vcue-hc.kw-vcue.kw-fade-t, .kw-vcue-hc.kw-vcue.kw-fade-b { -webkit-mask-image: none; mask-image: none; } @@ .kw-vcue-hc-off { mask-image: none; } @@ V03
+MT98-hc-edge-below-specificity @@ style/visual.less @@ .kw-vcue.kw-vcue-hc.kw-fade-b.kw-fade-b { border-bottom-color: var(--kw-edge); } @@ .kw-vcue-hc.kw-fade-b { border-bottom-color: var(--kw-edge); } @@ V03
+MT99-rows-never-snap @@ style/visual.less @@ .kw-map-body.kw-map-vscroll { scroll-snap-type: y mandatory; scroll-padding-top: 8px; } @@ .kw-map-body.kw-map-vscroll { scroll-snap-type: none; } @@ V03
 EOF
 )
 
