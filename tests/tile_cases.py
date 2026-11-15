@@ -506,7 +506,7 @@ def b10(s, c):
     m = s.mount(rows, tile('signedTrend'), types=NUM, formats=FMT)
     w = m.wall()
     c.true(S('TileMap_Notice_Rows', shown=30000, total=30001) in w['notices'], f'row notice in {w["notices"]}')
-    c.true(S('TileMap_Notice_Points', regions=1, dropped=30000 - 120) in w['notices'], 'point cap notice')
+    c.true(S('TileMap_Notice_Points_One', regions=1, hidden=S('TileMap_Notice_PointsHidden', dropped=30000 - 120)) in w['notices'], 'point cap notice')
     c.agree(m.model(), ref.build(rows, 'number'))
     c.clean(m)
 
@@ -552,7 +552,7 @@ def b12(s, c):
     c.eq((reg['WA']['change']['kind'], reg['WA']['change']['value']), ('computed', 6), 'gap 1 -> 5 -> 6: 56 - 50')
     t = m.tiles()
     c.eq(by_aria(t, 'SA')['val'], 'No data', 'SA headline')
-    c.true(S('TileMap_Notice_Duplicates', count=1) in m.wall()['notices'], 'duplicate notice')
+    c.true(S('TileMap_Notice_Duplicates_One', count=1) in m.wall()['notices'], 'duplicate notice')
     drows = [{'cardLabel': 'QLD', 'timeAxis': '@@date:2024-01-01', 'value': 1}, {'cardLabel': 'QLD', 'timeAxis': '@@date:bad', 'value': 2},
              {'cardLabel': 'QLD', 'timeAxis': '@@date:2024-03-01', 'value': 3},
              {'cardLabel': 'TAS', 'timeAxis': '2024-02-30', 'value': 4}, {'cardLabel': 'TAS', 'timeAxis': '2024-02-28', 'value': 5}]
@@ -1161,7 +1161,7 @@ def x09(s, c):
     m = s.mount(rows, tile('sharedColumns'), types=NUM, formats=FMT, segment=True)
     c.agree(m.model(), expected)
     n = m.wall()['notices']
-    for line in (S('TileMap_Notice_Segment'), S('TileMap_Notice_Points', regions=1, dropped=10), S('TileMap_Notice_Slots', dropped=clipped)):
+    for line in (S('TileMap_Notice_Segment'), S('TileMap_Notice_Points_One', regions=1, hidden=S('TileMap_Notice_PointsHidden', dropped=10)), S('TileMap_Notice_Slots', dropped=clipped)):
         c.true(line in n, f'missing notice {line!r} in {n}')
     a = s.mount(rows, tile('signedTrend'), types=NUM, formats=FMT).wall()['notices']
     c.true(S('TileMap_Notice_Slots', dropped=clipped) not in a, 'slot notice is C-only')
@@ -1528,6 +1528,44 @@ def f04(s, c):
     before = hides(m)
     m.js('() => KW.instances.host.visual.destroy()')
     c.eq(hides(m)[len(before):], [True], 'destroy with an owned tooltip open hides it immediately')
+
+
+@case('F06', 'Plural-aware notices and the invalid-Time state, at counts 1 and 2 (English literals, not resource lookups)')
+def f06(s, c):
+    def notices(rows, style='signedTrend', types=NUM):
+        return s.mount(rows, tile(style), types=types, formats=FMT).wall()['notices']
+    # Invalid Time state: every Time value rejected.
+    for n, want in ((1, 'No Time axis value could be read as a date or a number (1 row rejected).'),
+                    (2, 'No Time axis value could be read as a date or a number (2 rows rejected).')):
+        rows = [{'cardLabel': 'NSW', 'timeAxis': f'not a date {i}', 'value': 1} for i in range(n)]
+        st = s.mount(rows, tile('signedTrend'), types=DATE, formats=FMT).wall()['state']
+        c.eq(st, [want], f'invalid Time state at {n}')
+    # Point cap: one region over by 1 period; two regions over by 2 each.
+    one = [{'cardLabel': 'NSW', 'timeAxis': t, 'value': 1} for t in range(1, 122)]
+    two = [{'cardLabel': lab, 'timeAxis': t, 'value': 1} for lab in ('NSW', 'VIC') for t in range(1, 123)]
+    c.true('1 region shows only its latest 120 periods (1 older period hidden).' in notices(one), f'point cap at 1: {notices(one)}')
+    c.true('2 regions show only their latest 120 periods (4 older periods hidden).' in notices(two), f'point cap at 2: {notices(two)}')
+    # Mixed counts: 1 region, 2 hidden periods.
+    mixed = [{'cardLabel': 'NSW', 'timeAxis': t, 'value': 1} for t in range(1, 123)]
+    c.true('1 region shows only its latest 120 periods (2 older periods hidden).' in notices(mixed), 'point cap 1 region, 2 periods')
+    # C slot clipping: NSW starts 1 / 2 periods before the latest 120 shared slots.
+    for n, want in ((1, '1 point falls before the latest 120 shared periods and is not drawn.'),
+                    (2, '2 points fall before the latest 120 shared periods and are not drawn.')):
+        rows = [{'cardLabel': 'NSW', 'timeAxis': t, 'value': 1} for t in range(1, n + 1)] + \
+               [{'cardLabel': 'VIC', 'timeAxis': t, 'value': 1} for t in range(n + 1, n + 121)]
+        c.true(want in notices(rows, 'sharedColumns'), f'slot clipping at {n}: {notices(rows, "sharedColumns")}')
+    # Duplicates: repeated region and period rows.
+    for n, want in ((1, '1 repeated region and period row: the first delivered row is shown, never summed.'),
+                    (2, '2 repeated region and period rows: the first delivered row is shown, never summed.')):
+        rows = [{'cardLabel': 'NSW', 'timeAxis': 1, 'value': 1}] + [{'cardLabel': 'NSW', 'timeAxis': 1, 'value': 9}] * n + \
+               [{'cardLabel': 'NSW', 'timeAxis': 2, 'value': 2}]
+        c.true(want in notices(rows), f'duplicates at {n}: {notices(rows)}')
+    # Rejected Time values alongside valid rows.
+    for n, want in ((1, '1 row has a Time axis value that is not a valid date or number and is left out.'),
+                    (2, '2 rows have a Time axis value that is not a valid date or number and are left out.')):
+        rows = [{'cardLabel': 'NSW', 'timeAxis': '2024-01-01', 'value': 1}, {'cardLabel': 'NSW', 'timeAxis': '2024-02-01', 'value': 2}] + \
+               [{'cardLabel': 'NSW', 'timeAxis': f'2024-02-3{i}', 'value': 3} for i in range(n)]
+        c.true(want in notices(rows, types=DATE), f'rejected at {n}: {notices(rows, types=DATE)}')
 
 
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────

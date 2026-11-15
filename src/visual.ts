@@ -1169,7 +1169,7 @@ export class Visual implements IVisual {
         if (model.state !== "ok") {
             const key = model.state === "missing" ? "TileMap_State_Missing"
                 : model.state === "timeText" ? "TileMap_State_TimeText"
-                : model.state === "timeInvalid" ? "TileMap_State_TimeInvalid"
+                : model.state === "timeInvalid" ? (model.notices.rejectedTime === 1 ? "TileMap_State_TimeInvalid_One" : "TileMap_State_TimeInvalid")
                 : "TileMap_State_Lengths";
             this.renderTileState(wrap, key, { rejected: model.notices.rejectedTime });
             return;

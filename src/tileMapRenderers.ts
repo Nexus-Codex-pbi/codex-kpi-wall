@@ -275,16 +275,22 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
 }
 
 /** Each bound overflows into its own notice; host reduction is separate. */
+/** A count-bearing line: the "_One" resource when the count is exactly 1. */
+function plural(ctx: TileCtx, key: string, count: number, vars: Record<string, string | number>): string {
+    return ctx.text(count === 1 ? `${key}_One` : key, vars);
+}
+
 function noticeLines(ctx: TileCtx, model: TileModel): string[] {
     const n = model.notices;
     const out: string[] = [];
     if (n.segment) out.push(ctx.text("TileMap_Notice_Segment"));
     if (n.droppedRows > 0) out.push(ctx.text("TileMap_Notice_Rows", { shown: n.inputRows - n.droppedRows, total: n.inputRows }));
     if (n.droppedRegions > 0) out.push(ctx.text("TileMap_Notice_Regions", { shown: n.totalRegions - n.droppedRegions, total: n.totalRegions }));
-    if (n.cappedRegions > 0) out.push(ctx.text("TileMap_Notice_Points", { regions: n.cappedRegions, dropped: n.droppedPoints }));
-    if (n.slotClipped > 0 && ctx.style === "sharedColumns") out.push(ctx.text("TileMap_Notice_Slots", { dropped: n.slotClipped }));
-    if (n.duplicates > 0) out.push(ctx.text("TileMap_Notice_Duplicates", { count: n.duplicates }));
-    if (n.rejectedTime > 0) out.push(ctx.text("TileMap_Notice_Rejected", { count: n.rejectedTime }));
+    if (n.cappedRegions > 0) out.push(plural(ctx, "TileMap_Notice_Points", n.cappedRegions,
+        { regions: n.cappedRegions, hidden: plural(ctx, "TileMap_Notice_PointsHidden", n.droppedPoints, { dropped: n.droppedPoints }) }));
+    if (n.slotClipped > 0 && ctx.style === "sharedColumns") out.push(plural(ctx, "TileMap_Notice_Slots", n.slotClipped, { dropped: n.slotClipped }));
+    if (n.duplicates > 0) out.push(plural(ctx, "TileMap_Notice_Duplicates", n.duplicates, { count: n.duplicates }));
+    if (n.rejectedTime > 0) out.push(plural(ctx, "TileMap_Notice_Rejected", n.rejectedTime, { count: n.rejectedTime }));
     if (model.noMatch) out.push(ctx.text("TileMap_Notice_NoMatch", { country: model.layout.countryName }));
     return out;
 }
