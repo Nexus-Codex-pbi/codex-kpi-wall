@@ -49,6 +49,7 @@ MT23-span-before-normalising @@ src/tileMapRenderers.ts @@ const scale = Math.ma
 MT24-no-dismiss-before-tile-redraw @@ src/visual.ts @@ if (!this.tileTipOpen) return; @@ return; @@ F04
 MT25-plural-always-many @@ src/tileMapRenderers.ts @@ return ctx.text(count === 1 ? `${key}_One` : key, vars); @@ return ctx.text(key, vars); @@ F06
 MT26-zero-change-takes-a-direction @@ src/tileMapRenderers.ts @@ const zero = cv === 0; @@ const zero = false; @@ F07
+MT27-hand-built-minus @@ src/tileMapRenderers.ts @@ const text = format(n); @@ const text = n < 0 ? "\u2212" + format(-n) : format(n); @@ F08
 EOF
 )
 

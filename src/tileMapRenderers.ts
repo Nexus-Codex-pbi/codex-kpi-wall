@@ -374,10 +374,18 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
     return { items, identities: [ids], x: -1 };
 }
 
-/** A signed magnitude in the Value's own model format (U+2212 minus). */
+/** A signed value: the formatter prints the number itself (its own minus,
+ *  parentheses or explicit sign); "+" is added only to a positive the format
+ *  printed unsigned. -0 prints as 0. Never a hand-built minus (#1138 F8). */
+function withSign(v: number, format: (n: number) => string): string {
+    const n = v === 0 ? 0 : v;
+    const text = format(n);
+    return n > 0 && !text.trimStart().startsWith("+") ? `+${text}` : text;
+}
+
+/** A signed change in the Value's own model format (tooltip). */
 function signed(ctx: TileCtx, v: number, cols: Cols): string {
-    const body = ctx.formatModel(Math.abs(v), cols.valueFmt);
-    return v > 0 ? `+${body}` : v < 0 ? `−${body}` : body;
+    return withSign(v, n => ctx.formatModel(n, cols.valueFmt));
 }
 
 function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, keyState: { computed: boolean }): HTMLDivElement {
@@ -468,10 +476,9 @@ function pointerXs(ctx: TileCtx, model: TileModel, r: TileRegionModel, timeBound
     });
 }
 
+/** Style A's headline: B's headline formatting, with an explicit "+" on a positive. */
 function signedHeadline(ctx: TileCtx, v: number, cols: Cols): string {
-    const type = ctx.valueFormatType();
-    const body = type === "auto" || type === "text" ? ctx.formatModel(Math.abs(v), cols.valueFmt) : ctx.formatExplicit(Math.abs(v), type);
-    return v > 0 ? `+${body}` : v < 0 ? `−${body}` : body;
+    return withSign(v, n => headlineOf(ctx, n, undefined, cols));
 }
 
 /** The eyebrow: the canonical code on the map; the delivered label (wrapping

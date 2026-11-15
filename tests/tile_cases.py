@@ -74,7 +74,7 @@ def thousands(n):
 
 
 def signed(n):
-    return f'+{thousands(abs(n))}' if n > 0 else f'−{thousands(abs(n))}' if n < 0 else thousands(0)
+    return f'+{thousands(abs(n))}' if n > 0 else f'-{thousands(abs(n))}' if n < 0 else thousands(0)
 
 
 def tile(style, **extra):
@@ -390,7 +390,7 @@ def b04(s, c):
          'endpoint readings (literal)')
     c.agree(model, ref.build(rows))
     tiles = m.tiles()
-    for code, want in zip(STATES, ['No data'] * 5 + ['0', '−1', '+1,000,000,000,000']):
+    for code, want in zip(STATES, ['No data'] * 5 + ['0', '-1', '+1,000,000,000,000']):
         c.eq(by_aria(tiles, code)['val'], want, f'{code} headline')
     c.clean(m)
 
@@ -1604,6 +1604,36 @@ def f07(s, c):
         c.eq(hp['QLD']['border'], '1px solid rgb(255, 255, 255)', f'HC {kind} non-zero pill: solid outline with arrow')
         c.true(UP not in hp['NSW']['text'] and DOWN not in hp['NSW']['text'], f'HC {kind} zero pill carries no arrow')
         c.clean(m, kind)
+
+
+@case('F08', 'Sign and format: A formats through the Value format (accounting, percent, default); same negative in A, B, C')
+def f08(s, c):
+    rows = series({'NSW': [5, -1234], 'VIC': [5, 987], 'QLD': [5, 0]})
+    pct = series({'NSW': [0.1, -0.125], 'VIC': [0.1, 0.0987], 'QLD': [0.1, 0]})
+    # (format, rows, NSW negative / VIC positive / QLD zero, each as the format prints it)
+    table = ((None, rows, '-1,234', '987', '0'), ('#,##0;(#,##0)', rows, '(1,234)', '987', '0'), ('0.0%', pct, '-12.5%', '9.9%', '0.0%'))
+    for fmt, data, neg, pos, zero in table:
+        heads = {}
+        for L in 'ABC':
+            m = s.mount(data, tile(STYLE[L]), types=DATE, formats={'value': fmt} if fmt else {})
+            t = {x['aria'].split(',')[0]: x for x in m.tiles()}
+            heads[L] = (t['NSW']['val'], t['VIC']['val'], t['QLD']['val'])
+            c.true('−' not in ''.join(x or '' for x in heads[L]), f'{fmt} {L}: no hand-built U+2212 minus')
+        c.eq(heads['A'], (neg, f'+{pos}', zero), f'{fmt} A: negative as the format prints it, + only on a positive, unsigned zero')
+        c.eq(heads['B'], (neg, pos, zero), f'{fmt} B headline')
+        c.eq(heads['C'], heads['B'], f'{fmt} C headline equals B')
+        c.eq(heads['A'][0], heads['B'][0], f'{fmt}: A prints the same negative as B and C')
+    # A format whose positive section carries its own sign gets no second "+".
+    m = s.mount(rows, tile('signedTrend'), types=DATE, formats={'value': '+#,0;-#,0'})
+    b = s.mount(rows, tile('wallCards'), types=DATE, formats={'value': '+#,0;-#,0'})
+    av, bv = by_aria(m.tiles(), 'VIC')['val'], by_aria(b.tiles(), 'VIC')['val']
+    c.true(not av.startswith('++'), f'own positive sign: no doubled + ({av!r})')
+    c.eq(av, bv if bv.startswith('+') else f'+{bv}', 'own positive sign: A prints the format, adding + only if the format did not')
+    # B's computed change in the tooltip uses the same rule: formatter minus, never U+2212.
+    m = s.mount(series({'NSW': [10, 4]}), tile('wallCards'), types=DATE, formats={'value': '#,##0;(#,##0)'})
+    m.act('.kw-tile', 0, 'focus')
+    items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+    c.eq(items.get(S('TileMap_Tip_ChangeComputed')), '(6)', 'B computed change -6 in the accounting format')
 
 
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
