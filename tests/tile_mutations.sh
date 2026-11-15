@@ -127,12 +127,20 @@ MT101-empty-map-row-from-track-height @@ src/tileMapRenderers.ts @@ const need =
 MT102-end-not-on-a-row @@ src/tileMapRenderers.ts @@ endOnRow(body); @@ void endOnRow; @@ U01
 MT103-end-spacer-half @@ src/tileMapRenderers.ts @@ spacer.style.height = `${stops[0] - max}px`; @@ spacer.style.height = `${(stops[0] - max) / 2}px`; @@ U01
 MT104-sideways-notice-no-refit @@ src/tileMapRenderers.ts @@ if (!body.classList.contains("kw-map-vscroll") && body.scrollHeight > body.clientHeight + 1) { @@ if (false) { @@ U01
-MT105-one-line-key-ellipsises @@ src/tileMapRenderers.ts @@ if (line.scrollWidth > line.clientWidth + 1 && line.dataset.short) line.textContent = line.dataset.short; @@ void line.dataset.short; @@ U02
-MT106-a-short-is-the-full-key @@ src/tileMapRenderers.ts @@ keyShort.push(ctx.text("TileMap_Key_A_Short")); @@ keyShort.push(ctx.text("TileMap_Key_A")); @@ U02
+MT105-one-line-key-ellipsises @@ src/tileMapRenderers.ts @@ if (!fits() && !tiers(line.dataset.short) && line.dataset.plain) { @@ if (false && !tiers(line.dataset.short)) { @@ U02
+MT106-a-short-is-the-full-key @@ src/tileMapRenderers.ts @@ const plainShort = [ctx.text("TileMap_Key_A_Short"), ctx.text("TileMap_Key_A_Tiny")]; @@ const plainShort = [ctx.text("TileMap_Key_A"), ctx.text("TileMap_Key_A_Tiny")]; @@ U02
 MT107-decision-follows-theme @@ src/tileMapRenderers.ts @@ const hcExtra = ctx.hc ? 0 : 2 * Math.max(0, ctx.border.hcWidth - ctx.border.width) + hcGrow; @@ const hcExtra = ctx.hc ? 0 : 0 * hcGrow; @@ U03
 MT108-strip-outline-not-counted @@ src/tileMapRenderers.ts @@ if (lit < 10) el.dataset.hcGrow @@ if (lit < 0) el.dataset.hcGrow @@ U03
 MT109-reserve-hc-only @@ style/visual.less @@ .kw-map-body.kw-map-vscroll, .kw-map-notices.kw-map-notices-capped { @@ .kw-map-body.kw-map-vscroll.kw-vcue-hc, .kw-map-notices-capped.kw-vcue-hc { @@ U03
 MT110-cap-ignores-frame @@ src/tileMapRenderers.ts @@ const frame = box.offsetHeight - box.clientHeight; @@ const frame = 0; @@ U03
+MT111-no-notices-summary @@ src/tileMapRenderers.ts @@ if (data.length && notices.scrollHeight > notices.clientHeight + 1) { @@ if (data.length && false) { @@ Y01
+MT112-summary-not-first @@ src/tileMapRenderers.ts @@ notices.insertBefore(sum, notices.firstChild); @@ notices.appendChild(sum); @@ Y01
+MT113-title-drops-a-notice @@ src/tileMapRenderers.ts @@ notices.title = data.map( @@ notices.title = data.slice(1).map( @@ Y01
+MT114-a-zero-key-unnamed @@ src/tileMapRenderers.ts @@ keyShort.push(keyState.zero ? [ctx.text("TileMap_Key_A_Short_Zero")] : plainShort); @@ keyShort.push(plainShort); @@ Y02
+MT115-zero-lines-kept @@ src/tileMapRenderers.ts @@ for (const z of Array.from(body.querySelectorAll(".kw-trend-zero"))) z.remove(); @@ void body; @@ Y02
+MT116-b-zero-key-unnamed @@ src/tileMapRenderers.ts @@ keyShort.push(!zero ? plainShort : [ctx.text(both ? "TileMap_Key_B_Short_Zero" : "TileMap_Key_B_Trend_Short_Zero")]); @@ keyShort.push(plainShort); @@ Y02
+MT117-range-past-last-row @@ src/tileMapRenderers.ts @@ if (block && cut > 0.5) { @@ if (block && cut > 1e9) { @@ Y03
+MT118-cue-reads-the-range @@ src/tileMapRenderers.ts @@ rest = Math.min(box.scrollHeight, end) - box.clientHeight - box.scrollTop; @@ rest = box.scrollHeight - box.clientHeight - box.scrollTop + 0 * end; @@ Y03
 EOF
 )
 

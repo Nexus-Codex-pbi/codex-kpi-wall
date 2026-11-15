@@ -63,5 +63,12 @@
     "TileMap_Key_B_Short": "Change vs previous period; own-scale trends.",
     "TileMap_Key_C_Short": "Full column = {M}.",
     "TileMap_Key_C_Zero_Short": "One scale; every value zero or blank.",
-    "TileMap_Key_C_Text_Short": "Text values: no columns."
+    "TileMap_Key_C_Text_Short": "Text values: no columns.",
+    "TileMap_Key_A_Short_Zero": "Outline: sign, not performance; dashed = zero.",
+    "TileMap_Key_A_Tiny": "Outline: sign, not performance.",
+    "TileMap_Key_B_Short_Zero": "Change vs previous; own scales; dashed = 0.",
+    "TileMap_Key_B_Tiny": "Change vs previous; own scales.",
+    "TileMap_Key_B_Trend_Short_Zero": "Own-scale trends; dashed = zero.",
+    "TileMap_Notices_Summary": "{count} data notices. Scroll to read.",
+    "TileMap_Notices_Summary_One": "{count} data notice. Scroll to read."
 }

@@ -299,23 +299,30 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
     }
 
     const keyLines: string[] = [];
-    // Each key line's short variant (resources): what a one-line key shows
-    // instead of an ellipsis that would cut its meaning or a number (#1138 U2).
-    const keyShort: string[] = [];
+    // Each key line's short variants (resources), longest first: what a
+    // one-line key shows instead of an ellipsis that would cut its meaning or a
+    // number (#1138 U2). While a dashed zero line is drawn, the short forms name
+    // it; `plain` is the line (and its short forms) for the same tiles without
+    // zero lines, used when no form naming it fits (#1138 W2).
+    const keyShort: string[][] = [];
+    const keyPlain: ([string, string[]] | null)[] = [];
     // "dashed line is zero" only when a tile drew one: trends use their own
     // range, so all-positive or all-negative data draws none (#1138 W2).
     if (ctx.style === "signedTrend") {
+        const plainShort = [ctx.text("TileMap_Key_A_Short"), ctx.text("TileMap_Key_A_Tiny")];
         keyLines.push(ctx.text(keyState.zero ? "TileMap_Key_A" : "TileMap_Key_A_NoZero"));
-        keyShort.push(ctx.text("TileMap_Key_A_Short"));
+        keyShort.push(keyState.zero ? [ctx.text("TileMap_Key_A_Short_Zero")] : plainShort);
+        keyPlain.push(keyState.zero ? [ctx.text("TileMap_Key_A_NoZero"), plainShort] : null);
     }
     if (ctx.style === "sharedColumns") {
         const text = ctx.valueFormatType() === "text", M = text || model.cDomain.zero ? "" : headlineOf(ctx, model.cDomain.M, null, cols);
         keyLines.push(text ? ctx.text("TileMap_Key_C_Text")
             : model.cDomain.zero ? ctx.text("TileMap_Key_C_Zero")
             : ctx.text("TileMap_Key_C", { M }));
-        keyShort.push(text ? ctx.text("TileMap_Key_C_Text_Short")
+        keyShort.push([text ? ctx.text("TileMap_Key_C_Text_Short")
             : model.cDomain.zero ? ctx.text("TileMap_Key_C_Zero_Short")
-            : ctx.text("TileMap_Key_C_Short", { M }));
+            : ctx.text("TileMap_Key_C_Short", { M })]);
+        keyPlain.push(null);
     }
     // B: what the change pill compares (a computed change only), then that each
     // trend has its own scale, with "dashed line is zero" only when a tile drew
@@ -325,9 +332,13 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
         if (keyState.computed) parts.push(ctx.text("TileMap_Key_B"));
         if (keyState.trend) parts.push(ctx.text(keyState.zero ? "TileMap_Key_B_Trend" : "TileMap_Key_B_TrendNoZero"));
         if (parts.length) {
+            const both = keyState.computed && keyState.trend;
+            const plainShort = both ? [ctx.text("TileMap_Key_B_Short"), ctx.text("TileMap_Key_B_Tiny")]
+                : keyState.trend ? [ctx.text("TileMap_Key_B_TrendNoZero")] : [parts[0]];
             keyLines.push(parts.join(" "));
-            keyShort.push(keyState.computed && keyState.trend ? ctx.text("TileMap_Key_B_Short")
-                : keyState.trend ? ctx.text("TileMap_Key_B_TrendNoZero") : parts[0]);
+            const zero = keyState.trend && keyState.zero;
+            keyShort.push(!zero ? plainShort : [ctx.text(both ? "TileMap_Key_B_Short_Zero" : "TileMap_Key_B_Trend_Short_Zero")]);
+            keyPlain.push(!zero ? null : [both ? `${parts[0]} ${ctx.text("TileMap_Key_B_TrendNoZero")}` : ctx.text("TileMap_Key_B_TrendNoZero"), plainShort]);
         }
     }
     if (keyLines.length) {
@@ -336,7 +347,13 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
             const p = div("kw-map-key-line", key);
             p.style.color = ctx.hc ? ctx.fg : ctx.wallMuted;
             p.textContent = line;
-            p.dataset.short = keyShort[i];
+            // Variants are one resource sentence each (no newline in any), joined by one.
+            p.dataset.short = keyShort[i].join("\n");
+            const plain = keyPlain[i];
+            if (plain) {
+                p.dataset.plain = plain[0];
+                p.dataset.plainShort = plain[1].join("\n");
+            }
         });
     }
 
@@ -1224,7 +1241,23 @@ function keepMapRow(ctx: TileCtx, wrap: HTMLDivElement, body: HTMLDivElement, ma
         notices.classList.add("kw-map-notices-capped");
         notices.classList.toggle("kw-vcue-hc", ctx.hc);
         if (ctx.hc) notices.style.setProperty("--kw-edge", ctx.fg);
-        capLines(notices, notices.getBoundingClientRect().height - (need - body.clientHeight));
+        const budget = notices.getBoundingClientRect().height - (need - body.clientHeight);
+        capLines(notices, budget);
+        // A box that hides notices starts with a summary line (how many, and
+        // that the box scrolls), so no visible line is a fragment with nothing
+        // saying more exists (#1138 W1). It takes the place of the list's first
+        // line within the same budget, never the map's row (V1); the full text
+        // stays in the list and in the box title.
+        const data = (Array.from(notices.querySelectorAll(".kw-map-notice")) as HTMLElement[]).filter(e => !e.classList.contains("kw-map-notice-scroll"));
+        if (data.length && notices.scrollHeight > notices.clientHeight + 1) {
+            const sum = document.createElement("div");
+            sum.className = "kw-map-notice kw-map-notice-summary";
+            sum.style.color = ctx.hc ? ctx.fg : ctx.wallMuted;
+            sum.textContent = ctx.text(data.length === 1 ? "TileMap_Notices_Summary_One" : "TileMap_Notices_Summary", { count: String(data.length) });
+            notices.insertBefore(sum, notices.firstChild);
+            notices.title = data.map(e => e.textContent || "").join("\n");
+            capLines(notices, budget);
+        }
         enableVCue(notices);
     }
     if (short()) {
@@ -1239,7 +1272,26 @@ function keepMapRow(ctx: TileCtx, wrap: HTMLDivElement, body: HTMLDivElement, ma
                 line.title = full;
                 line.setAttribute("role", "note");
                 line.setAttribute("aria-label", full);
-                if (line.scrollWidth > line.clientWidth + 1 && line.dataset.short) line.textContent = line.dataset.short;
+                const fits = (): boolean => line.scrollWidth <= line.clientWidth + 1;
+                // The longest variant that fits; the last one (ellipsised) when none does.
+                const tiers = (v: string | undefined): boolean => {
+                    for (const t of (v || "").split("\n").filter(x => x)) {
+                        line.textContent = t;
+                        if (fits()) return true;
+                    }
+                    return false;
+                };
+                if (!fits() && !tiers(line.dataset.short) && line.dataset.plain) {
+                    // No short form naming the dashed zero line fits: the zero lines
+                    // are not drawn at this size, so the key never leaves a mark
+                    // unexplained (#1138 W2); the key reads the no-zero form.
+                    for (const z of Array.from(body.querySelectorAll(".kw-trend-zero"))) z.remove();
+                    const plain = line.dataset.plain;
+                    line.title = plain;
+                    line.setAttribute("aria-label", plain);
+                    line.textContent = plain;
+                    if (!fits()) tiers(line.dataset.plainShort);
+                }
             }
         }
     }
@@ -1252,12 +1304,26 @@ function keepMapRow(ctx: TileCtx, wrap: HTMLDivElement, body: HTMLDivElement, ma
  *  the scroll padding), so every resting position is a row boundary. */
 function endOnRow(body: HTMLDivElement): void {
     if (!body.classList.contains("kw-map-vscroll")) return;
-    const max = body.scrollHeight - body.clientHeight;
+    let max = body.scrollHeight - body.clientHeight;
     if (max <= 1) return;
     const pad = parseFloat(getComputedStyle(body).scrollPaddingTop) || 0;
     const origin = body.getBoundingClientRect().top + body.clientTop - body.scrollTop;
-    const stops = (Array.from(body.querySelectorAll(".kw-tile, .kw-map-overflow-caption")) as HTMLElement[])
-        .map(e => e.getBoundingClientRect().top - origin - pad).filter(y => y >= max - 0.5).sort((a, b) => a - b);
+    const items = Array.from(body.querySelectorAll(".kw-tile, .kw-map-overflow-caption")) as HTMLElement[];
+    if (!items.length) return;
+    const all = items.map(e => e.getBoundingClientRect().top - origin - pad);
+    const last = Math.max(...all);
+    // The range ends at the last row's rest position (#1138 W3): space below
+    // it with no content (an empty grid row, the bottom padding) is cut from
+    // the region's last block, so the end is never past the last row.
+    const block = (Array.from(body.children) as HTMLElement[]).filter(e => !e.classList.contains("kw-map-endpad")).pop();
+    const bottom = Math.max(...items.map(e => e.getBoundingClientRect().bottom - origin));
+    const cut = Math.min(max - last, body.scrollHeight - bottom);
+    if (block && cut > 0.5) {
+        block.style.flex = "0 0 auto";
+        block.style.height = `${block.getBoundingClientRect().height - cut}px`;
+        max = body.scrollHeight - body.clientHeight;
+    }
+    const stops = all.filter(y => y >= max - 0.5).sort((a, b) => a - b);
     if (!stops.length || stops[0] - max <= 0.5) return;
     const spacer = div("kw-map-endpad", body);
     spacer.setAttribute("aria-hidden", "true");
@@ -1302,8 +1368,14 @@ function renderTooSmall(ctx: TileCtx, wrap: HTMLDivElement): void {
  *  content (high contrast, which allows no opacity: a solid 3px foreground
  *  edge, reserved by .kw-vcue-hc), updated as the box scrolls. */
 function enableVCue(box: HTMLDivElement): void {
+    // The bottom cue reads the content left below the view, not the scroll
+    // range: an empty grid row or padding below the last row is not more to see
+    // (#1138 W3). Content positions are fixed once laid out.
+    const origin = box.getBoundingClientRect().top + box.clientTop - box.scrollTop;
+    const items = Array.from(box.querySelectorAll(".kw-tile, .kw-map-overflow-caption, .kw-map-notice")) as HTMLElement[];
+    const end = items.length ? Math.max(...items.map(e => e.getBoundingClientRect().bottom - origin)) : box.scrollHeight;
     const edges = (): void => {
-        const top = box.scrollTop, rest = box.scrollHeight - box.clientHeight - box.scrollTop;
+        const top = box.scrollTop, rest = Math.min(box.scrollHeight, end) - box.clientHeight - box.scrollTop;
         box.classList.toggle("kw-fade-t", top > 1);
         box.classList.toggle("kw-fade-b", rest > 1);
     };
