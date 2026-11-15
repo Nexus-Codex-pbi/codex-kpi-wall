@@ -1,0 +1,216 @@
+<div id="host" style="width: 1024px; height: 560px; margin: 0px; padding: 0px; overflow: hidden; background: rgb(255, 255, 255);">
+  <div class="codex-visual-root">
+    <div class="kw-grid" style="gap: 14px; padding: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+      <div aria-label="p0: no data in current filter" aria-pressed="false" class="kw-card kw-cornerBracket kw-nd" role="button" style="background: rgb(255, 255, 255); border: 1px solid rgba(124, 58, 237, 0.16); outline-color: rgb(3, 132, 163); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(91, 91, 116); background: rgb(91, 91, 116); opacity: 0.35; box-shadow: none;">
+        <div class="kw-corner2" style="border-color: rgb(91, 91, 116);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(91, 91, 116); margin-left: 0px; margin-right: 0px;">
+            "P0"
+          <span class="kw-dot" style="background: radial-gradient(circle at 35% 30%, rgb(198, 198, 206), rgb(91, 91, 116) 55%, rgb(50, 50, 64));">
+        <div class="kw-ndv" style="color: rgb(91, 91, 116);">
+          "— —"
+        <div class="kw-ndt" style="color: rgb(91, 91, 116);">
+          "No data in current filter"
+      <div aria-label="p1: no data in current filter" aria-pressed="false" class="kw-card kw-cornerBracket kw-nd" role="button" style="background: rgb(255, 255, 255); border: 1px solid rgba(124, 58, 237, 0.16); outline-color: rgb(3, 132, 163); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(91, 91, 116); background: rgb(91, 91, 116); opacity: 0.35; box-shadow: none;">
+        <div class="kw-corner2" style="border-color: rgb(91, 91, 116);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(91, 91, 116); margin-left: 0px; margin-right: 0px;">
+            "P1"
+          <span class="kw-dot" style="background: radial-gradient(circle at 35% 30%, rgb(198, 198, 206), rgb(91, 91, 116) 55%, rgb(50, 50, 64));">
+        <div class="kw-ndv" style="color: rgb(91, 91, 116);">
+          "— —"
+        <div class="kw-ndt" style="color: rgb(91, 91, 116);">
+          "No data in current filter"
+      <div aria-label="p2: no data in current filter" aria-pressed="false" class="kw-card kw-cornerBracket kw-nd" role="button" style="background: rgb(255, 255, 255); border: 1px solid rgba(124, 58, 237, 0.16); outline-color: rgb(3, 132, 163); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(91, 91, 116); background: rgb(91, 91, 116); opacity: 0.35; box-shadow: none;">
+        <div class="kw-corner2" style="border-color: rgb(91, 91, 116);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(91, 91, 116); margin-left: 0px; margin-right: 0px;">
+            "P2"
+          <span class="kw-dot" style="background: radial-gradient(circle at 35% 30%, rgb(198, 198, 206), rgb(91, 91, 116) 55%, rgb(50, 50, 64));">
+        <div class="kw-ndv" style="color: rgb(91, 91, 116);">
+          "— —"
+        <div class="kw-ndt" style="color: rgb(91, 91, 116);">
+          "No data in current filter"
+      <div aria-label="p3: no data in current filter" aria-pressed="false" class="kw-card kw-cornerBracket kw-nd" role="button" style="background: rgb(255, 255, 255); border: 1px solid rgba(124, 58, 237, 0.16); outline-color: rgb(3, 132, 163); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(91, 91, 116); background: rgb(91, 91, 116); opacity: 0.35; box-shadow: none;">
+        <div class="kw-corner2" style="border-color: rgb(91, 91, 116);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(91, 91, 116); margin-left: 0px; margin-right: 0px;">
+            "P3"
+          <span class="kw-dot" style="background: radial-gradient(circle at 35% 30%, rgb(198, 198, 206), rgb(91, 91, 116) 55%, rgb(50, 50, 64));">
+        <div class="kw-ndv" style="color: rgb(91, 91, 116);">
+          "— —"
+        <div class="kw-ndt" style="color: rgb(91, 91, 116);">
+          "No data in current filter"
+      <div aria-label="p4: no data in current filter" aria-pressed="false" class="kw-card kw-cornerBracket kw-nd" role="button" style="background: rgb(255, 255, 255); border: 1px solid rgba(124, 58, 237, 0.16); outline-color: rgb(3, 132, 163); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(91, 91, 116); background: rgb(91, 91, 116); opacity: 0.35; box-shadow: none;">
+        <div class="kw-corner2" style="border-color: rgb(91, 91, 116);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(91, 91, 116); margin-left: 0px; margin-right: 0px;">
+            "P4"
+          <span class="kw-dot" style="background: radial-gradient(circle at 35% 30%, rgb(198, 198, 206), rgb(91, 91, 116) 55%, rgb(50, 50, 64));">
+        <div class="kw-ndv" style="color: rgb(91, 91, 116);">
+          "— —"
+        <div class="kw-ndt" style="color: rgb(91, 91, 116);">
+          "No data in current filter"
+      <div aria-label="p5: 0, target 10" aria-pressed="false" class="kw-card kw-cornerBracket" role="button" style="background: rgb(255, 255, 255); border: 1px solid rgba(124, 58, 237, 0.16); outline-color: rgb(3, 132, 163); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(200, 29, 107);">
+        <div class="kw-corner2" style="border-color: rgb(200, 29, 107);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(91, 91, 116); margin-left: 0px; margin-right: 0px;">
+            "P5"
+          <span class="kw-dot" style="background: radial-gradient(circle at 35% 30%, rgb(236, 176, 203), rgb(200, 29, 107) 55%, rgb(110, 16, 59));">
+        <div class="kw-val" style="font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; color: rgb(20, 20, 31); text-align: left;">
+          "0"
+        <div>
+          <div class="kw-foot">
+            <span class="kw-pill" style="color: rgb(20, 20, 31); background: rgba(200, 29, 107, 0.15); font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; margin-left: 0px; margin-right: 0px;">
+              "▼ 100.0%"
+            <span class="kw-sub" style="color: rgb(91, 91, 116); font-family: "Segoe UI", sans-serif; font-weight: 400; font-style: normal; text-decoration: none; margin-left: 0px; margin-right: 0px;">
+              "to target 10"
+          <div class="kw-strip">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+      <div aria-label="p6: -1, target 10" aria-pressed="false" class="kw-card kw-cornerBracket" role="button" style="background: rgb(255, 255, 255); border: 1px solid rgba(124, 58, 237, 0.16); outline-color: rgb(3, 132, 163); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(200, 29, 107);">
+        <div class="kw-corner2" style="border-color: rgb(200, 29, 107);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(91, 91, 116); margin-left: 0px; margin-right: 0px;">
+            "P6"
+          <span class="kw-dot" style="background: radial-gradient(circle at 35% 30%, rgb(236, 176, 203), rgb(200, 29, 107) 55%, rgb(110, 16, 59));">
+        <div class="kw-val" style="font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; color: rgb(20, 20, 31); text-align: left;">
+          "-1"
+        <div>
+          <div class="kw-foot">
+            <span class="kw-pill" style="color: rgb(20, 20, 31); background: rgba(200, 29, 107, 0.15); font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; margin-left: 0px; margin-right: 0px;">
+              "▼ 110.0%"
+            <span class="kw-sub" style="color: rgb(91, 91, 116); font-family: "Segoe UI", sans-serif; font-weight: 400; font-style: normal; text-decoration: none; margin-left: 0px; margin-right: 0px;">
+              "to target 10"
+          <div class="kw-strip">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+      <div aria-label="p7: 42, target 10" aria-pressed="false" class="kw-card kw-cornerBracket" role="button" style="background: rgb(255, 255, 255); border: 1px solid rgba(124, 58, 237, 0.16); outline-color: rgb(3, 132, 163); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(31, 138, 59);">
+        <div class="kw-corner2" style="border-color: rgb(31, 138, 59);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(91, 91, 116); margin-left: 0px; margin-right: 0px;">
+            "P7"
+          <span class="kw-dot" style="background: radial-gradient(circle at 35% 30%, rgb(177, 214, 186), rgb(31, 138, 59) 55%, rgb(17, 76, 32));">
+        <div class="kw-val" style="font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; color: rgb(20, 20, 31); text-align: left;">
+          "42"
+        <div>
+          <div class="kw-foot">
+            <span class="kw-pill" style="color: rgb(20, 20, 31); background: rgba(31, 138, 59, 0.15); font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; margin-left: 0px; margin-right: 0px;">
+              "▲ 320.0%"
+            <span class="kw-sub" style="color: rgb(91, 91, 116); font-family: "Segoe UI", sans-serif; font-weight: 400; font-style: normal; text-decoration: none; margin-left: 0px; margin-right: 0px;">
+              "vs target 10"
+          <div class="kw-strip">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+      <div aria-label="p8: 1,000,000,000,000, target 10" aria-pressed="false" class="kw-card kw-cornerBracket" role="button" style="background: rgb(255, 255, 255); border: 1px solid rgba(124, 58, 237, 0.16); outline-color: rgb(3, 132, 163); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(31, 138, 59);">
+        <div class="kw-corner2" style="border-color: rgb(31, 138, 59);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(91, 91, 116); margin-left: 0px; margin-right: 0px;">
+            "P8"
+          <span class="kw-dot" style="background: radial-gradient(circle at 35% 30%, rgb(177, 214, 186), rgb(31, 138, 59) 55%, rgb(17, 76, 32));">
+        <div class="kw-val" style="font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; color: rgb(20, 20, 31); text-align: left;">
+          "1,000,000,000,000"
+        <div>
+          <div class="kw-foot">
+            <span class="kw-pill" style="color: rgb(20, 20, 31); background: rgba(31, 138, 59, 0.15); font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; margin-left: 0px; margin-right: 0px;">
+              "▲ 9999999999900.0%"
+            <span class="kw-sub" style="color: rgb(91, 91, 116); font-family: "Segoe UI", sans-serif; font-weight: 400; font-style: normal; text-decoration: none; margin-left: 0px; margin-right: 0px;">
+              "vs target 10"
+          <div class="kw-strip">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+      <div aria-label="p9: 179,769,313,486,231,570,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000, target 10" aria-pressed="false" class="kw-card kw-cornerBracket" role="button" style="background: rgb(255, 255, 255); border: 1px solid rgba(124, 58, 237, 0.16); outline-color: rgb(3, 132, 163); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(31, 138, 59);">
+        <div class="kw-corner2" style="border-color: rgb(31, 138, 59);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(91, 91, 116); margin-left: 0px; margin-right: 0px;">
+            "P9"
+          <span class="kw-dot" style="background: radial-gradient(circle at 35% 30%, rgb(177, 214, 186), rgb(31, 138, 59) 55%, rgb(17, 76, 32));">
+        <div class="kw-val" style="font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; color: rgb(20, 20, 31); text-align: left;">
+          "179,769,313,486,231,570,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000"
+        <div>
+          <div class="kw-foot">
+            <span class="kw-pill" style="color: rgb(20, 20, 31); background: rgba(31, 138, 59, 0.15); font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; margin-left: 0px; margin-right: 0px;">
+              "▲ Infinity%"
+            <span class="kw-sub" style="color: rgb(91, 91, 116); font-family: "Segoe UI", sans-serif; font-weight: 400; font-style: normal; text-decoration: none; margin-left: 0px; margin-right: 0px;">
+              "vs target 10"
+          <div class="kw-strip">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+            <span style="background: rgb(31, 138, 59);">
+      <div aria-label="p10: -179,769,313,486,231,570,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000, target 10" aria-pressed="false" class="kw-card kw-cornerBracket" role="button" style="background: rgb(255, 255, 255); border: 1px solid rgba(124, 58, 237, 0.16); outline-color: rgb(3, 132, 163); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(200, 29, 107);">
+        <div class="kw-corner2" style="border-color: rgb(200, 29, 107);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(91, 91, 116); margin-left: 0px; margin-right: 0px;">
+            "P10"
+          <span class="kw-dot" style="background: radial-gradient(circle at 35% 30%, rgb(236, 176, 203), rgb(200, 29, 107) 55%, rgb(110, 16, 59));">
+        <div class="kw-val" style="font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; color: rgb(20, 20, 31); text-align: left;">
+          "-179,769,313,486,231,570,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000"
+        <div>
+          <div class="kw-foot">
+            <span class="kw-pill" style="color: rgb(20, 20, 31); background: rgba(200, 29, 107, 0.15); font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; margin-left: 0px; margin-right: 0px;">
+              "▼ Infinity%"
+            <span class="kw-sub" style="color: rgb(91, 91, 116); font-family: "Segoe UI", sans-serif; font-weight: 400; font-style: normal; text-decoration: none; margin-left: 0px; margin-right: 0px;">
+              "to target 10"
+          <div class="kw-strip">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+            <span style="background: rgb(226, 228, 239);">
+  <div class="codex-card-signature codex-card-signature-tl" style="position: absolute; pointer-events: none; background: none; border-width: 4px medium medium 4px; border-style: solid none none solid; border-color: rgb(3, 132, 163) currentcolor currentcolor rgb(3, 132, 163); border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 10px 0px 0px; top: 0px; left: 0px;">
+  <div class="codex-card-signature codex-card-signature-br" style="position: absolute; pointer-events: none; background: none; border-width: medium 4px 4px medium; border-style: none solid solid none; border-color: currentcolor rgb(3, 132, 163) rgb(3, 132, 163) currentcolor; border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 0px 0px 10px; right: 0px; bottom: 0px;">

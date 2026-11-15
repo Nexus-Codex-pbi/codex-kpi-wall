@@ -1,0 +1,152 @@
+{
+ "clearCalls": 1,
+ "contextMenus": [
+  {
+   "empty": false,
+   "keys": [
+    "t.region=s:Five"
+   ],
+   "pos": {
+    "x": 17,
+    "y": 17
+   }
+  }
+ ],
+ "escapeDefaultPrevented": false,
+ "failed": [],
+ "finished": 2,
+ "licenceCalls": 1,
+ "licenceClears": 0,
+ "licenceNotices": 0,
+ "localizationManagers": 0,
+ "persistCalls": 0,
+ "selectCalls": [
+  {
+   "isArray": false,
+   "keys": [
+    "t.region=s:Five"
+   ],
+   "multi": false
+  }
+ ],
+ "started": 2,
+ "stringReads": [],
+ "tooltipHides": [
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  }
+ ],
+ "tooltipShows": [
+  {
+   "coordinates": [
+    19,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "Five"
+    ],
+    [
+     "Value",
+     "3"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Five"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    191
+   ],
+   "items": [
+    [
+     "Region",
+     "Absent"
+    ],
+    [
+     "Value",
+     "2"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Absent"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    363
+   ],
+   "items": [
+    [
+     "Region",
+     "Huge"
+    ],
+    [
+     "Value",
+     "1"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Huge"
+   ]
+  },
+  {
+   "coordinates": [
+    180,
+    93
+   ],
+   "items": [
+    [
+     "Region",
+     "Five"
+    ],
+    [
+     "Value",
+     "3"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Five"
+   ]
+  }
+ ],
+ "withCategoryCalls": [
+  {
+   "index": 0,
+   "queryName": "t.region"
+  },
+  {
+   "index": 1,
+   "queryName": "t.region"
+  },
+  {
+   "index": 2,
+   "queryName": "t.region"
+  },
+  {
+   "index": 0,
+   "queryName": "t.region"
+  },
+  {
+   "index": 1,
+   "queryName": "t.region"
+  },
+  {
+   "index": 2,
+   "queryName": "t.region"
+  }
+ ]
+}

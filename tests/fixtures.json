@@ -1,0 +1,2568 @@
+{
+ "defaults": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {},
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "cols-1": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "layout": {
+    "columnsMode": "1"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "cols-2": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "layout": {
+    "columnsMode": "2"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "cols-3": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "layout": {
+    "columnsMode": "3"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "cols-4": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "layout": {
+    "columnsMode": "4"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "cols-5": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "layout": {
+    "columnsMode": "5"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "cols-6": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "layout": {
+    "columnsMode": "6"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "minwidth-120": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "layout": {
+    "minCardWidth": 120
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "minwidth-600": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "layout": {
+    "minCardWidth": 600
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "gap-0": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "layout": {
+    "cardGap": 0
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "gap-60": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "layout": {
+    "cardGap": 60
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "accent-flat": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "kpiWall": {
+    "accentStyle": "flatBar"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "accent-glass": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "kpiWall": {
+    "accentStyle": "glassTube"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "accent-corner-one": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "kpiWall": {
+    "accentStyle": "cornerBracket",
+    "corners": "one"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "dot-off": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "kpiWall": {
+    "showDot": false
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "pill-off": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "kpiWall": {
+    "showPill": false
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "sub-off": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "kpiWall": {
+    "showSub": false
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "strip-off": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "kpiWall": {
+    "showStrip": false
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "cellaccent-off": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "kpiWall": {
+    "showAccent": false
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "fmt-number-2dp": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "valueFormat": {
+    "valueFormatType": "number",
+    "decimalPlaces": 2
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "fmt-percent-1dp": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "valueFormat": {
+    "valueFormatType": "percent",
+    "decimalPlaces": 1
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "fmt-currency-eur-2dp": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "valueFormat": {
+    "valueFormatType": "currency",
+    "decimalPlaces": 2,
+    "currencySymbol": "€"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "fmt-currency-negative": {
+  "rows": [
+   {
+    "cardLabel": "Loss",
+    "value": -1234.5
+   },
+   {
+    "cardLabel": "Tiny",
+    "value": -0.001
+   }
+  ],
+  "objects": {
+   "valueFormat": {
+    "valueFormatType": "currency",
+    "decimalPlaces": 2
+   }
+  }
+ },
+ "fmt-text": {
+  "rows": [
+   {
+    "cardLabel": "Status",
+    "value": "On call"
+   },
+   {
+    "cardLabel": "Phase",
+    "value": "Closed"
+   },
+   {
+    "cardLabel": "Count",
+    "value": 42
+   },
+   {
+    "cardLabel": "Blank",
+    "value": null
+   }
+  ],
+  "objects": {
+   "valueFormat": {
+    "valueFormatType": "text"
+   }
+  }
+ },
+ "fmt-model": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {},
+  "formats": {
+   "value": "0.0%",
+   "target": "$#,0"
+  }
+ },
+ "dir-upIsGood": {
+  "rows": [
+   {
+    "cardLabel": "Above",
+    "value": 120,
+    "target": 100
+   },
+   {
+    "cardLabel": "Near",
+    "value": 95,
+    "target": 100
+   },
+   {
+    "cardLabel": "Below",
+    "value": 40,
+    "target": 100
+   },
+   {
+    "cardLabel": "ZeroTarget",
+    "value": 50,
+    "target": 0
+   },
+   {
+    "cardLabel": "NegTarget",
+    "value": 50,
+    "target": -10
+   },
+   {
+    "cardLabel": "NoTarget",
+    "value": 50
+   },
+   {
+    "cardLabel": "NoValue",
+    "value": null,
+    "target": 100
+   }
+  ],
+  "objects": {
+   "changeSettings": {
+    "changeDirection": "upIsGood"
+   }
+  }
+ },
+ "dir-downIsGood": {
+  "rows": [
+   {
+    "cardLabel": "Above",
+    "value": 120,
+    "target": 100
+   },
+   {
+    "cardLabel": "Near",
+    "value": 95,
+    "target": 100
+   },
+   {
+    "cardLabel": "Below",
+    "value": 40,
+    "target": 100
+   },
+   {
+    "cardLabel": "ZeroTarget",
+    "value": 50,
+    "target": 0
+   },
+   {
+    "cardLabel": "NegTarget",
+    "value": 50,
+    "target": -10
+   },
+   {
+    "cardLabel": "NoTarget",
+    "value": 50
+   },
+   {
+    "cardLabel": "NoValue",
+    "value": null,
+    "target": 100
+   }
+  ],
+  "objects": {
+   "changeSettings": {
+    "changeDirection": "downIsGood"
+   }
+  }
+ },
+ "dir-neutral": {
+  "rows": [
+   {
+    "cardLabel": "Above",
+    "value": 120,
+    "target": 100
+   },
+   {
+    "cardLabel": "Near",
+    "value": 95,
+    "target": 100
+   },
+   {
+    "cardLabel": "Below",
+    "value": 40,
+    "target": 100
+   },
+   {
+    "cardLabel": "ZeroTarget",
+    "value": 50,
+    "target": 0
+   },
+   {
+    "cardLabel": "NegTarget",
+    "value": 50,
+    "target": -10
+   },
+   {
+    "cardLabel": "NoTarget",
+    "value": 50
+   },
+   {
+    "cardLabel": "NoValue",
+    "value": null,
+    "target": 100
+   }
+  ],
+  "objects": {
+   "changeSettings": {
+    "changeDirection": "neutral"
+   }
+  }
+ },
+ "change-nofmt": {
+  "rows": [
+   {
+    "cardLabel": "Up",
+    "value": 120,
+    "target": 100,
+    "changeValue": 0.18
+   },
+   {
+    "cardLabel": "Down",
+    "value": 80,
+    "target": 100,
+    "changeValue": -0.07
+   },
+   {
+    "cardLabel": "Flat",
+    "value": 100,
+    "target": 100,
+    "changeValue": 0
+   },
+   {
+    "cardLabel": "Missing",
+    "value": 100,
+    "target": 100,
+    "changeValue": null
+   }
+  ],
+  "objects": {}
+ },
+ "change-fmt": {
+  "rows": [
+   {
+    "cardLabel": "Up",
+    "value": 120,
+    "target": 100,
+    "changeValue": 0.18
+   },
+   {
+    "cardLabel": "Down",
+    "value": 80,
+    "target": 100,
+    "changeValue": -0.07
+   },
+   {
+    "cardLabel": "Flat",
+    "value": 100,
+    "target": 100,
+    "changeValue": 0
+   },
+   {
+    "cardLabel": "Missing",
+    "value": 100,
+    "target": 100,
+    "changeValue": null
+   }
+  ],
+  "objects": {},
+  "formats": {
+   "changeValue": "+0.0%;-0.0%;0.0%"
+  }
+ },
+ "change-fmt-down": {
+  "rows": [
+   {
+    "cardLabel": "Up",
+    "value": 120,
+    "target": 100,
+    "changeValue": 0.18
+   },
+   {
+    "cardLabel": "Down",
+    "value": 80,
+    "target": 100,
+    "changeValue": -0.07
+   },
+   {
+    "cardLabel": "Flat",
+    "value": 100,
+    "target": 100,
+    "changeValue": 0
+   },
+   {
+    "cardLabel": "Missing",
+    "value": 100,
+    "target": 100,
+    "changeValue": null
+   }
+  ],
+  "objects": {
+   "changeSettings": {
+    "changeDirection": "downIsGood"
+   }
+  },
+  "formats": {
+   "changeValue": "#,0.00"
+  }
+ },
+ "change-label": {
+  "rows": [
+   {
+    "cardLabel": "Up",
+    "value": 120,
+    "target": 100,
+    "changeValue": 0.18,
+    "changeLabel": "+18% vs LY"
+   },
+   {
+    "cardLabel": "Down",
+    "value": 80,
+    "target": 100,
+    "changeValue": -0.07,
+    "changeLabel": "-7% vs LY"
+   },
+   {
+    "cardLabel": "Flat",
+    "value": 100,
+    "target": 100,
+    "changeValue": 0,
+    "changeLabel": "   "
+   },
+   {
+    "cardLabel": "Missing",
+    "value": 100,
+    "target": 100,
+    "changeValue": null,
+    "changeLabel": null
+   }
+  ],
+  "objects": {}
+ },
+ "highlight": {
+  "rows": [
+   {
+    "cardLabel": "North",
+    "value": 120,
+    "valueHL": 40,
+    "target": 100,
+    "changeValue": 0.2,
+    "changeValueHL": -0.1,
+    "changeLabel": "all",
+    "changeLabelHL": "hl"
+   },
+   {
+    "cardLabel": "South",
+    "value": 90,
+    "valueHL": 0,
+    "target": 100,
+    "changeValue": 0.05,
+    "changeValueHL": 0
+   },
+   {
+    "cardLabel": "East",
+    "value": 70,
+    "valueHL": null,
+    "target": 100,
+    "changeValue": -0.3,
+    "changeValueHL": null
+   },
+   {
+    "cardLabel": "West",
+    "value": 55,
+    "valueHL": 55,
+    "target": 50
+   }
+  ],
+  "objects": {},
+  "highlight": true,
+  "formats": {
+   "changeValue": "0%"
+  }
+ },
+ "sort-blanks": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000,
+    "sortOrder": 3
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35,
+    "sortOrder": null
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000,
+    "sortOrder": 1
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05,
+    "sortOrder": 2
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40,
+    "sortOrder": null
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132,
+    "sortOrder": 0
+   }
+  ],
+  "objects": {},
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "tooltips-extra": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000,
+    "tooltip1": 0.1,
+    "tooltip2": 12
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35,
+    "tooltip1": 0.2,
+    "tooltip2": 24
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000,
+    "tooltip1": 0.30000000000000004,
+    "tooltip2": null
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05,
+    "tooltip1": 0.4,
+    "tooltip2": 48
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40,
+    "tooltip1": 0.5,
+    "tooltip2": 60
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132,
+    "tooltip1": 0.6000000000000001,
+    "tooltip2": 72
+   }
+  ],
+  "objects": {},
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##",
+   "tooltip1": "0.0%",
+   "tooltip2": "#,0"
+  }
+ },
+ "theme-dark": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "codexTheme": {
+    "mode": "dark"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "theme-light": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "codexTheme": {
+    "mode": "light"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "theme-neon": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "codexTheme": {
+    "neon": true
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "cellborder-on": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "cellBorder": {
+    "show": true,
+    "width": 3,
+    "radius": 4,
+    "color": {
+     "solid": {
+      "color": "#ff8800"
+     }
+    }
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "title-on": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "titleSettings": {
+    "showTitle": true,
+    "titleText": "Regional KPIs"
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "bg-transparency": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {
+   "background": {
+    "backgroundColor": {
+     "solid": {
+      "color": "#1b1b3a"
+     }
+    },
+    "transparency": 40
+   }
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "selection-held": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {},
+  "hostSelection": [
+   "t.region=s:Orders"
+  ],
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "selection-reorder": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000,
+    "sortOrder": 6
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35,
+    "sortOrder": 5
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000,
+    "sortOrder": 4
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05,
+    "sortOrder": 3
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40,
+    "sortOrder": 2
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132,
+    "sortOrder": 1
+   }
+  ],
+  "objects": {},
+  "hostSelection": [
+   "t.region=s:Orders"
+  ],
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "parser-battery": {
+  "rows": [
+   {
+    "cardLabel": "p0",
+    "value": null,
+    "target": 10
+   },
+   {
+    "cardLabel": "p1",
+    "value": "@@undef",
+    "target": 10
+   },
+   {
+    "cardLabel": "p2",
+    "value": "",
+    "target": 10
+   },
+   {
+    "cardLabel": "p3",
+    "value": "  ",
+    "target": 10
+   },
+   {
+    "cardLabel": "p4",
+    "value": "North",
+    "target": 10
+   },
+   {
+    "cardLabel": "p5",
+    "value": 0,
+    "target": 10
+   },
+   {
+    "cardLabel": "p6",
+    "value": -1,
+    "target": 10
+   },
+   {
+    "cardLabel": "p7",
+    "value": "42",
+    "target": 10
+   },
+   {
+    "cardLabel": "p8",
+    "value": 1000000000000.0,
+    "target": 10
+   },
+   {
+    "cardLabel": "p9",
+    "value": "@@MAX",
+    "target": 10
+   },
+   {
+    "cardLabel": "p10",
+    "value": "@@-MAX",
+    "target": 10
+   }
+  ],
+  "objects": {}
+ },
+ "two-labels": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000,
+    "cardLabel2": "Revenue-2"
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35,
+    "cardLabel2": "Margin-2"
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000,
+    "cardLabel2": "Orders-2"
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05,
+    "cardLabel2": "Churn-2"
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40,
+    "cardLabel2": "NPS-2"
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132,
+    "cardLabel2": "Backlog-2"
+   }
+  ],
+  "objects": {},
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "two-values": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000,
+    "value2": 2500000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35,
+    "value2": 0.62
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000,
+    "value2": 16840
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05,
+    "value2": 0.084
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40,
+    "value2": 92
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132,
+    "value2": 264
+   }
+  ],
+  "objects": {},
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "empty-dataview": {
+  "rows": [],
+  "objects": {},
+  "noDataView": true
+ },
+ "no-rows": {
+  "rows": [],
+  "objects": {}
+ },
+ "no-value": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "target": 1
+   }
+  ],
+  "objects": {}
+ },
+ "no-label": {
+  "rows": [
+   {
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "value": 46,
+    "target": 40
+   },
+   {
+    "value": 132,
+    "target": null
+   }
+  ],
+  "objects": {}
+ },
+ "licence-blocked": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {},
+  "licencePlans": {
+   "isLicenseInfoAvailable": true,
+   "isLicenseUnsupportedEnv": false,
+   "plans": []
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "licence-warning": {
+  "rows": [
+   {
+    "cardLabel": "Revenue",
+    "value": 1250000,
+    "target": 1200000
+   },
+   {
+    "cardLabel": "Margin",
+    "value": 0.31,
+    "target": 0.35
+   },
+   {
+    "cardLabel": "Orders",
+    "value": 8420,
+    "target": 9000
+   },
+   {
+    "cardLabel": "Churn",
+    "value": 0.042,
+    "target": 0.05
+   },
+   {
+    "cardLabel": "NPS",
+    "value": 46,
+    "target": 40
+   },
+   {
+    "cardLabel": "Backlog",
+    "value": 132
+   }
+  ],
+  "objects": {},
+  "licencePlans": {
+   "isLicenseInfoAvailable": true,
+   "isLicenseUnsupportedEnv": false,
+   "plans": [
+    {
+     "state": 2,
+     "spIdentifier": "grace"
+    }
+   ]
+  },
+  "formats": {
+   "value": "#,0.##",
+   "target": "#,0.##"
+  }
+ },
+ "cards-100": {
+  "rows": [
+   {
+    "cardLabel": "K000",
+    "value": 0,
+    "target": 50
+   },
+   {
+    "cardLabel": "K001",
+    "value": 37,
+    "target": 50
+   },
+   {
+    "cardLabel": "K002",
+    "value": 74,
+    "target": 50
+   },
+   {
+    "cardLabel": "K003",
+    "value": 10,
+    "target": 50
+   },
+   {
+    "cardLabel": "K004",
+    "value": 47,
+    "target": 50
+   },
+   {
+    "cardLabel": "K005",
+    "value": 84,
+    "target": 50
+   },
+   {
+    "cardLabel": "K006",
+    "value": 20,
+    "target": 50
+   },
+   {
+    "cardLabel": "K007",
+    "value": 57,
+    "target": 50
+   },
+   {
+    "cardLabel": "K008",
+    "value": 94,
+    "target": 50
+   },
+   {
+    "cardLabel": "K009",
+    "value": 30,
+    "target": 50
+   },
+   {
+    "cardLabel": "K010",
+    "value": 67,
+    "target": 50
+   },
+   {
+    "cardLabel": "K011",
+    "value": 3,
+    "target": 50
+   },
+   {
+    "cardLabel": "K012",
+    "value": 40,
+    "target": 50
+   },
+   {
+    "cardLabel": "K013",
+    "value": 77,
+    "target": 50
+   },
+   {
+    "cardLabel": "K014",
+    "value": 13,
+    "target": 50
+   },
+   {
+    "cardLabel": "K015",
+    "value": 50,
+    "target": 50
+   },
+   {
+    "cardLabel": "K016",
+    "value": 87,
+    "target": 50
+   },
+   {
+    "cardLabel": "K017",
+    "value": 23,
+    "target": 50
+   },
+   {
+    "cardLabel": "K018",
+    "value": 60,
+    "target": 50
+   },
+   {
+    "cardLabel": "K019",
+    "value": 97,
+    "target": 50
+   },
+   {
+    "cardLabel": "K020",
+    "value": 33,
+    "target": 50
+   },
+   {
+    "cardLabel": "K021",
+    "value": 70,
+    "target": 50
+   },
+   {
+    "cardLabel": "K022",
+    "value": 6,
+    "target": 50
+   },
+   {
+    "cardLabel": "K023",
+    "value": 43,
+    "target": 50
+   },
+   {
+    "cardLabel": "K024",
+    "value": 80,
+    "target": 50
+   },
+   {
+    "cardLabel": "K025",
+    "value": 16,
+    "target": 50
+   },
+   {
+    "cardLabel": "K026",
+    "value": 53,
+    "target": 50
+   },
+   {
+    "cardLabel": "K027",
+    "value": 90,
+    "target": 50
+   },
+   {
+    "cardLabel": "K028",
+    "value": 26,
+    "target": 50
+   },
+   {
+    "cardLabel": "K029",
+    "value": 63,
+    "target": 50
+   },
+   {
+    "cardLabel": "K030",
+    "value": 100,
+    "target": 50
+   },
+   {
+    "cardLabel": "K031",
+    "value": 36,
+    "target": 50
+   },
+   {
+    "cardLabel": "K032",
+    "value": 73,
+    "target": 50
+   },
+   {
+    "cardLabel": "K033",
+    "value": 9,
+    "target": 50
+   },
+   {
+    "cardLabel": "K034",
+    "value": 46,
+    "target": 50
+   },
+   {
+    "cardLabel": "K035",
+    "value": 83,
+    "target": 50
+   },
+   {
+    "cardLabel": "K036",
+    "value": 19,
+    "target": 50
+   },
+   {
+    "cardLabel": "K037",
+    "value": 56,
+    "target": 50
+   },
+   {
+    "cardLabel": "K038",
+    "value": 93,
+    "target": 50
+   },
+   {
+    "cardLabel": "K039",
+    "value": 29,
+    "target": 50
+   },
+   {
+    "cardLabel": "K040",
+    "value": 66,
+    "target": 50
+   },
+   {
+    "cardLabel": "K041",
+    "value": 2,
+    "target": 50
+   },
+   {
+    "cardLabel": "K042",
+    "value": 39,
+    "target": 50
+   },
+   {
+    "cardLabel": "K043",
+    "value": 76,
+    "target": 50
+   },
+   {
+    "cardLabel": "K044",
+    "value": 12,
+    "target": 50
+   },
+   {
+    "cardLabel": "K045",
+    "value": 49,
+    "target": 50
+   },
+   {
+    "cardLabel": "K046",
+    "value": 86,
+    "target": 50
+   },
+   {
+    "cardLabel": "K047",
+    "value": 22,
+    "target": 50
+   },
+   {
+    "cardLabel": "K048",
+    "value": 59,
+    "target": 50
+   },
+   {
+    "cardLabel": "K049",
+    "value": 96,
+    "target": 50
+   },
+   {
+    "cardLabel": "K050",
+    "value": 32,
+    "target": 50
+   },
+   {
+    "cardLabel": "K051",
+    "value": 69,
+    "target": 50
+   },
+   {
+    "cardLabel": "K052",
+    "value": 5,
+    "target": 50
+   },
+   {
+    "cardLabel": "K053",
+    "value": 42,
+    "target": 50
+   },
+   {
+    "cardLabel": "K054",
+    "value": 79,
+    "target": 50
+   },
+   {
+    "cardLabel": "K055",
+    "value": 15,
+    "target": 50
+   },
+   {
+    "cardLabel": "K056",
+    "value": 52,
+    "target": 50
+   },
+   {
+    "cardLabel": "K057",
+    "value": 89,
+    "target": 50
+   },
+   {
+    "cardLabel": "K058",
+    "value": 25,
+    "target": 50
+   },
+   {
+    "cardLabel": "K059",
+    "value": 62,
+    "target": 50
+   },
+   {
+    "cardLabel": "K060",
+    "value": 99,
+    "target": 50
+   },
+   {
+    "cardLabel": "K061",
+    "value": 35,
+    "target": 50
+   },
+   {
+    "cardLabel": "K062",
+    "value": 72,
+    "target": 50
+   },
+   {
+    "cardLabel": "K063",
+    "value": 8,
+    "target": 50
+   },
+   {
+    "cardLabel": "K064",
+    "value": 45,
+    "target": 50
+   },
+   {
+    "cardLabel": "K065",
+    "value": 82,
+    "target": 50
+   },
+   {
+    "cardLabel": "K066",
+    "value": 18,
+    "target": 50
+   },
+   {
+    "cardLabel": "K067",
+    "value": 55,
+    "target": 50
+   },
+   {
+    "cardLabel": "K068",
+    "value": 92,
+    "target": 50
+   },
+   {
+    "cardLabel": "K069",
+    "value": 28,
+    "target": 50
+   },
+   {
+    "cardLabel": "K070",
+    "value": 65,
+    "target": 50
+   },
+   {
+    "cardLabel": "K071",
+    "value": 1,
+    "target": 50
+   },
+   {
+    "cardLabel": "K072",
+    "value": 38,
+    "target": 50
+   },
+   {
+    "cardLabel": "K073",
+    "value": 75,
+    "target": 50
+   },
+   {
+    "cardLabel": "K074",
+    "value": 11,
+    "target": 50
+   },
+   {
+    "cardLabel": "K075",
+    "value": 48,
+    "target": 50
+   },
+   {
+    "cardLabel": "K076",
+    "value": 85,
+    "target": 50
+   },
+   {
+    "cardLabel": "K077",
+    "value": 21,
+    "target": 50
+   },
+   {
+    "cardLabel": "K078",
+    "value": 58,
+    "target": 50
+   },
+   {
+    "cardLabel": "K079",
+    "value": 95,
+    "target": 50
+   },
+   {
+    "cardLabel": "K080",
+    "value": 31,
+    "target": 50
+   },
+   {
+    "cardLabel": "K081",
+    "value": 68,
+    "target": 50
+   },
+   {
+    "cardLabel": "K082",
+    "value": 4,
+    "target": 50
+   },
+   {
+    "cardLabel": "K083",
+    "value": 41,
+    "target": 50
+   },
+   {
+    "cardLabel": "K084",
+    "value": 78,
+    "target": 50
+   },
+   {
+    "cardLabel": "K085",
+    "value": 14,
+    "target": 50
+   },
+   {
+    "cardLabel": "K086",
+    "value": 51,
+    "target": 50
+   },
+   {
+    "cardLabel": "K087",
+    "value": 88,
+    "target": 50
+   },
+   {
+    "cardLabel": "K088",
+    "value": 24,
+    "target": 50
+   },
+   {
+    "cardLabel": "K089",
+    "value": 61,
+    "target": 50
+   },
+   {
+    "cardLabel": "K090",
+    "value": 98,
+    "target": 50
+   },
+   {
+    "cardLabel": "K091",
+    "value": 34,
+    "target": 50
+   },
+   {
+    "cardLabel": "K092",
+    "value": 71,
+    "target": 50
+   },
+   {
+    "cardLabel": "K093",
+    "value": 7,
+    "target": 50
+   },
+   {
+    "cardLabel": "K094",
+    "value": 44,
+    "target": 50
+   },
+   {
+    "cardLabel": "K095",
+    "value": 81,
+    "target": 50
+   },
+   {
+    "cardLabel": "K096",
+    "value": 17,
+    "target": 50
+   },
+   {
+    "cardLabel": "K097",
+    "value": 54,
+    "target": 50
+   },
+   {
+    "cardLabel": "K098",
+    "value": 91,
+    "target": 50
+   },
+   {
+    "cardLabel": "K099",
+    "value": 27,
+    "target": 50
+   }
+  ],
+  "objects": {}
+ }
+}

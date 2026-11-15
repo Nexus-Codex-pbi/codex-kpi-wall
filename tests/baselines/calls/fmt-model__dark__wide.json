@@ -1,0 +1,266 @@
+{
+ "clearCalls": 1,
+ "contextMenus": [
+  {
+   "empty": false,
+   "keys": [
+    "t.region=s:Revenue"
+   ],
+   "pos": {
+    "x": 17,
+    "y": 17
+   }
+  }
+ ],
+ "escapeDefaultPrevented": false,
+ "failed": [],
+ "finished": 2,
+ "licenceCalls": 1,
+ "licenceClears": 0,
+ "licenceNotices": 0,
+ "localizationManagers": 0,
+ "persistCalls": 0,
+ "selectCalls": [
+  {
+   "isArray": false,
+   "keys": [
+    "t.region=s:Revenue"
+   ],
+   "multi": false
+  }
+ ],
+ "started": 2,
+ "stringReads": [],
+ "tooltipHides": [
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  }
+ ],
+ "tooltipShows": [
+  {
+   "coordinates": [
+    19,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "Revenue"
+    ],
+    [
+     "Value",
+     "125000000.0%"
+    ],
+    [
+     "Target",
+     "$1,200,000"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Revenue"
+   ]
+  },
+  {
+   "coordinates": [
+    355,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "Margin"
+    ],
+    [
+     "Value",
+     "31.0%"
+    ],
+    [
+     "Target",
+     "$0"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Margin"
+   ]
+  },
+  {
+   "coordinates": [
+    692,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "Orders"
+    ],
+    [
+     "Value",
+     "842000.0%"
+    ],
+    [
+     "Target",
+     "$9,000"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Orders"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    191
+   ],
+   "items": [
+    [
+     "Region",
+     "Churn"
+    ],
+    [
+     "Value",
+     "4.2%"
+    ],
+    [
+     "Target",
+     "$0"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Churn"
+   ]
+  },
+  {
+   "coordinates": [
+    355,
+    191
+   ],
+   "items": [
+    [
+     "Region",
+     "NPS"
+    ],
+    [
+     "Value",
+     "4600.0%"
+    ],
+    [
+     "Target",
+     "$40"
+    ]
+   ],
+   "keys": [
+    "t.region=s:NPS"
+   ]
+  },
+  {
+   "coordinates": [
+    692,
+    191
+   ],
+   "items": [
+    [
+     "Region",
+     "Backlog"
+    ],
+    [
+     "Value",
+     "13200.0%"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Backlog"
+   ]
+  },
+  {
+   "coordinates": [
+    175.33,
+    93
+   ],
+   "items": [
+    [
+     "Region",
+     "Revenue"
+    ],
+    [
+     "Value",
+     "125000000.0%"
+    ],
+    [
+     "Target",
+     "$1,200,000"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Revenue"
+   ]
+  }
+ ],
+ "withCategoryCalls": [
+  {
+   "index": 0,
+   "queryName": "t.region"
+  },
+  {
+   "index": 1,
+   "queryName": "t.region"
+  },
+  {
+   "index": 2,
+   "queryName": "t.region"
+  },
+  {
+   "index": 3,
+   "queryName": "t.region"
+  },
+  {
+   "index": 4,
+   "queryName": "t.region"
+  },
+  {
+   "index": 5,
+   "queryName": "t.region"
+  },
+  {
+   "index": 0,
+   "queryName": "t.region"
+  },
+  {
+   "index": 1,
+   "queryName": "t.region"
+  },
+  {
+   "index": 2,
+   "queryName": "t.region"
+  },
+  {
+   "index": 3,
+   "queryName": "t.region"
+  },
+  {
+   "index": 4,
+   "queryName": "t.region"
+  },
+  {
+   "index": 5,
+   "queryName": "t.region"
+  }
+ ]
+}

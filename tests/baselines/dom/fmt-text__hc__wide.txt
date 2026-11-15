@@ -1,0 +1,46 @@
+<div id="host" style="width: 1024px; height: 560px; margin: 0px; padding: 0px; overflow: hidden; background: rgb(0, 0, 0);">
+  <div class="codex-visual-root">
+    <div class="kw-grid" style="gap: 14px; padding: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+      <div aria-label="Status: On call" aria-pressed="false" class="kw-card kw-cornerBracket kw-hc" role="button" style="background: rgb(0, 0, 0); border: 2px solid rgb(255, 255, 255); outline-color: rgb(255, 255, 255); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(255, 255, 255);">
+        <div class="kw-corner2" style="border-color: rgb(255, 255, 255);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(255, 255, 255); margin-left: 0px; margin-right: 0px;">
+            "STATUS"
+          <span class="kw-dot" style="background: rgb(255, 255, 255);">
+        <div class="kw-val" style="font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; color: rgb(255, 255, 255); text-align: left;">
+          "On call"
+        <div>
+      <div aria-label="Phase: Closed" aria-pressed="false" class="kw-card kw-cornerBracket kw-hc" role="button" style="background: rgb(0, 0, 0); border: 2px solid rgb(255, 255, 255); outline-color: rgb(255, 255, 255); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(255, 255, 255);">
+        <div class="kw-corner2" style="border-color: rgb(255, 255, 255);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(255, 255, 255); margin-left: 0px; margin-right: 0px;">
+            "PHASE"
+          <span class="kw-dot" style="background: rgb(255, 255, 255);">
+        <div class="kw-val" style="font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; color: rgb(255, 255, 255); text-align: left;">
+          "Closed"
+        <div>
+      <div aria-label="Count: 42" aria-pressed="false" class="kw-card kw-cornerBracket kw-hc" role="button" style="background: rgb(0, 0, 0); border: 2px solid rgb(255, 255, 255); outline-color: rgb(255, 255, 255); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(255, 255, 255);">
+        <div class="kw-corner2" style="border-color: rgb(255, 255, 255);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(255, 255, 255); margin-left: 0px; margin-right: 0px;">
+            "COUNT"
+          <span class="kw-dot" style="background: rgb(255, 255, 255);">
+        <div class="kw-val" style="font-family: "Segoe UI", sans-serif; font-weight: 700; font-style: normal; text-decoration: none; color: rgb(255, 255, 255); text-align: left;">
+          "42"
+        <div>
+      <div aria-label="Blank: no data in current filter" aria-pressed="false" class="kw-card kw-cornerBracket kw-hc kw-nd" role="button" style="background: rgb(0, 0, 0); border: 2px solid rgb(255, 255, 255); outline-color: rgb(255, 255, 255); opacity: 1;" tabindex="0">
+        <div class="kw-bar" style="border-color: rgb(255, 255, 255); background: rgb(255, 255, 255); opacity: 1; box-shadow: none;">
+        <div class="kw-corner2" style="border-color: rgb(255, 255, 255);">
+        <div class="kw-head">
+          <span class="kw-eye" style="font-family: "Segoe UI", sans-serif; font-weight: 600; font-style: normal; text-decoration: none; color: rgb(255, 255, 255); margin-left: 0px; margin-right: 0px;">
+            "BLANK"
+          <span class="kw-dot" style="background: rgb(255, 255, 255);">
+        <div class="kw-ndv" style="color: rgb(255, 255, 255); opacity: 1;">
+          "— —"
+        <div class="kw-ndt" style="color: rgb(255, 255, 255);">
+          "No data in current filter"
+  <div class="codex-card-signature codex-card-signature-tl" style="position: absolute; pointer-events: none; background: none; border-width: 4px medium medium 4px; border-style: solid none none solid; border-color: rgb(255, 255, 255) currentcolor currentcolor rgb(255, 255, 255); border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 10px 0px 0px; top: 0px; left: 0px;">
+  <div class="codex-card-signature codex-card-signature-br" style="position: absolute; pointer-events: none; background: none; border-width: medium 4px 4px medium; border-style: none solid solid none; border-color: currentcolor rgb(255, 255, 255) rgb(255, 255, 255) currentcolor; border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 0px 0px 10px; right: 0px; bottom: 0px;">

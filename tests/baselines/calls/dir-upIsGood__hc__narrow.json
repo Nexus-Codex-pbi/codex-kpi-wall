@@ -1,0 +1,296 @@
+{
+ "clearCalls": 1,
+ "contextMenus": [
+  {
+   "empty": false,
+   "keys": [
+    "t.region=s:Above"
+   ],
+   "pos": {
+    "x": 17,
+    "y": 17
+   }
+  }
+ ],
+ "escapeDefaultPrevented": false,
+ "failed": [],
+ "finished": 2,
+ "licenceCalls": 1,
+ "licenceClears": 0,
+ "licenceNotices": 0,
+ "localizationManagers": 0,
+ "persistCalls": 0,
+ "selectCalls": [
+  {
+   "isArray": false,
+   "keys": [
+    "t.region=s:Above"
+   ],
+   "multi": false
+  }
+ ],
+ "started": 2,
+ "stringReads": [],
+ "tooltipHides": [
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  }
+ ],
+ "tooltipShows": [
+  {
+   "coordinates": [
+    19,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "Above"
+    ],
+    [
+     "Value",
+     "120"
+    ],
+    [
+     "Target",
+     "100"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Above"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    191
+   ],
+   "items": [
+    [
+     "Region",
+     "Near"
+    ],
+    [
+     "Value",
+     "95"
+    ],
+    [
+     "Target",
+     "100"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Near"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    363
+   ],
+   "items": [
+    [
+     "Region",
+     "Below"
+    ],
+    [
+     "Value",
+     "40"
+    ],
+    [
+     "Target",
+     "100"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Below"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    535
+   ],
+   "items": [
+    [
+     "Region",
+     "ZeroTarget"
+    ],
+    [
+     "Value",
+     "50"
+    ],
+    [
+     "Target",
+     "0"
+    ]
+   ],
+   "keys": [
+    "t.region=s:ZeroTarget"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    707
+   ],
+   "items": [
+    [
+     "Region",
+     "NegTarget"
+    ],
+    [
+     "Value",
+     "50"
+    ],
+    [
+     "Target",
+     "-10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:NegTarget"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    879
+   ],
+   "items": [
+    [
+     "Region",
+     "NoTarget"
+    ],
+    [
+     "Value",
+     "50"
+    ]
+   ],
+   "keys": [
+    "t.region=s:NoTarget"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    1051
+   ],
+   "items": [
+    [
+     "Region",
+     "NoValue"
+    ],
+    [
+     "Target",
+     "100"
+    ]
+   ],
+   "keys": [
+    "t.region=s:NoValue"
+   ]
+  },
+  {
+   "coordinates": [
+    180,
+    93
+   ],
+   "items": [
+    [
+     "Region",
+     "Above"
+    ],
+    [
+     "Value",
+     "120"
+    ],
+    [
+     "Target",
+     "100"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Above"
+   ]
+  }
+ ],
+ "withCategoryCalls": [
+  {
+   "index": 0,
+   "queryName": "t.region"
+  },
+  {
+   "index": 1,
+   "queryName": "t.region"
+  },
+  {
+   "index": 2,
+   "queryName": "t.region"
+  },
+  {
+   "index": 3,
+   "queryName": "t.region"
+  },
+  {
+   "index": 4,
+   "queryName": "t.region"
+  },
+  {
+   "index": 5,
+   "queryName": "t.region"
+  },
+  {
+   "index": 6,
+   "queryName": "t.region"
+  },
+  {
+   "index": 0,
+   "queryName": "t.region"
+  },
+  {
+   "index": 1,
+   "queryName": "t.region"
+  },
+  {
+   "index": 2,
+   "queryName": "t.region"
+  },
+  {
+   "index": 3,
+   "queryName": "t.region"
+  },
+  {
+   "index": 4,
+   "queryName": "t.region"
+  },
+  {
+   "index": 5,
+   "queryName": "t.region"
+  },
+  {
+   "index": 6,
+   "queryName": "t.region"
+  }
+ ]
+}

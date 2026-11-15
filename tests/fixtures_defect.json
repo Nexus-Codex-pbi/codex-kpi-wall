@@ -1,0 +1,1332 @@
+{
+ "defect-ws-text": {
+  "rows": [
+   {
+    "cardLabel": "Spaces",
+    "value": "  "
+   },
+   {
+    "cardLabel": "Tab",
+    "value": "\t "
+   },
+   {
+    "cardLabel": "Text",
+    "value": "On call"
+   },
+   {
+    "cardLabel": "Empty",
+    "value": ""
+   }
+  ],
+  "objects": {
+   "valueFormat": {
+    "valueFormatType": "text"
+   }
+  }
+ },
+ "defect-ws-model": {
+  "rows": [
+   {
+    "cardLabel": "Spaces",
+    "value": "  "
+   },
+   {
+    "cardLabel": "Tab",
+    "value": "\t "
+   },
+   {
+    "cardLabel": "Text",
+    "value": "On call"
+   },
+   {
+    "cardLabel": "Empty",
+    "value": ""
+   }
+  ],
+  "objects": {}
+ },
+ "defect-sort-1e16": {
+  "rows": [
+   {
+    "cardLabel": "Huge",
+    "value": 1,
+    "sortOrder": 1e+16
+   },
+   {
+    "cardLabel": "Absent",
+    "value": 2
+   },
+   {
+    "cardLabel": "Five",
+    "value": 3,
+    "sortOrder": 5
+   }
+  ],
+  "objects": {}
+ },
+ "defect-cards-101": {
+  "rows": [
+   {
+    "cardLabel": "K000",
+    "value": 0,
+    "target": 50
+   },
+   {
+    "cardLabel": "K001",
+    "value": 37,
+    "target": 50
+   },
+   {
+    "cardLabel": "K002",
+    "value": 74,
+    "target": 50
+   },
+   {
+    "cardLabel": "K003",
+    "value": 10,
+    "target": 50
+   },
+   {
+    "cardLabel": "K004",
+    "value": 47,
+    "target": 50
+   },
+   {
+    "cardLabel": "K005",
+    "value": 84,
+    "target": 50
+   },
+   {
+    "cardLabel": "K006",
+    "value": 20,
+    "target": 50
+   },
+   {
+    "cardLabel": "K007",
+    "value": 57,
+    "target": 50
+   },
+   {
+    "cardLabel": "K008",
+    "value": 94,
+    "target": 50
+   },
+   {
+    "cardLabel": "K009",
+    "value": 30,
+    "target": 50
+   },
+   {
+    "cardLabel": "K010",
+    "value": 67,
+    "target": 50
+   },
+   {
+    "cardLabel": "K011",
+    "value": 3,
+    "target": 50
+   },
+   {
+    "cardLabel": "K012",
+    "value": 40,
+    "target": 50
+   },
+   {
+    "cardLabel": "K013",
+    "value": 77,
+    "target": 50
+   },
+   {
+    "cardLabel": "K014",
+    "value": 13,
+    "target": 50
+   },
+   {
+    "cardLabel": "K015",
+    "value": 50,
+    "target": 50
+   },
+   {
+    "cardLabel": "K016",
+    "value": 87,
+    "target": 50
+   },
+   {
+    "cardLabel": "K017",
+    "value": 23,
+    "target": 50
+   },
+   {
+    "cardLabel": "K018",
+    "value": 60,
+    "target": 50
+   },
+   {
+    "cardLabel": "K019",
+    "value": 97,
+    "target": 50
+   },
+   {
+    "cardLabel": "K020",
+    "value": 33,
+    "target": 50
+   },
+   {
+    "cardLabel": "K021",
+    "value": 70,
+    "target": 50
+   },
+   {
+    "cardLabel": "K022",
+    "value": 6,
+    "target": 50
+   },
+   {
+    "cardLabel": "K023",
+    "value": 43,
+    "target": 50
+   },
+   {
+    "cardLabel": "K024",
+    "value": 80,
+    "target": 50
+   },
+   {
+    "cardLabel": "K025",
+    "value": 16,
+    "target": 50
+   },
+   {
+    "cardLabel": "K026",
+    "value": 53,
+    "target": 50
+   },
+   {
+    "cardLabel": "K027",
+    "value": 90,
+    "target": 50
+   },
+   {
+    "cardLabel": "K028",
+    "value": 26,
+    "target": 50
+   },
+   {
+    "cardLabel": "K029",
+    "value": 63,
+    "target": 50
+   },
+   {
+    "cardLabel": "K030",
+    "value": 100,
+    "target": 50
+   },
+   {
+    "cardLabel": "K031",
+    "value": 36,
+    "target": 50
+   },
+   {
+    "cardLabel": "K032",
+    "value": 73,
+    "target": 50
+   },
+   {
+    "cardLabel": "K033",
+    "value": 9,
+    "target": 50
+   },
+   {
+    "cardLabel": "K034",
+    "value": 46,
+    "target": 50
+   },
+   {
+    "cardLabel": "K035",
+    "value": 83,
+    "target": 50
+   },
+   {
+    "cardLabel": "K036",
+    "value": 19,
+    "target": 50
+   },
+   {
+    "cardLabel": "K037",
+    "value": 56,
+    "target": 50
+   },
+   {
+    "cardLabel": "K038",
+    "value": 93,
+    "target": 50
+   },
+   {
+    "cardLabel": "K039",
+    "value": 29,
+    "target": 50
+   },
+   {
+    "cardLabel": "K040",
+    "value": 66,
+    "target": 50
+   },
+   {
+    "cardLabel": "K041",
+    "value": 2,
+    "target": 50
+   },
+   {
+    "cardLabel": "K042",
+    "value": 39,
+    "target": 50
+   },
+   {
+    "cardLabel": "K043",
+    "value": 76,
+    "target": 50
+   },
+   {
+    "cardLabel": "K044",
+    "value": 12,
+    "target": 50
+   },
+   {
+    "cardLabel": "K045",
+    "value": 49,
+    "target": 50
+   },
+   {
+    "cardLabel": "K046",
+    "value": 86,
+    "target": 50
+   },
+   {
+    "cardLabel": "K047",
+    "value": 22,
+    "target": 50
+   },
+   {
+    "cardLabel": "K048",
+    "value": 59,
+    "target": 50
+   },
+   {
+    "cardLabel": "K049",
+    "value": 96,
+    "target": 50
+   },
+   {
+    "cardLabel": "K050",
+    "value": 32,
+    "target": 50
+   },
+   {
+    "cardLabel": "K051",
+    "value": 69,
+    "target": 50
+   },
+   {
+    "cardLabel": "K052",
+    "value": 5,
+    "target": 50
+   },
+   {
+    "cardLabel": "K053",
+    "value": 42,
+    "target": 50
+   },
+   {
+    "cardLabel": "K054",
+    "value": 79,
+    "target": 50
+   },
+   {
+    "cardLabel": "K055",
+    "value": 15,
+    "target": 50
+   },
+   {
+    "cardLabel": "K056",
+    "value": 52,
+    "target": 50
+   },
+   {
+    "cardLabel": "K057",
+    "value": 89,
+    "target": 50
+   },
+   {
+    "cardLabel": "K058",
+    "value": 25,
+    "target": 50
+   },
+   {
+    "cardLabel": "K059",
+    "value": 62,
+    "target": 50
+   },
+   {
+    "cardLabel": "K060",
+    "value": 99,
+    "target": 50
+   },
+   {
+    "cardLabel": "K061",
+    "value": 35,
+    "target": 50
+   },
+   {
+    "cardLabel": "K062",
+    "value": 72,
+    "target": 50
+   },
+   {
+    "cardLabel": "K063",
+    "value": 8,
+    "target": 50
+   },
+   {
+    "cardLabel": "K064",
+    "value": 45,
+    "target": 50
+   },
+   {
+    "cardLabel": "K065",
+    "value": 82,
+    "target": 50
+   },
+   {
+    "cardLabel": "K066",
+    "value": 18,
+    "target": 50
+   },
+   {
+    "cardLabel": "K067",
+    "value": 55,
+    "target": 50
+   },
+   {
+    "cardLabel": "K068",
+    "value": 92,
+    "target": 50
+   },
+   {
+    "cardLabel": "K069",
+    "value": 28,
+    "target": 50
+   },
+   {
+    "cardLabel": "K070",
+    "value": 65,
+    "target": 50
+   },
+   {
+    "cardLabel": "K071",
+    "value": 1,
+    "target": 50
+   },
+   {
+    "cardLabel": "K072",
+    "value": 38,
+    "target": 50
+   },
+   {
+    "cardLabel": "K073",
+    "value": 75,
+    "target": 50
+   },
+   {
+    "cardLabel": "K074",
+    "value": 11,
+    "target": 50
+   },
+   {
+    "cardLabel": "K075",
+    "value": 48,
+    "target": 50
+   },
+   {
+    "cardLabel": "K076",
+    "value": 85,
+    "target": 50
+   },
+   {
+    "cardLabel": "K077",
+    "value": 21,
+    "target": 50
+   },
+   {
+    "cardLabel": "K078",
+    "value": 58,
+    "target": 50
+   },
+   {
+    "cardLabel": "K079",
+    "value": 95,
+    "target": 50
+   },
+   {
+    "cardLabel": "K080",
+    "value": 31,
+    "target": 50
+   },
+   {
+    "cardLabel": "K081",
+    "value": 68,
+    "target": 50
+   },
+   {
+    "cardLabel": "K082",
+    "value": 4,
+    "target": 50
+   },
+   {
+    "cardLabel": "K083",
+    "value": 41,
+    "target": 50
+   },
+   {
+    "cardLabel": "K084",
+    "value": 78,
+    "target": 50
+   },
+   {
+    "cardLabel": "K085",
+    "value": 14,
+    "target": 50
+   },
+   {
+    "cardLabel": "K086",
+    "value": 51,
+    "target": 50
+   },
+   {
+    "cardLabel": "K087",
+    "value": 88,
+    "target": 50
+   },
+   {
+    "cardLabel": "K088",
+    "value": 24,
+    "target": 50
+   },
+   {
+    "cardLabel": "K089",
+    "value": 61,
+    "target": 50
+   },
+   {
+    "cardLabel": "K090",
+    "value": 98,
+    "target": 50
+   },
+   {
+    "cardLabel": "K091",
+    "value": 34,
+    "target": 50
+   },
+   {
+    "cardLabel": "K092",
+    "value": 71,
+    "target": 50
+   },
+   {
+    "cardLabel": "K093",
+    "value": 7,
+    "target": 50
+   },
+   {
+    "cardLabel": "K094",
+    "value": 44,
+    "target": 50
+   },
+   {
+    "cardLabel": "K095",
+    "value": 81,
+    "target": 50
+   },
+   {
+    "cardLabel": "K096",
+    "value": 17,
+    "target": 50
+   },
+   {
+    "cardLabel": "K097",
+    "value": 54,
+    "target": 50
+   },
+   {
+    "cardLabel": "K098",
+    "value": 91,
+    "target": 50
+   },
+   {
+    "cardLabel": "K099",
+    "value": 27,
+    "target": 50
+   },
+   {
+    "cardLabel": "K100",
+    "value": 64,
+    "target": 50
+   }
+  ],
+  "objects": {}
+ },
+ "defect-cards-150": {
+  "rows": [
+   {
+    "cardLabel": "K000",
+    "value": 0,
+    "target": 50
+   },
+   {
+    "cardLabel": "K001",
+    "value": 37,
+    "target": 50
+   },
+   {
+    "cardLabel": "K002",
+    "value": 74,
+    "target": 50
+   },
+   {
+    "cardLabel": "K003",
+    "value": 10,
+    "target": 50
+   },
+   {
+    "cardLabel": "K004",
+    "value": 47,
+    "target": 50
+   },
+   {
+    "cardLabel": "K005",
+    "value": 84,
+    "target": 50
+   },
+   {
+    "cardLabel": "K006",
+    "value": 20,
+    "target": 50
+   },
+   {
+    "cardLabel": "K007",
+    "value": 57,
+    "target": 50
+   },
+   {
+    "cardLabel": "K008",
+    "value": 94,
+    "target": 50
+   },
+   {
+    "cardLabel": "K009",
+    "value": 30,
+    "target": 50
+   },
+   {
+    "cardLabel": "K010",
+    "value": 67,
+    "target": 50
+   },
+   {
+    "cardLabel": "K011",
+    "value": 3,
+    "target": 50
+   },
+   {
+    "cardLabel": "K012",
+    "value": 40,
+    "target": 50
+   },
+   {
+    "cardLabel": "K013",
+    "value": 77,
+    "target": 50
+   },
+   {
+    "cardLabel": "K014",
+    "value": 13,
+    "target": 50
+   },
+   {
+    "cardLabel": "K015",
+    "value": 50,
+    "target": 50
+   },
+   {
+    "cardLabel": "K016",
+    "value": 87,
+    "target": 50
+   },
+   {
+    "cardLabel": "K017",
+    "value": 23,
+    "target": 50
+   },
+   {
+    "cardLabel": "K018",
+    "value": 60,
+    "target": 50
+   },
+   {
+    "cardLabel": "K019",
+    "value": 97,
+    "target": 50
+   },
+   {
+    "cardLabel": "K020",
+    "value": 33,
+    "target": 50
+   },
+   {
+    "cardLabel": "K021",
+    "value": 70,
+    "target": 50
+   },
+   {
+    "cardLabel": "K022",
+    "value": 6,
+    "target": 50
+   },
+   {
+    "cardLabel": "K023",
+    "value": 43,
+    "target": 50
+   },
+   {
+    "cardLabel": "K024",
+    "value": 80,
+    "target": 50
+   },
+   {
+    "cardLabel": "K025",
+    "value": 16,
+    "target": 50
+   },
+   {
+    "cardLabel": "K026",
+    "value": 53,
+    "target": 50
+   },
+   {
+    "cardLabel": "K027",
+    "value": 90,
+    "target": 50
+   },
+   {
+    "cardLabel": "K028",
+    "value": 26,
+    "target": 50
+   },
+   {
+    "cardLabel": "K029",
+    "value": 63,
+    "target": 50
+   },
+   {
+    "cardLabel": "K030",
+    "value": 100,
+    "target": 50
+   },
+   {
+    "cardLabel": "K031",
+    "value": 36,
+    "target": 50
+   },
+   {
+    "cardLabel": "K032",
+    "value": 73,
+    "target": 50
+   },
+   {
+    "cardLabel": "K033",
+    "value": 9,
+    "target": 50
+   },
+   {
+    "cardLabel": "K034",
+    "value": 46,
+    "target": 50
+   },
+   {
+    "cardLabel": "K035",
+    "value": 83,
+    "target": 50
+   },
+   {
+    "cardLabel": "K036",
+    "value": 19,
+    "target": 50
+   },
+   {
+    "cardLabel": "K037",
+    "value": 56,
+    "target": 50
+   },
+   {
+    "cardLabel": "K038",
+    "value": 93,
+    "target": 50
+   },
+   {
+    "cardLabel": "K039",
+    "value": 29,
+    "target": 50
+   },
+   {
+    "cardLabel": "K040",
+    "value": 66,
+    "target": 50
+   },
+   {
+    "cardLabel": "K041",
+    "value": 2,
+    "target": 50
+   },
+   {
+    "cardLabel": "K042",
+    "value": 39,
+    "target": 50
+   },
+   {
+    "cardLabel": "K043",
+    "value": 76,
+    "target": 50
+   },
+   {
+    "cardLabel": "K044",
+    "value": 12,
+    "target": 50
+   },
+   {
+    "cardLabel": "K045",
+    "value": 49,
+    "target": 50
+   },
+   {
+    "cardLabel": "K046",
+    "value": 86,
+    "target": 50
+   },
+   {
+    "cardLabel": "K047",
+    "value": 22,
+    "target": 50
+   },
+   {
+    "cardLabel": "K048",
+    "value": 59,
+    "target": 50
+   },
+   {
+    "cardLabel": "K049",
+    "value": 96,
+    "target": 50
+   },
+   {
+    "cardLabel": "K050",
+    "value": 32,
+    "target": 50
+   },
+   {
+    "cardLabel": "K051",
+    "value": 69,
+    "target": 50
+   },
+   {
+    "cardLabel": "K052",
+    "value": 5,
+    "target": 50
+   },
+   {
+    "cardLabel": "K053",
+    "value": 42,
+    "target": 50
+   },
+   {
+    "cardLabel": "K054",
+    "value": 79,
+    "target": 50
+   },
+   {
+    "cardLabel": "K055",
+    "value": 15,
+    "target": 50
+   },
+   {
+    "cardLabel": "K056",
+    "value": 52,
+    "target": 50
+   },
+   {
+    "cardLabel": "K057",
+    "value": 89,
+    "target": 50
+   },
+   {
+    "cardLabel": "K058",
+    "value": 25,
+    "target": 50
+   },
+   {
+    "cardLabel": "K059",
+    "value": 62,
+    "target": 50
+   },
+   {
+    "cardLabel": "K060",
+    "value": 99,
+    "target": 50
+   },
+   {
+    "cardLabel": "K061",
+    "value": 35,
+    "target": 50
+   },
+   {
+    "cardLabel": "K062",
+    "value": 72,
+    "target": 50
+   },
+   {
+    "cardLabel": "K063",
+    "value": 8,
+    "target": 50
+   },
+   {
+    "cardLabel": "K064",
+    "value": 45,
+    "target": 50
+   },
+   {
+    "cardLabel": "K065",
+    "value": 82,
+    "target": 50
+   },
+   {
+    "cardLabel": "K066",
+    "value": 18,
+    "target": 50
+   },
+   {
+    "cardLabel": "K067",
+    "value": 55,
+    "target": 50
+   },
+   {
+    "cardLabel": "K068",
+    "value": 92,
+    "target": 50
+   },
+   {
+    "cardLabel": "K069",
+    "value": 28,
+    "target": 50
+   },
+   {
+    "cardLabel": "K070",
+    "value": 65,
+    "target": 50
+   },
+   {
+    "cardLabel": "K071",
+    "value": 1,
+    "target": 50
+   },
+   {
+    "cardLabel": "K072",
+    "value": 38,
+    "target": 50
+   },
+   {
+    "cardLabel": "K073",
+    "value": 75,
+    "target": 50
+   },
+   {
+    "cardLabel": "K074",
+    "value": 11,
+    "target": 50
+   },
+   {
+    "cardLabel": "K075",
+    "value": 48,
+    "target": 50
+   },
+   {
+    "cardLabel": "K076",
+    "value": 85,
+    "target": 50
+   },
+   {
+    "cardLabel": "K077",
+    "value": 21,
+    "target": 50
+   },
+   {
+    "cardLabel": "K078",
+    "value": 58,
+    "target": 50
+   },
+   {
+    "cardLabel": "K079",
+    "value": 95,
+    "target": 50
+   },
+   {
+    "cardLabel": "K080",
+    "value": 31,
+    "target": 50
+   },
+   {
+    "cardLabel": "K081",
+    "value": 68,
+    "target": 50
+   },
+   {
+    "cardLabel": "K082",
+    "value": 4,
+    "target": 50
+   },
+   {
+    "cardLabel": "K083",
+    "value": 41,
+    "target": 50
+   },
+   {
+    "cardLabel": "K084",
+    "value": 78,
+    "target": 50
+   },
+   {
+    "cardLabel": "K085",
+    "value": 14,
+    "target": 50
+   },
+   {
+    "cardLabel": "K086",
+    "value": 51,
+    "target": 50
+   },
+   {
+    "cardLabel": "K087",
+    "value": 88,
+    "target": 50
+   },
+   {
+    "cardLabel": "K088",
+    "value": 24,
+    "target": 50
+   },
+   {
+    "cardLabel": "K089",
+    "value": 61,
+    "target": 50
+   },
+   {
+    "cardLabel": "K090",
+    "value": 98,
+    "target": 50
+   },
+   {
+    "cardLabel": "K091",
+    "value": 34,
+    "target": 50
+   },
+   {
+    "cardLabel": "K092",
+    "value": 71,
+    "target": 50
+   },
+   {
+    "cardLabel": "K093",
+    "value": 7,
+    "target": 50
+   },
+   {
+    "cardLabel": "K094",
+    "value": 44,
+    "target": 50
+   },
+   {
+    "cardLabel": "K095",
+    "value": 81,
+    "target": 50
+   },
+   {
+    "cardLabel": "K096",
+    "value": 17,
+    "target": 50
+   },
+   {
+    "cardLabel": "K097",
+    "value": 54,
+    "target": 50
+   },
+   {
+    "cardLabel": "K098",
+    "value": 91,
+    "target": 50
+   },
+   {
+    "cardLabel": "K099",
+    "value": 27,
+    "target": 50
+   },
+   {
+    "cardLabel": "K100",
+    "value": 64,
+    "target": 50
+   },
+   {
+    "cardLabel": "K101",
+    "value": 0,
+    "target": 50
+   },
+   {
+    "cardLabel": "K102",
+    "value": 37,
+    "target": 50
+   },
+   {
+    "cardLabel": "K103",
+    "value": 74,
+    "target": 50
+   },
+   {
+    "cardLabel": "K104",
+    "value": 10,
+    "target": 50
+   },
+   {
+    "cardLabel": "K105",
+    "value": 47,
+    "target": 50
+   },
+   {
+    "cardLabel": "K106",
+    "value": 84,
+    "target": 50
+   },
+   {
+    "cardLabel": "K107",
+    "value": 20,
+    "target": 50
+   },
+   {
+    "cardLabel": "K108",
+    "value": 57,
+    "target": 50
+   },
+   {
+    "cardLabel": "K109",
+    "value": 94,
+    "target": 50
+   },
+   {
+    "cardLabel": "K110",
+    "value": 30,
+    "target": 50
+   },
+   {
+    "cardLabel": "K111",
+    "value": 67,
+    "target": 50
+   },
+   {
+    "cardLabel": "K112",
+    "value": 3,
+    "target": 50
+   },
+   {
+    "cardLabel": "K113",
+    "value": 40,
+    "target": 50
+   },
+   {
+    "cardLabel": "K114",
+    "value": 77,
+    "target": 50
+   },
+   {
+    "cardLabel": "K115",
+    "value": 13,
+    "target": 50
+   },
+   {
+    "cardLabel": "K116",
+    "value": 50,
+    "target": 50
+   },
+   {
+    "cardLabel": "K117",
+    "value": 87,
+    "target": 50
+   },
+   {
+    "cardLabel": "K118",
+    "value": 23,
+    "target": 50
+   },
+   {
+    "cardLabel": "K119",
+    "value": 60,
+    "target": 50
+   },
+   {
+    "cardLabel": "K120",
+    "value": 97,
+    "target": 50
+   },
+   {
+    "cardLabel": "K121",
+    "value": 33,
+    "target": 50
+   },
+   {
+    "cardLabel": "K122",
+    "value": 70,
+    "target": 50
+   },
+   {
+    "cardLabel": "K123",
+    "value": 6,
+    "target": 50
+   },
+   {
+    "cardLabel": "K124",
+    "value": 43,
+    "target": 50
+   },
+   {
+    "cardLabel": "K125",
+    "value": 80,
+    "target": 50
+   },
+   {
+    "cardLabel": "K126",
+    "value": 16,
+    "target": 50
+   },
+   {
+    "cardLabel": "K127",
+    "value": 53,
+    "target": 50
+   },
+   {
+    "cardLabel": "K128",
+    "value": 90,
+    "target": 50
+   },
+   {
+    "cardLabel": "K129",
+    "value": 26,
+    "target": 50
+   },
+   {
+    "cardLabel": "K130",
+    "value": 63,
+    "target": 50
+   },
+   {
+    "cardLabel": "K131",
+    "value": 100,
+    "target": 50
+   },
+   {
+    "cardLabel": "K132",
+    "value": 36,
+    "target": 50
+   },
+   {
+    "cardLabel": "K133",
+    "value": 73,
+    "target": 50
+   },
+   {
+    "cardLabel": "K134",
+    "value": 9,
+    "target": 50
+   },
+   {
+    "cardLabel": "K135",
+    "value": 46,
+    "target": 50
+   },
+   {
+    "cardLabel": "K136",
+    "value": 83,
+    "target": 50
+   },
+   {
+    "cardLabel": "K137",
+    "value": 19,
+    "target": 50
+   },
+   {
+    "cardLabel": "K138",
+    "value": 56,
+    "target": 50
+   },
+   {
+    "cardLabel": "K139",
+    "value": 93,
+    "target": 50
+   },
+   {
+    "cardLabel": "K140",
+    "value": 29,
+    "target": 50
+   },
+   {
+    "cardLabel": "K141",
+    "value": 66,
+    "target": 50
+   },
+   {
+    "cardLabel": "K142",
+    "value": 2,
+    "target": 50
+   },
+   {
+    "cardLabel": "K143",
+    "value": 39,
+    "target": 50
+   },
+   {
+    "cardLabel": "K144",
+    "value": 76,
+    "target": 50
+   },
+   {
+    "cardLabel": "K145",
+    "value": 12,
+    "target": 50
+   },
+   {
+    "cardLabel": "K146",
+    "value": 49,
+    "target": 50
+   },
+   {
+    "cardLabel": "K147",
+    "value": 86,
+    "target": 50
+   },
+   {
+    "cardLabel": "K148",
+    "value": 22,
+    "target": 50
+   },
+   {
+    "cardLabel": "K149",
+    "value": 59,
+    "target": 50
+   }
+  ],
+  "objects": {}
+ }
+}

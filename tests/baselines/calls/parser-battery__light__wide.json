@@ -1,0 +1,416 @@
+{
+ "clearCalls": 1,
+ "contextMenus": [
+  {
+   "empty": false,
+   "keys": [
+    "t.region=s:p0"
+   ],
+   "pos": {
+    "x": 17,
+    "y": 17
+   }
+  }
+ ],
+ "escapeDefaultPrevented": false,
+ "failed": [],
+ "finished": 2,
+ "licenceCalls": 1,
+ "licenceClears": 0,
+ "licenceNotices": 0,
+ "localizationManagers": 0,
+ "persistCalls": 0,
+ "selectCalls": [
+  {
+   "isArray": false,
+   "keys": [
+    "t.region=s:p0"
+   ],
+   "multi": false
+  }
+ ],
+ "started": 2,
+ "stringReads": [],
+ "tooltipHides": [
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  }
+ ],
+ "tooltipShows": [
+  {
+   "coordinates": [
+    19,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "p0"
+    ],
+    [
+     "Target",
+     "10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:p0"
+   ]
+  },
+  {
+   "coordinates": [
+    355,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "p1"
+    ],
+    [
+     "Target",
+     "10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:p1"
+   ]
+  },
+  {
+   "coordinates": [
+    692,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "p2"
+    ],
+    [
+     "Target",
+     "10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:p2"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    191
+   ],
+   "items": [
+    [
+     "Region",
+     "p3"
+    ],
+    [
+     "Target",
+     "10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:p3"
+   ]
+  },
+  {
+   "coordinates": [
+    355,
+    191
+   ],
+   "items": [
+    [
+     "Region",
+     "p4"
+    ],
+    [
+     "Target",
+     "10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:p4"
+   ]
+  },
+  {
+   "coordinates": [
+    692,
+    191
+   ],
+   "items": [
+    [
+     "Region",
+     "p5"
+    ],
+    [
+     "Value",
+     "0"
+    ],
+    [
+     "Target",
+     "10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:p5"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    363
+   ],
+   "items": [
+    [
+     "Region",
+     "p6"
+    ],
+    [
+     "Value",
+     "-1"
+    ],
+    [
+     "Target",
+     "10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:p6"
+   ]
+  },
+  {
+   "coordinates": [
+    355,
+    363
+   ],
+   "items": [
+    [
+     "Region",
+     "p7"
+    ],
+    [
+     "Value",
+     "42"
+    ],
+    [
+     "Target",
+     "10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:p7"
+   ]
+  },
+  {
+   "coordinates": [
+    692,
+    363
+   ],
+   "items": [
+    [
+     "Region",
+     "p8"
+    ],
+    [
+     "Value",
+     "1,000,000,000,000"
+    ],
+    [
+     "Target",
+     "10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:p8"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    535
+   ],
+   "items": [
+    [
+     "Region",
+     "p9"
+    ],
+    [
+     "Value",
+     "179,769,313,486,231,570,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000"
+    ],
+    [
+     "Target",
+     "10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:p9"
+   ]
+  },
+  {
+   "coordinates": [
+    355,
+    535
+   ],
+   "items": [
+    [
+     "Region",
+     "p10"
+    ],
+    [
+     "Value",
+     "-179,769,313,486,231,570,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000"
+    ],
+    [
+     "Target",
+     "10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:p10"
+   ]
+  },
+  {
+   "coordinates": [
+    175.33,
+    93
+   ],
+   "items": [
+    [
+     "Region",
+     "p0"
+    ],
+    [
+     "Target",
+     "10"
+    ]
+   ],
+   "keys": [
+    "t.region=s:p0"
+   ]
+  }
+ ],
+ "withCategoryCalls": [
+  {
+   "index": 0,
+   "queryName": "t.region"
+  },
+  {
+   "index": 1,
+   "queryName": "t.region"
+  },
+  {
+   "index": 2,
+   "queryName": "t.region"
+  },
+  {
+   "index": 3,
+   "queryName": "t.region"
+  },
+  {
+   "index": 4,
+   "queryName": "t.region"
+  },
+  {
+   "index": 5,
+   "queryName": "t.region"
+  },
+  {
+   "index": 6,
+   "queryName": "t.region"
+  },
+  {
+   "index": 7,
+   "queryName": "t.region"
+  },
+  {
+   "index": 8,
+   "queryName": "t.region"
+  },
+  {
+   "index": 9,
+   "queryName": "t.region"
+  },
+  {
+   "index": 10,
+   "queryName": "t.region"
+  },
+  {
+   "index": 0,
+   "queryName": "t.region"
+  },
+  {
+   "index": 1,
+   "queryName": "t.region"
+  },
+  {
+   "index": 2,
+   "queryName": "t.region"
+  },
+  {
+   "index": 3,
+   "queryName": "t.region"
+  },
+  {
+   "index": 4,
+   "queryName": "t.region"
+  },
+  {
+   "index": 5,
+   "queryName": "t.region"
+  },
+  {
+   "index": 6,
+   "queryName": "t.region"
+  },
+  {
+   "index": 7,
+   "queryName": "t.region"
+  },
+  {
+   "index": 8,
+   "queryName": "t.region"
+  },
+  {
+   "index": 9,
+   "queryName": "t.region"
+  },
+  {
+   "index": 10,
+   "queryName": "t.region"
+  }
+ ]
+}

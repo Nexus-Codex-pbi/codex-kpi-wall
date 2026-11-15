@@ -1,0 +1,230 @@
+{
+ "clearCalls": 1,
+ "contextMenus": [
+  {
+   "empty": false,
+   "keys": [
+    "t.region=s:North"
+   ],
+   "pos": {
+    "x": 17,
+    "y": 17
+   }
+  }
+ ],
+ "escapeDefaultPrevented": false,
+ "failed": [],
+ "finished": 2,
+ "licenceCalls": 1,
+ "licenceClears": 0,
+ "licenceNotices": 0,
+ "localizationManagers": 0,
+ "persistCalls": 0,
+ "selectCalls": [
+  {
+   "isArray": false,
+   "keys": [
+    "t.region=s:North"
+   ],
+   "multi": false
+  }
+ ],
+ "started": 2,
+ "stringReads": [],
+ "tooltipHides": [
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  }
+ ],
+ "tooltipShows": [
+  {
+   "coordinates": [
+    19,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "North"
+    ],
+    [
+     "Value",
+     "40"
+    ],
+    [
+     "Value (unfiltered)",
+     "120"
+    ],
+    [
+     "Target",
+     "100"
+    ],
+    [
+     "Change",
+     "hl"
+    ]
+   ],
+   "keys": [
+    "t.region=s:North"
+   ]
+  },
+  {
+   "coordinates": [
+    355,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "South"
+    ],
+    [
+     "Value",
+     "0"
+    ],
+    [
+     "Value (unfiltered)",
+     "90"
+    ],
+    [
+     "Target",
+     "100"
+    ],
+    [
+     "Change",
+     "0%"
+    ]
+   ],
+   "keys": [
+    "t.region=s:South"
+   ]
+  },
+  {
+   "coordinates": [
+    692,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "East"
+    ],
+    [
+     "Value",
+     "70"
+    ],
+    [
+     "Target",
+     "100"
+    ],
+    [
+     "Change",
+     "-30%"
+    ]
+   ],
+   "keys": [
+    "t.region=s:East"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    191
+   ],
+   "items": [
+    [
+     "Region",
+     "West"
+    ],
+    [
+     "Value",
+     "55"
+    ],
+    [
+     "Target",
+     "50"
+    ]
+   ],
+   "keys": [
+    "t.region=s:West"
+   ]
+  },
+  {
+   "coordinates": [
+    175.33,
+    93
+   ],
+   "items": [
+    [
+     "Region",
+     "North"
+    ],
+    [
+     "Value",
+     "40"
+    ],
+    [
+     "Value (unfiltered)",
+     "120"
+    ],
+    [
+     "Target",
+     "100"
+    ],
+    [
+     "Change",
+     "hl"
+    ]
+   ],
+   "keys": [
+    "t.region=s:North"
+   ]
+  }
+ ],
+ "withCategoryCalls": [
+  {
+   "index": 0,
+   "queryName": "t.region"
+  },
+  {
+   "index": 1,
+   "queryName": "t.region"
+  },
+  {
+   "index": 2,
+   "queryName": "t.region"
+  },
+  {
+   "index": 3,
+   "queryName": "t.region"
+  },
+  {
+   "index": 0,
+   "queryName": "t.region"
+  },
+  {
+   "index": 1,
+   "queryName": "t.region"
+  },
+  {
+   "index": 2,
+   "queryName": "t.region"
+  },
+  {
+   "index": 3,
+   "queryName": "t.region"
+  }
+ ]
+}

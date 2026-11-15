@@ -1,0 +1,9 @@
+<div id="host" style="width: 1024px; height: 560px; margin: 0px; padding: 0px; overflow: hidden; background: rgb(255, 255, 255);">
+  <div class="codex-visual-root">
+    <div class="codex-visual-empty">
+      <div class="codex-visual-empty-title" style="color: rgb(20, 20, 31);">
+        "Codex KPI Wall"
+      <div class="codex-visual-empty-body" style="color: rgb(91, 91, 98);">
+        "Add a Card label and a Value measure. Optional: Target (drives the band colour, delta pill and target strip) and Sort order."
+  <div class="codex-card-signature codex-card-signature-tl" style="position: absolute; pointer-events: none; background: none; border-width: 4px medium medium 4px; border-style: solid none none solid; border-color: rgb(3, 132, 163) currentcolor currentcolor rgb(3, 132, 163); border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 10px 0px 0px; top: 0px; left: 0px;">
+  <div class="codex-card-signature codex-card-signature-br" style="position: absolute; pointer-events: none; background: none; border-width: medium 4px 4px medium; border-style: none solid solid none; border-color: currentcolor rgb(3, 132, 163) rgb(3, 132, 163) currentcolor; border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 0px 0px 10px; right: 0px; bottom: 0px;">

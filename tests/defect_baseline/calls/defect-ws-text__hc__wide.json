@@ -1,0 +1,178 @@
+{
+ "clearCalls": 1,
+ "contextMenus": [
+  {
+   "empty": false,
+   "keys": [
+    "t.region=s:Spaces"
+   ],
+   "pos": {
+    "x": 17,
+    "y": 17
+   }
+  }
+ ],
+ "escapeDefaultPrevented": false,
+ "failed": [],
+ "finished": 2,
+ "licenceCalls": 1,
+ "licenceClears": 0,
+ "licenceNotices": 0,
+ "localizationManagers": 0,
+ "persistCalls": 0,
+ "selectCalls": [
+  {
+   "isArray": false,
+   "keys": [
+    "t.region=s:Spaces"
+   ],
+   "multi": false
+  }
+ ],
+ "started": 2,
+ "stringReads": [],
+ "tooltipHides": [
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  },
+  {
+   "immediately": false
+  }
+ ],
+ "tooltipShows": [
+  {
+   "coordinates": [
+    19,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "Spaces"
+    ],
+    [
+     "Value",
+     "  "
+    ]
+   ],
+   "keys": [
+    "t.region=s:Spaces"
+   ]
+  },
+  {
+   "coordinates": [
+    355,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "Tab"
+    ],
+    [
+     "Value",
+     "\t "
+    ]
+   ],
+   "keys": [
+    "t.region=s:Tab"
+   ]
+  },
+  {
+   "coordinates": [
+    692,
+    19
+   ],
+   "items": [
+    [
+     "Region",
+     "Text"
+    ],
+    [
+     "Value",
+     "On call"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Text"
+   ]
+  },
+  {
+   "coordinates": [
+    19,
+    191
+   ],
+   "items": [
+    [
+     "Region",
+     "Empty"
+    ]
+   ],
+   "keys": [
+    "t.region=s:Empty"
+   ]
+  },
+  {
+   "coordinates": [
+    175.33,
+    93
+   ],
+   "items": [
+    [
+     "Region",
+     "Spaces"
+    ],
+    [
+     "Value",
+     "  "
+    ]
+   ],
+   "keys": [
+    "t.region=s:Spaces"
+   ]
+  }
+ ],
+ "withCategoryCalls": [
+  {
+   "index": 0,
+   "queryName": "t.region"
+  },
+  {
+   "index": 1,
+   "queryName": "t.region"
+  },
+  {
+   "index": 2,
+   "queryName": "t.region"
+  },
+  {
+   "index": 3,
+   "queryName": "t.region"
+  },
+  {
+   "index": 0,
+   "queryName": "t.region"
+  },
+  {
+   "index": 1,
+   "queryName": "t.region"
+  },
+  {
+   "index": 2,
+   "queryName": "t.region"
+  },
+  {
+   "index": 3,
+   "queryName": "t.region"
+  }
+ ]
+}
