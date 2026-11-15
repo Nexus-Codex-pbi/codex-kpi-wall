@@ -51,5 +51,6 @@
     "TileMap_Change_Previous": "vs previous",
     "TileMap_Target_Vs": "vs target {target}",
     "TileMap_Target_To": "to target {target}",
-    "Grid_Notice_Capped": "Showing {shown} of {total} cards."
+    "Grid_Notice_Capped": "Showing {shown} of {total} cards.",
+    "TileMap_Key_A_NoZero": "Outline shows the sign of the latest period, not performance. Each trend has its own scale."
 }

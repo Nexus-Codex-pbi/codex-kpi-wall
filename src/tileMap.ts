@@ -86,7 +86,8 @@ export interface TileRegionModel {
     /** The canonical code an earlier region already holds, for a duplicate. */
     duplicateOf: string | null;
     change: TileChange;
-    /** A: [min(s, 0), max(s, 0)] over finite readings; null when none. */
+    /** A and B trends: [min(s), max(s)] over finite readings, the trend's own
+     *  data range (zero is not forced in, #1138 W2); null when none. */
     aDomain: [number, number] | null;
 }
 
@@ -319,7 +320,7 @@ export function buildTileModel(dv: DataView | undefined, o: TileModelOptions): T
             contributes: !o.highlightActive || obs.some(p => p.highlighting),
             place: null, overflow: false, duplicateOf: null,
             change: { kind: "none", value: null, label: null, latest: null, previous: null, reason: "" },
-            aDomain: lo <= hi ? [Math.min(lo, 0), Math.max(hi, 0)] : null,
+            aDomain: lo <= hi ? [lo, hi] : null,
         };
     });
     if (timeBound && !anyValidTime) return Object.assign(stateOnly("timeInvalid", o.layout, segment, timeBound), { notices });

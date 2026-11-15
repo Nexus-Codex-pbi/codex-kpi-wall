@@ -707,13 +707,16 @@ def b18(s, c):
     model = m.model()
     c.agree(model, ref.build(rows, 'date'))
     dom = {r['label']: r['aDomain'] for r in model['regions']}
-    c.eq(dom, {'NSW': [0, 5], 'VIC': None, 'QLD': [0, 3], 'SA': [0, 0], 'WA': [-3, 0], 'TAS': [-2, 2], 'NT': [0, 3]}, 'A domains (literal)')
+    # Each trend's own data range, zero not forced in (#1138 W2; was zero-inclusive before fix round 4).
+    c.eq(dom, {'NSW': [5, 5], 'VIC': None, 'QLD': [3, 3], 'SA': [0, 0], 'WA': [-3, -1], 'TAS': [-2, 2], 'NT': [1, 3]}, 'A domains (literal)')
     w = m.wall()
     c.eq(w['svgBad'], False, 'no NaN/Infinity in SVG')
     t = m.tiles()
     c.eq(by_aria(t, 'QLD')['trend'], False, 'one point: no trend')
     c.eq(by_aria(t, 'VIC')['val'], 'No data', 'all-null: No data')
     c.eq(by_aria(t, 'SA')['line'], None, 'zero-only: zero line only, no invented trend')
+    c.eq(by_aria(t, 'SA')['zero'], 'M0 50H100', 'zero-only: the zero line, mid-tile')
+    c.eq((by_aria(t, 'NSW')['line'], by_aria(t, 'NSW')['zero']), ('M0 50L50 50L100 50', None), 'constant 5: a flat line mid-tile, no zero line (W2)')
     nt = by_aria(t, 'NT')['line'] or ''
     c.eq(nt.count('M'), 2, f'gap is not interpolated across ({nt})')
     c.true('L' not in nt, f'no segment joins the points around the gap ({nt})')
@@ -1020,7 +1023,7 @@ for _L in 'ABC':
 
 
 # ─── X01-X12: scope section 9 semantics ──────────────────────────────────────────────────────────────
-@case('X01', 'A: sign colour per theme (zero muted), zero-inclusive per-tile domain')
+@case('X01', 'A: sign colour per theme (zero muted); per-tile domain is the trend\'s own range, zero line only when zero is inside it (W2)')
 def x01(s, c):
     rows = series({'NSW': [5, 7], 'VIC': [-3, -1], 'QLD': [2, 0]})
     for theme in ('light', 'dark'):
@@ -1031,8 +1034,10 @@ def x01(s, c):
         c.eq(by_aria(t, 'VIC')['border'], rgb(h['danger']), f'{theme} negative = danger {h["danger"]}')
         c.eq(by_aria(t, 'QLD')['border'], rgb(h['muted']), f'{theme} zero = muted {h["muted"]}')
         c.eq([by_aria(t, x)['sign'] for x in ('NSW', 'VIC', 'QLD')], ['pos', 'neg', 'zero'], f'{theme} data-sign')
-        c.eq(by_aria(t, 'NSW')['zero'], 'M0 92H100', f'{theme} NSW [0,7]: zero line at the bottom pad')
-        c.eq(by_aria(t, 'VIC')['zero'], 'M0 8H100', f'{theme} VIC [-3,0]: zero line at the top pad')
+        # W2: [5, 7] and [-3, -1] do not contain zero, so no zero line; QLD [0, 2] has it at the bottom pad.
+        c.eq((by_aria(t, 'NSW')['zero'], by_aria(t, 'NSW')['line']), (None, 'M0 92L100 8'), f'{theme} NSW [5,7]: own range, no zero line')
+        c.eq((by_aria(t, 'VIC')['zero'], by_aria(t, 'VIC')['line']), (None, 'M0 92L100 8'), f'{theme} VIC [-3,-1]: own range, no zero line')
+        c.eq((by_aria(t, 'QLD')['zero'], by_aria(t, 'QLD')['line']), ('M0 92H100', 'M0 8L100 92'), f'{theme} QLD [2,0]: zero at the bottom pad')
         c.agree(m.model(), ref.build(rows, 'date'), theme)
 
 
@@ -1476,8 +1481,8 @@ def f03(s, c):
         mx = 1.7976931348623157e308
         zy = round(92 - 84 * (mx / mx) / (1 + 1e308 / mx), 3)
         c.eq((t['VIC']['zero'], t['VIC']['line']), (f'M0 {zy:g}H100', 'M0 92L100 8'), f'{L} VIC [-MAX, 1e308]: finite, zero at {zy:g}')
-        # An ordinary range is drawn exactly as before: [3, 7, 5] with domain [0, 7].
-        c.eq((t['QLD']['zero'], t['QLD']['line']), ('M0 92H100', 'M0 56L50 8L100 32'), f'{L} QLD [3, 7, 5] unchanged')
+        # An ordinary range uses its own extent (W2): [3, 7, 5] over [3, 7] is 92/8/50, and draws no zero line.
+        c.eq((t['QLD']['zero'], t['QLD']['line']), (None, 'M0 92L50 8L100 50'), f'{L} QLD [3, 7, 5] on its own range')
         c.eq(m.wall()['svgBad'], False, f'{L}: no NaN/Infinity in any SVG attribute')
         c.clean(m, L)
 
@@ -2680,6 +2685,47 @@ def w01(s, c):
         c.eq(r['headPx'], 21.0, f'tile-b-overflow {theme} wide: no growth when 21px already overflows ({r})')
         c.clean(m, f'tile-b-overflow {theme}')
     c.notes.append('W01 content/viewport/headPx: ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
+
+
+@case('W02', 'A/B trends scale to their own data range: all-positive data spans the tile with no zero line; the dashed zero line only when zero is inside the range; the A key says "dashed line is zero" only when a tile draws one; C unchanged (W2)')
+def w02(s, c):
+    pos = series({'NSW': [1000, 3000, 2000], 'VIC': [4380, 1640, 1640]})
+    mixed = series({'NSW': [-2, 6, 2], 'VIC': [1000, 3000, 2000]})
+    # Literals: [1000, 3000, 2000] over [1000, 3000] is y 92/8/50; [4380, 1640, 1640] is 8/92/92;
+    # [-2, 6, 2] over [-2, 6] is 92/8/50 with zero at 92 - 84 * 2/8 = 71.
+    want = {'pos': {'NSW': ('M0 92L50 8L100 50', None), 'VIC': ('M0 8L50 92L100 92', None)},
+            'mixed': {'NSW': ('M0 92L50 8L100 50', 'M0 71H100'), 'VIC': ('M0 92L50 8L100 50', None)}}
+    for kind, rows in (('pos', pos), ('mixed', mixed)):
+        for L in 'AB':
+            for theme in ('light', 'hc'):
+                m = s.mount(rows, tile(STYLE[L]), theme=theme, types=DATE, formats=FMT)
+                t = m.tiles()
+                what = f'{kind} {L} {theme}'
+                for code, (line, zero) in want[kind].items():
+                    c.eq((by_aria(t, code)['line'], by_aria(t, code)['zero']), (line, zero), f'{what} {code}: trend and zero line')
+                keys = m.wall()['keys']
+                if L == 'A':
+                    c.eq(keys, [S('TileMap_Key_A' if kind == 'mixed' else 'TileMap_Key_A_NoZero')], f'{what}: key line')
+                c.true(kind == 'mixed' or not any('dashed' in k for k in keys), f'{what}: no key mentions a dashed line no tile draws ({keys})')
+                c.agree(m.model(), ref.build(rows, 'date'), what)
+                c.clean(m, what)
+    # Shared-scale columns are unchanged: one symmetric scale and a solid zero line on every tile.
+    m = s.mount(pos, tile('sharedColumns'), types=DATE, formats=FMT)
+    zs = m.js("() => Array.from(document.querySelectorAll('.kw-tile')).map(t => { const z = t.querySelector('.kw-cols-zero'); return z ? z.getAttribute('d') : null; })")
+    c.eq(zs, ['M0 50H100'] * 2, 'C: the zero line stays at the centre on every tile')
+    c.eq(m.wall()['keys'], [S('TileMap_Key_C', M=thousands(4380))], 'C: key unchanged')
+    c.clean(m, 'C')
+    # The guide's all-positive orders (tile-b-target): every B trend spans the tile (8..92), none draws a zero line.
+    f = render.load_fixtures('fixtures_tile.json')['tile-b-target']
+    for L in 'AB':
+        m = s.mount(f['rows'], tile(STYLE[L], directionLogic='upIsGood'), formats=f['formats'], types=f.get('types', DATE))
+        for t in m.tiles():
+            ys = [float(v) for v in re.findall(r'[ML][-\d.]+ ([-\d.]+)', t['line'] or '')]
+            c.true(ys and min(ys) == 8 and max(ys) == 92, f'tile-b-target {L} {t["aria"].split(":")[0]}: trend spans 8..92 ({t["line"]})')
+            c.eq(t['zero'], None, f'tile-b-target {L} {t["aria"].split(":")[0]}: no zero line for all-positive data')
+        if L == 'A':
+            c.eq(m.wall()['keys'], [S('TileMap_Key_A_NoZero')], 'tile-b-target A: key makes no zero-line claim')
+        c.clean(m, f'tile-b-target {L}')
 
 
 def KW_SEL(m):

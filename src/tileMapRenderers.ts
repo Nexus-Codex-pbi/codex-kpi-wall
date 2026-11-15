@@ -177,11 +177,16 @@ function xOf(i: number, n: number): number {
 }
 
 /** One path for the series (a blank bucket breaks the line, never bridged),
- *  one for the dashed zero line, one dot at the endpoint. Domain [lo, hi]
- *  always contains 0; a zero span draws the zero line only. */
-function drawTrend(svg: SVGSVGElement, obs: TileObservation[], domain: [number, number] | null, ink: string, zeroInk: string, hc: boolean): void {
+ *  one for the dashed zero line, one dot at the endpoint. Domain [lo, hi] is
+ *  the trend's own data range (#1138 W2): all-positive data uses the tile's
+ *  full height instead of a flat stroke far above a forced zero. The dashed
+ *  zero line is drawn only when zero lies inside [lo, hi]; returns whether it
+ *  was. A constant series is a flat line mid-tile; all zeros draw the zero
+ *  line only (no invented trend). */
+function drawTrend(svg: SVGSVGElement, obs: TileObservation[], domain: [number, number] | null, ink: string, zeroInk: string, hc: boolean): boolean {
     const n = obs.length;
     const lo = domain ? domain[0] : 0, hi = domain ? domain[1] : 0;
+    const zeroIn = lo <= 0 && hi >= 0;
     // Normalise by the largest magnitude BEFORE taking the span: hi - lo of
     // finite readings overflows to Infinity at [-1e308, 1e308], which drew
     // every point on the bottom pad (Codex finding 3). Divided first, the span
@@ -191,10 +196,14 @@ function drawTrend(svg: SVGSVGElement, obs: TileObservation[], domain: [number, 
     const span = nhi - nlo;
     const pad = 8;
     const y = (v: number) => span > 0 ? (100 - pad) - (v / scale - nlo) / span * (100 - 2 * pad) : 50;
-    const zy = y(0);
-    if (!isFinite(zy)) return;
-    strokePath(svg, `M0 ${c3(zy)}H100`, zeroInk, 1, { "stroke-dasharray": "2 2", class: "kw-trend-zero" });
-    if (!(span > 0)) return;
+    let zeroDrawn = false;
+    if (zeroIn) {
+        const zy = y(0);
+        if (!isFinite(zy)) return false;
+        strokePath(svg, `M0 ${c3(zy)}H100`, zeroInk, 1, { "stroke-dasharray": "2 2", class: "kw-trend-zero" });
+        zeroDrawn = true;
+    }
+    if (!(scale > 0)) return zeroDrawn;
     let d = "";
     let pen = false;
     for (let i = 0; i < n; i++) {
@@ -212,6 +221,7 @@ function drawTrend(svg: SVGSVGElement, obs: TileObservation[], domain: [number, 
         // An invalid coordinate draws no dot (c3 would have written it as 0).
         if (isFinite(ex) && isFinite(ey)) strokePath(svg, `M${c3(ex)} ${c3(ey)}h0`, ink, 5, { class: "kw-trend-dot" });
     }
+    return zeroDrawn;
 }
 
 export interface TileRenderResult {
@@ -238,7 +248,7 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
     map.style.padding = `${Math.max(8, ctx.gap)}px`;
     map.setAttribute("role", "group");
     map.setAttribute("aria-label", ctx.text("TileMap_Map_Label", { country: model.layout.countryName }));
-    const keyState = { computed: false };
+    const keyState = { computed: false, zero: false };
     const tiles: HTMLDivElement[] = [];
     for (const r of model.placed) {
         const tile = renderTile(ctx, cols, model, r, keyState);
@@ -267,7 +277,9 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
     }
 
     const keyLines: string[] = [];
-    if (ctx.style === "signedTrend") keyLines.push(ctx.text("TileMap_Key_A"));
+    // "dashed line is zero" only when a tile drew one: trends use their own
+    // range, so all-positive or all-negative data draws none (#1138 W2).
+    if (ctx.style === "signedTrend") keyLines.push(ctx.text(keyState.zero ? "TileMap_Key_A" : "TileMap_Key_A_NoZero"));
     if (ctx.style === "sharedColumns") {
         keyLines.push(ctx.valueFormatType() === "text" ? ctx.text("TileMap_Key_C_Text")
             : model.cDomain.zero ? ctx.text("TileMap_Key_C_Zero")
@@ -499,7 +511,7 @@ function signed(ctx: TileCtx, v: number, cols: Cols): string {
     return withSign(v, n => ctx.formatModel(n, cols.valueFmt));
 }
 
-function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, keyState: { computed: boolean }): HTMLDivElement {
+function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, keyState: { computed: boolean; zero: boolean }): HTMLDivElement {
     const hc = ctx.hc;
     const surf = surfaceTokens(ctx.theme);
     const el = document.createElement("div");
@@ -519,7 +531,7 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
     const headline = isEmpty ? "" : textMode ? (textValue as string) : headlineOf(ctx, reading as number, undefined, cols);
 
     const out = { baseShadow: "", baseBorder: ctx.border.color, trend: null as SVGSVGElement | null };
-    if (ctx.style === "signedTrend") drawA(ctx, cols, el, r, isEmpty, textMode, out);
+    if (ctx.style === "signedTrend") drawA(ctx, cols, el, r, isEmpty, textMode, out, keyState);
     else if (ctx.style === "wallCards") drawB(ctx, cols, el, r, isEmpty, textMode, headline, out, keyState);
     else drawC(ctx, el, r, model, isEmpty, headline, out);
 
@@ -642,7 +654,7 @@ function headlineEl(ctx: TileCtx, text: string, isEmpty: boolean, parent: HTMLEl
 
 /* ── A: signed trend tiles ── */
 function drawA(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel, isEmpty: boolean, textMode: boolean,
-    out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }): void {
+    out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }, keyState: { computed: boolean; zero: boolean }): void {
     const hc = ctx.hc;
     const surf = surfaceTokens(ctx.theme);
     const reading = isEmpty || textMode ? null : (r.endpoint as TileObservation).reading;
@@ -676,7 +688,7 @@ function drawA(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     }
     if (ctx.showTrend && r.obs.length > 1) {
         const svg = trendSvg("kw-trend kw-trend-a");
-        drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : signInk, hc ? ctx.fg : surf.muted, hc);
+        if (drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : signInk, hc ? ctx.fg : surf.muted, hc)) keyState.zero = true;
         el.appendChild(svg);
         out.trend = svg;
     }
@@ -684,7 +696,7 @@ function drawA(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
 
 /* ── B: wall cards in place ── */
 function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel, isEmpty: boolean, textMode: boolean, headline: string,
-    out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }, keyState: { computed: boolean }): void {
+    out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }, keyState: { computed: boolean; zero: boolean }): void {
     const hc = ctx.hc;
     const kw = ctx.s.kpiWall;
     const cs = ctx.s.changeSettings;
@@ -816,7 +828,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     }
     if (ctx.showTrend && r.obs.length > 1) {
         const svg = trendSvg("kw-trend kw-trend-b");
-        drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : neonColorFor(accentToken(theme), codex), hc ? ctx.fg : surf.muted, hc);
+        if (drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : neonColorFor(accentToken(theme), codex), hc ? ctx.fg : surf.muted, hc)) keyState.zero = true;
         el.appendChild(svg);
         out.trend = svg;
     }

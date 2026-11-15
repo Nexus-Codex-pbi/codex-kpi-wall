@@ -92,6 +92,9 @@ MT66-escape-skips-selection @@ src/visual.ts @@ if (!this.tileTipOpen && !this.s
 MT67-static-a-centred @@ src/tileMapRenderers.ts @@ map.style.alignContent = hug ? "start" : ""; @@ map.style.alignContent = hug ? (ctx.style === "signedTrend" ? "center" : "start") : ""; @@ S16
 MT68-b-dup-under-headline @@ src/tileMapRenderers.ts @@ const anchor = (bOver ? null : el.querySelector(".kw-tile-val-b")) || el.querySelector(".kw-tile-head"); @@ const anchor = el.querySelector(".kw-tile-val-b") || el.querySelector(".kw-tile-head"); @@ S17
 MT69-growth-ignores-height @@ src/tileMapRenderers.ts @@ return !root || root.scrollHeight <= root.clientHeight; @@ return true || !root; @@ W01
+MT70-zero-line-always @@ src/tileMapRenderers.ts @@ const zeroIn = lo <= 0 && hi >= 0; @@ const zeroIn = true || lo > hi; @@ W02
+MT71-key-always-claims-zero @@ src/tileMapRenderers.ts @@ ctx.text(keyState.zero ? "TileMap_Key_A" : "TileMap_Key_A_NoZero") @@ ctx.text(keyState.zero || true ? "TileMap_Key_A" : "TileMap_Key_A_NoZero") @@ W02
+MT72-domain-forces-zero @@ src/tileMap.ts @@ aDomain: lo <= hi ? [lo, hi] : null, @@ aDomain: lo <= hi ? [Math.min(lo, 0), Math.max(hi, 0)] : null, @@ W02
 EOF
 )
 

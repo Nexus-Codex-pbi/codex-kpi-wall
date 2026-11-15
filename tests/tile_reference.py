@@ -223,7 +223,8 @@ def build(rows, time_kind=None, highlight=False, change_source='boundOrPrevious'
             'key': k, 'label': label, 'delivered': delivered, 'firstRow': idx[0], 'obs': obs,
             'endpoint': obs[-1] if obs else None,
             'contributes': (not highlight) or any(p['highlighting'] for p in obs),
-            'aDomain': [min(min(readings), 0), max(max(readings), 0)] if readings else None,
+            # The trend's own data range: zero is not forced in (#1138 W2, fix round 4 brief).
+            'aDomain': [min(readings), max(readings)] if readings else None,
         })
     if time_kind is not None and not any_valid:
         return {'state': 'timeInvalid', 'notices': notices}
