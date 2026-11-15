@@ -1887,7 +1887,8 @@ def n01(s, c):
             if fl:
                 c.eq(fl[0][2:], ['1.5', 'non-scaling-stroke'], f'{theme} {code}: 1.5px non-scaling')
                 c.true(re.fullmatch(r'M[\d.]+ 50h[\d.]+', fl[0][0]) is not None, f'{theme} {code}: tick sits on the zero line ({fl[0][0]})')
-            c.true(f[code]['order'].index('kw-col-floor') > f[code]['order'].index('kw-cols-zero'), f'{theme} {code}: tick drawn over the zero line')
+            order = f[code]['order']
+            c.true('kw-col-floor' in order and order.index('kw-col-floor') > order.index('kw-cols-zero'), f'{theme} {code}: tick drawn over the zero line')
         c.eq(f['ACT']['floors'], [], f'{theme} ACT zero: no tick')
         # Proportional bars: SA's column height is exactly 1/10000 of NSW's (46 units at the max).
         nsw = subpaths(f['NSW']['cols'][0], True)[0][1]
