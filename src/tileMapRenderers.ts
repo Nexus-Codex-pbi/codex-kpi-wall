@@ -542,17 +542,23 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
         tag.className = "kw-tile-dup";
         tag.style.color = hc ? ctx.fg : surf.muted;
         tag.textContent = ctx.text("TileMap_Duplicate", { code: r.duplicateOf });
-        // Directly under the label, as in A and C. In B's overflow row the
-        // label clamps to one line and the tag takes the label box's second
-        // line (CSS .kw-tile-dupe), so the headline keeps the row's shared
-        // baseline with no blank band (#1138 T2).
+        // Directly under the label in every style (#1138 T2 for B, W7 for A
+        // and C). A duplicate is always in the overflow row (its code's slot
+        // is taken): there the label clamps to one line and the tag takes the
+        // label box's second line (CSS .kw-tile-dupe), so the headline keeps
+        // the row's shared baseline with no blank band. B's head holds the
+        // label and dot, so the tag follows the head; A's and C's head also
+        // holds the headline, so the tag goes inside it, straight after the
+        // label, and the headline wraps below the tag.
         const bOver = ctx.style === "wallCards" && r.overflow;
-        if (bOver) {
+        if (r.overflow) {
             el.classList.add("kw-tile-dupe");
             tag.title = tag.textContent;
         }
+        const eye = !bOver && r.overflow ? el.querySelector(".kw-tile-head > .kw-tile-eye") : null;
         const anchor = (bOver ? null : el.querySelector(".kw-tile-val-b")) || el.querySelector(".kw-tile-head");
-        if (anchor && anchor.nextSibling) el.insertBefore(tag, anchor.nextSibling); else el.appendChild(tag);
+        if (eye) eye.insertAdjacentElement("afterend", tag);
+        else if (anchor && anchor.nextSibling) el.insertBefore(tag, anchor.nextSibling); else el.appendChild(tag);
     }
     if (dim) { if (hc) el.classList.add("kw-tile-dim"); else el.style.opacity = "0.35"; }
 

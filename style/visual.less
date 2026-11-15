@@ -320,6 +320,21 @@
     text-overflow: ellipsis;
 }
 .kw-map-compact .kw-tile-over.kw-tile-b.kw-tile-dupe .kw-tile-dup { margin-top: -2px; }
+/* A and C overflow (#1138 W7): the tag sits inside the head as its own row
+ * straight under a one-line label; the negative margin cancels the head's
+ * row gap (2px; compact column gap 1px), so label + tag fill the two-line
+ * label box exactly and the headline keeps the row's shared baseline. */
+.kw-tile-over.kw-tile-dupe:not(.kw-tile-b) .kw-tile-eye-wrap { -webkit-line-clamp: 1; height: 1.25em; }
+.kw-tile-over.kw-tile-dupe:not(.kw-tile-b) .kw-tile-head > .kw-tile-dup {
+    flex: 1 1 100%;
+    margin-top: -2px;
+    height: 1.25em;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.kw-map-compact .kw-tile-over.kw-tile-dupe:not(.kw-tile-b) .kw-tile-head > .kw-tile-dup { flex: 0 0 auto; margin-top: -1px; }
 .kw-tile .kw-tile-val {
     font-weight: 700;
     font-feature-settings: "tnum";

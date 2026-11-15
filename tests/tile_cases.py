@@ -1740,8 +1740,8 @@ def f11(s, c):
             for t in o:
                 c.true(t['title'] and t['aria'].startswith(t['title']), f'{L} {vp}: full label in title and aria ({t["title"]!r} / {t["aria"]!r})')
                 if t['dupe']:
-                    # B duplicate (T2): a one-line label plus its tag fill the two-line label box.
-                    c.eq((L, t['clamp']), ('B', '1'), f'{L} {vp} {t["title"]!r}: duplicate label clamps to one line')
+                    # A duplicate (T2 for B, W7 for A/C): a one-line label plus its tag fill the two-line label box.
+                    c.eq(t['clamp'], '1', f'{L} {vp} {t["title"]!r}: duplicate label clamps to one line')
                     c.true(abs(t['eyeH'] + t['dupH'] - 2 * t['lineH']) <= 1, f'{L} {vp} {t["title"]!r}: label + tag are two lines tall ({t["eyeH"]} + {t["dupH"]} vs 2 x {t["lineH"]})')
                     continue
                 c.eq(t['clamp'], '2', f'{L} {vp} {t["title"]!r}: two-line clamp')
@@ -2588,7 +2588,7 @@ DUPGEO_JS = r"""
 """
 
 
-@case('S17', 'B overflow duplicate tile: the "Duplicate of" tag sits directly under the label with no blank band, above the headline, on the row baseline; A/C order pinned; split words still flagged (T2)')
+@case('S17', 'Overflow duplicate tile, A/B/C: the "Duplicate of" tag sits directly under the label with no blank band, above the headline, on the row baseline (T2 for B, W7 for A/C); split words still flagged')
 def s17(s, c):
     fx = render.load_fixtures('fixtures_tile.json')
     r2 = lambda v: round(v, 2)
@@ -2603,32 +2603,27 @@ def s17(s, c):
             if not dups:
                 continue
             d = dups[0]
+            # Every style (T2 for B, W7 for A/C): label text, then the tag, then the headline.
+            c.true(d['eyeText']['bottom'] <= d['dup']['top'] + 0.5 and d['dup']['bottom'] <= d['val']['top'] + 0.5,
+                   f'{what}: label, then tag, then headline ({d})')
+            # No blank band: the tag box starts where the one-line label box ends (0px), one label line tall, unclipped.
+            c.eq(r2(d['dupBox']['top'] - d['eyeBox']['bottom']), 0.0, f'{what}: tag directly under the label box ({d})')
+            c.eq(r2(d['dupBox']['bottom'] - d['dupBox']['top']), r2(d['eyeBox']['bottom'] - d['eyeBox']['top']), f'{what}: tag one label line tall')
+            c.eq(d['dupCut'], False, f'{what}: the tag fits unclipped')
+            # Every overflow headline (duplicate or not) shares one top within a row.
+            rows = {}
+            for t in g:
+                rows.setdefault(round(t['eyeBox']['top']), []).append(t['valBox']['top'])
+            for top, vt in rows.items():
+                c.true(max(vt) - min(vt) <= 0.5, f'{what}: headlines on one line ({vt})')
             if L == 'B':
-                # Label text, then the tag, then the headline (T2).
-                c.true(d['eyeText']['bottom'] <= d['dup']['top'] + 0.5 and d['dup']['bottom'] <= d['val']['top'] + 0.5,
-                       f'{what}: label, then tag, then headline ({d})')
-            else:
-                # A and C (unchanged): the head holds the label and the value; the tag follows the head.
-                c.true(d['eyeText']['bottom'] <= d['val']['top'] + 0.5 and d['val']['bottom'] <= d['dup']['top'] + 0.5,
-                       f'{what}: label, then headline, then tag (A/C as shipped) ({d})')
-            if L == 'B':
-                # No blank band: the tag box starts where the one-line label box ends (0px), and the headline
-                # follows the tag box by the tile gap (4px; compact 2px).
+                # The headline follows the tag box by the tile gap (4px; compact 2px).
                 gap = 2.0 if vp != 'wide' else 4.0
-                c.eq(r2(d['dupBox']['top'] - d['eyeBox']['bottom']), 0.0, f'{what}: tag directly under the label box ({d})')
                 c.eq(r2(d['valBox']['top'] - d['dupBox']['bottom']), gap, f'{what}: headline {gap}px under the tag ({d})')
-                c.eq(r2(d['dupBox']['bottom'] - d['dupBox']['top']), r2(d['eyeBox']['bottom'] - d['eyeBox']['top']), f'{what}: tag one label line tall')
-                c.eq(d['dupCut'], False, f'{what}: the tag fits unclipped')
                 for t in g:
                     if t['dot']:
                         c.true(t['dot']['bottom'] <= t['eyeBox']['bottom'] + 0.5 and t['dot']['top'] >= t['eyeBox']['top'] - 0.5,
                                f'{what} {t["code"]!r}: the dot sits on the label line, no band of its own ({t["dot"]} vs {t["eyeBox"]})')
-                # Every B overflow headline (duplicate or not) shares one top within a row.
-                rows = {}
-                for t in g:
-                    rows.setdefault(round(t['eyeBox']['top']), []).append(t['valBox']['top'])
-                for top, vt in rows.items():
-                    c.true(max(vt) - min(vt) <= 0.5, f'{what}: headlines on one line ({vt})')
             c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
             c.clean(m, what)
     # The overlap check still flags a word genuinely broken across two lines (its per-line dedupe, T2).
