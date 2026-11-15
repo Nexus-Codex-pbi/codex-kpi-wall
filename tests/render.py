@@ -31,7 +31,7 @@ VIEWPORTS = {'narrow': (360, 520), 'wide': (1024, 560),
 # One scrolled-to-middle capture per tile style (vp 'w180mid': at 180px every style has a resting middle position).
 MID_FIXTURES = ('tile-a', 'tile-b', 'tile-c')
 # Fixtures captured and checked at the small sizes too, each in its own style, every theme (#1138 V1-V3).
-SMALL_FIXTURES = ('tile-a-notices', 'tile-b-notices', 'tile-c-notices')
+SMALL_FIXTURES = ('tile-a-notices', 'tile-b-notices', 'tile-c-notices', 'tile-a-nomatch')
 SMALL_VPS = ('s300x140', 's300x200', 's480x360', 's800x420')
 # Scroll the map to its middle and let it snap; both edges must then have more to see.
 SCROLL_MID_JS = r"""

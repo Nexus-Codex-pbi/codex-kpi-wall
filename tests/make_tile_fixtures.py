@@ -107,6 +107,20 @@ def fixtures():
                                          'formats': FMT, 'types': TYPES}
         f[f'tile-{short}-notices'] = {'rows': noisy, 'objects': tile(style, directionLogic='upIsGood'),
                                       'formats': FMT, 'types': TYPES, 'segment': True}
+    # No region matches the layout (#1138 V2): five compass regions over 12 quarters, the guide writer's g-nomatch
+    # data (fictional). At 84ccb8a the empty map grid kept its full height and pushed "Not on the layout" out of a
+    # 480x360 visual.
+    compass = {
+        'North': [210, 188, 230, 244, 226, 251, 239, 262, 248, 270, 255, 268],
+        'South': [120, 145, 170, 160, 198, 220, 236, 251, 270, 288, 301, 312],
+        'East': [380, 410, 352, 298, 260, 214, 170, 122, 64, 18, -40, -85],
+        'West': [95, 80, 62, 70, 41, 30, 12, -5, -18, -22, -31, -46],
+        'Central': [22, 30, 18, 35, 41, 38, 46, 44, 52, 49, 55, 58],
+    }
+    compass_q = [f'@@date:{2023 + (m // 12)}-{m % 12 + 1:02d}-01' for m in range(9, 9 + 36, 3)]
+    f['tile-a-nomatch'] = {'rows': [{'cardLabel': c, 'timeAxis': q, 'value': v}
+                                    for c, vals in compass.items() for q, v in zip(compass_q, vals)],
+                           'objects': tile('signedTrend'), 'formats': {'value': '#,0'}, 'types': TYPES}
     # Cross-highlight: TAS and NT do not contribute.
     rows = trend_rows()
     for r in rows:

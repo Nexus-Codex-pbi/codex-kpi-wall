@@ -3533,6 +3533,322 @@
    "timeAxis": "dateTime"
   }
  },
+ "tile-a-nomatch": {
+  "formats": {
+   "value": "#,0"
+  },
+  "objects": {
+   "tileMap": {
+    "mode": "tileMap",
+    "style": "signedTrend"
+   }
+  },
+  "rows": [
+   {
+    "cardLabel": "North",
+    "timeAxis": "@@date:2023-10-01",
+    "value": 210
+   },
+   {
+    "cardLabel": "North",
+    "timeAxis": "@@date:2024-01-01",
+    "value": 188
+   },
+   {
+    "cardLabel": "North",
+    "timeAxis": "@@date:2024-04-01",
+    "value": 230
+   },
+   {
+    "cardLabel": "North",
+    "timeAxis": "@@date:2024-07-01",
+    "value": 244
+   },
+   {
+    "cardLabel": "North",
+    "timeAxis": "@@date:2024-10-01",
+    "value": 226
+   },
+   {
+    "cardLabel": "North",
+    "timeAxis": "@@date:2025-01-01",
+    "value": 251
+   },
+   {
+    "cardLabel": "North",
+    "timeAxis": "@@date:2025-04-01",
+    "value": 239
+   },
+   {
+    "cardLabel": "North",
+    "timeAxis": "@@date:2025-07-01",
+    "value": 262
+   },
+   {
+    "cardLabel": "North",
+    "timeAxis": "@@date:2025-10-01",
+    "value": 248
+   },
+   {
+    "cardLabel": "North",
+    "timeAxis": "@@date:2026-01-01",
+    "value": 270
+   },
+   {
+    "cardLabel": "North",
+    "timeAxis": "@@date:2026-04-01",
+    "value": 255
+   },
+   {
+    "cardLabel": "North",
+    "timeAxis": "@@date:2026-07-01",
+    "value": 268
+   },
+   {
+    "cardLabel": "South",
+    "timeAxis": "@@date:2023-10-01",
+    "value": 120
+   },
+   {
+    "cardLabel": "South",
+    "timeAxis": "@@date:2024-01-01",
+    "value": 145
+   },
+   {
+    "cardLabel": "South",
+    "timeAxis": "@@date:2024-04-01",
+    "value": 170
+   },
+   {
+    "cardLabel": "South",
+    "timeAxis": "@@date:2024-07-01",
+    "value": 160
+   },
+   {
+    "cardLabel": "South",
+    "timeAxis": "@@date:2024-10-01",
+    "value": 198
+   },
+   {
+    "cardLabel": "South",
+    "timeAxis": "@@date:2025-01-01",
+    "value": 220
+   },
+   {
+    "cardLabel": "South",
+    "timeAxis": "@@date:2025-04-01",
+    "value": 236
+   },
+   {
+    "cardLabel": "South",
+    "timeAxis": "@@date:2025-07-01",
+    "value": 251
+   },
+   {
+    "cardLabel": "South",
+    "timeAxis": "@@date:2025-10-01",
+    "value": 270
+   },
+   {
+    "cardLabel": "South",
+    "timeAxis": "@@date:2026-01-01",
+    "value": 288
+   },
+   {
+    "cardLabel": "South",
+    "timeAxis": "@@date:2026-04-01",
+    "value": 301
+   },
+   {
+    "cardLabel": "South",
+    "timeAxis": "@@date:2026-07-01",
+    "value": 312
+   },
+   {
+    "cardLabel": "East",
+    "timeAxis": "@@date:2023-10-01",
+    "value": 380
+   },
+   {
+    "cardLabel": "East",
+    "timeAxis": "@@date:2024-01-01",
+    "value": 410
+   },
+   {
+    "cardLabel": "East",
+    "timeAxis": "@@date:2024-04-01",
+    "value": 352
+   },
+   {
+    "cardLabel": "East",
+    "timeAxis": "@@date:2024-07-01",
+    "value": 298
+   },
+   {
+    "cardLabel": "East",
+    "timeAxis": "@@date:2024-10-01",
+    "value": 260
+   },
+   {
+    "cardLabel": "East",
+    "timeAxis": "@@date:2025-01-01",
+    "value": 214
+   },
+   {
+    "cardLabel": "East",
+    "timeAxis": "@@date:2025-04-01",
+    "value": 170
+   },
+   {
+    "cardLabel": "East",
+    "timeAxis": "@@date:2025-07-01",
+    "value": 122
+   },
+   {
+    "cardLabel": "East",
+    "timeAxis": "@@date:2025-10-01",
+    "value": 64
+   },
+   {
+    "cardLabel": "East",
+    "timeAxis": "@@date:2026-01-01",
+    "value": 18
+   },
+   {
+    "cardLabel": "East",
+    "timeAxis": "@@date:2026-04-01",
+    "value": -40
+   },
+   {
+    "cardLabel": "East",
+    "timeAxis": "@@date:2026-07-01",
+    "value": -85
+   },
+   {
+    "cardLabel": "West",
+    "timeAxis": "@@date:2023-10-01",
+    "value": 95
+   },
+   {
+    "cardLabel": "West",
+    "timeAxis": "@@date:2024-01-01",
+    "value": 80
+   },
+   {
+    "cardLabel": "West",
+    "timeAxis": "@@date:2024-04-01",
+    "value": 62
+   },
+   {
+    "cardLabel": "West",
+    "timeAxis": "@@date:2024-07-01",
+    "value": 70
+   },
+   {
+    "cardLabel": "West",
+    "timeAxis": "@@date:2024-10-01",
+    "value": 41
+   },
+   {
+    "cardLabel": "West",
+    "timeAxis": "@@date:2025-01-01",
+    "value": 30
+   },
+   {
+    "cardLabel": "West",
+    "timeAxis": "@@date:2025-04-01",
+    "value": 12
+   },
+   {
+    "cardLabel": "West",
+    "timeAxis": "@@date:2025-07-01",
+    "value": -5
+   },
+   {
+    "cardLabel": "West",
+    "timeAxis": "@@date:2025-10-01",
+    "value": -18
+   },
+   {
+    "cardLabel": "West",
+    "timeAxis": "@@date:2026-01-01",
+    "value": -22
+   },
+   {
+    "cardLabel": "West",
+    "timeAxis": "@@date:2026-04-01",
+    "value": -31
+   },
+   {
+    "cardLabel": "West",
+    "timeAxis": "@@date:2026-07-01",
+    "value": -46
+   },
+   {
+    "cardLabel": "Central",
+    "timeAxis": "@@date:2023-10-01",
+    "value": 22
+   },
+   {
+    "cardLabel": "Central",
+    "timeAxis": "@@date:2024-01-01",
+    "value": 30
+   },
+   {
+    "cardLabel": "Central",
+    "timeAxis": "@@date:2024-04-01",
+    "value": 18
+   },
+   {
+    "cardLabel": "Central",
+    "timeAxis": "@@date:2024-07-01",
+    "value": 35
+   },
+   {
+    "cardLabel": "Central",
+    "timeAxis": "@@date:2024-10-01",
+    "value": 41
+   },
+   {
+    "cardLabel": "Central",
+    "timeAxis": "@@date:2025-01-01",
+    "value": 38
+   },
+   {
+    "cardLabel": "Central",
+    "timeAxis": "@@date:2025-04-01",
+    "value": 46
+   },
+   {
+    "cardLabel": "Central",
+    "timeAxis": "@@date:2025-07-01",
+    "value": 44
+   },
+   {
+    "cardLabel": "Central",
+    "timeAxis": "@@date:2025-10-01",
+    "value": 52
+   },
+   {
+    "cardLabel": "Central",
+    "timeAxis": "@@date:2026-01-01",
+    "value": 49
+   },
+   {
+    "cardLabel": "Central",
+    "timeAxis": "@@date:2026-04-01",
+    "value": 55
+   },
+   {
+    "cardLabel": "Central",
+    "timeAxis": "@@date:2026-07-01",
+    "value": 58
+   }
+  ],
+  "types": {
+   "timeAxis": "dateTime"
+  }
+ },
  "tile-a-notices": {
   "formats": {
    "changeValue": "#,0",

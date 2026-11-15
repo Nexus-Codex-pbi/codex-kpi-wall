@@ -134,7 +134,8 @@ CHECK_JS = r"""
       if (!box) continue;
       const b = box.getBoundingClientRect(), top = b.top + box.clientTop, bottom = top + box.clientHeight;
       const cueT = name === 'map region' && box.classList.contains('kw-fade-t'), cueB = name === 'map region' && box.classList.contains('kw-fade-b');
-      const cut = t.rects.find(r => (!cueB && r.top < bottom - 0.5 && r.bottom > bottom + 0.5) || (!cueT && r.top < top - 0.5 && r.bottom > top + 0.5));
+      // The root edge sees only what its scrollers leave visible (text scrolled out of the map region is not cut by it).
+      const cut = (name === 'root' ? t.seen : t.rects).find(r => (!cueB && r.top < bottom - 0.5 && r.bottom > bottom + 0.5) || (!cueT && r.top < top - 0.5 && r.bottom > top + 0.5));
       if (cut) { out.push(`text line cut by the ${name} edge: "${t.s.trim().slice(0, 40)}"`); break; }
     }
   }

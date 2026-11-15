@@ -2670,11 +2670,12 @@ ZFIT_JS = r"""
   // In the scroller every tile is reachable: inside its content height, and inside its width.
   const unreachable = !body ? [] : tiles.filter(t => { const b = t.getBoundingClientRect();
     return b.bottom - bb.top + body.scrollTop > body.scrollHeight + 0.5 || b.left < bb.left - 0.5 || b.right > bb.right + 0.5 && !t.closest('.kw-map-scroll'); }).map(name);
-  const notices = all('.kw-map-notice').map(box), keys = all('.kw-map-key-line').map(box);
+  const notices = all('.kw-map-notice').map(box), keys = all('.kw-map-key-line').map(box), nbox = document.querySelector('.kw-map-notices');
   const hb = document.querySelector('.kw-map .kw-tile-val-b:not(.kw-tile-nd)');
   return { content: root.scrollHeight, viewport: root.clientHeight, contentW: root.scrollWidth, viewportW: root.clientWidth,
            notices, keys, state: all('.kw-map-state-title, .kw-map-state-body').map(box),
-           order: !body || ((notices.length ? notices[notices.length - 1].bottom : -1e9) <= +(bb.top - top).toFixed(1) + 0.5
+           // The notices box (capped to whole lines when the map needs the room, #1138 V1) ends above the map region.
+           order: !body || ((nbox ? +(nbox.getBoundingClientRect().bottom - top).toFixed(1) : -1e9) <= +(bb.top - top).toFixed(1) + 0.5
                   && (keys.length ? keys[0].top : 1e9) >= +(bb.bottom - top).toFixed(1) - 0.5),
            body: body ? { scrolls, overflowY: getComputedStyle(body).overflowY, h: body.clientHeight, content: body.scrollHeight } : null,
            compact: !!map && map.classList.contains('kw-map-compact'), tilesOut, unreachable,
@@ -2965,6 +2966,182 @@ def z02(s, c):
     c.eq(nb, {'scrolls': True, 'overflowY': 'auto'}, 'tile-b-notices 240x200: the notices box is the scroller for its own text')
     c.eq(m.js(CHECK_JS, [])['findings'], [], 'tile-b-notices 240x200: overlap findings')
     c.clean(m, 'tile-b-notices 240x200')
+
+
+# V1-V3 (#1138 fix round 6): the map keeps a whole tile row, an empty map collapses, vertical scroll has a cue.
+ROW_JS = r"""
+() => { const body = document.querySelector('.kw-map-body'), nb = document.querySelector('.kw-map-notices');
+  const key = document.querySelector('.kw-map-key'), state = document.querySelector('.kw-map-state');
+  const out = { state: state ? Array.from(state.children).map(e => e.textContent) : null, row: null, capped: false, noticesScroll: null,
+                keyOne: !!key && key.classList.contains('kw-map-key-one'), keyLines: [], noticesAboveBody: null };
+  if (key) out.keyLines = Array.from(key.querySelectorAll('.kw-map-key-line')).map(e => ({ text: e.textContent, title: e.title,
+    lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)), clipped: e.scrollWidth > e.clientWidth + 1 }));
+  if (nb) { out.capped = nb.classList.contains('kw-map-notices-capped'); out.noticesScroll = nb.scrollHeight > nb.clientHeight + 1; }
+  if (body) {
+    const b = body.getBoundingClientRect(), top = b.top + body.clientTop, bottom = top + body.clientHeight;
+    // A whole tile row at rest: some tile fully inside the visible map region.
+    out.row = Array.from(body.querySelectorAll('.kw-tile')).some(t => { const r = t.getBoundingClientRect(); return r.height > 0 && r.top >= top - 0.5 && r.bottom <= bottom + 0.5; });
+    out.bodyH = body.clientHeight;
+    if (nb) out.noticesAboveBody = nb.getBoundingClientRect().bottom <= b.top + 0.5;
+  }
+  return out; }
+"""
+
+
+@case('V01', 'Three notices at 300x200 and 300x140, every style, light/dark/hc: the map region keeps a whole tile row at rest (notices box capped to whole lines and scrolling in its own box, key line one ellipsised line with its full text in its title), or the stated too-small state; never slivers; no text line cut; 300x100 is too small in every style (V1)')
+def v01(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    too_small = [S('TileMap_State_Heading'), S('TileMap_State_TooSmall')]
+    seen = {}
+    for L in 'ABC':
+        f = fx[f'tile-{L.lower()}-notices']
+        for theme in ('light', 'dark', 'hc'):
+            for vp in ((300, 200), (300, 140), (300, 100)):
+                m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f['types'], segment=True)
+                what = f'tile-{L.lower()}-notices {theme} {vp[0]}x{vp[1]}'
+                r = m.js(ROW_JS)
+                c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings (whole tile row, no text line cut)')
+                root = m.js("() => { const r = document.querySelector('.codex-visual-root'); return [r.scrollHeight, r.clientHeight]; }")
+                c.true(root[0] <= root[1], f'{what}: the root never scrolls ({root})')
+                if r['state'] is not None:
+                    seen[what] = 'too small'
+                    c.eq(r['state'], too_small, f'{what}: the stated too-small state, from resources')
+                    c.eq(m.js("() => document.querySelectorAll('.kw-tile, .kw-map-body').length"), 0, f'{what}: no tile slivers beside the state')
+                else:
+                    seen[what] = f'row in {r["bodyH"]}px, capped={r["capped"]}, keyOne={r["keyOne"]}'
+                    c.true(r['row'], f'{what}: a whole tile row in the map region at rest ({r})')
+                    c.true(r['noticesAboveBody'], f'{what}: the notices box ends above the map region ({r})')
+                    if r['capped']:
+                        c.true(r['noticesScroll'], f'{what}: capped notices scroll inside their own box ({r})')
+                    for k in r['keyLines']:
+                        if r['keyOne']:
+                            c.eq((k['lines'], k['title']), (1, k['text']), f'{what}: the ellipsised key line is one line with its full text in its title ({k})')
+                        else:
+                            c.true(not k['clipped'], f'{what}: key line not clipped ({k})')
+                    c.true(bool(r['keyLines']), f'{what}: a key line is drawn')
+                if vp == (300, 100):
+                    c.true(r['state'] is not None, f'{what}: 300x100 is below the stated minimum: the too-small state ({r})')
+                if vp == (300, 200):
+                    c.true(r['state'] is None and r['capped'], f'{what}: 300x200 keeps the map by capping the notices ({r})')
+                c.clean(m, what)
+    # The stated minimum, measured: A and C hold a compact row at 300x140; B's taller compact tile does not.
+    for L, want in (('A', False), ('B', True), ('C', False)):
+        c.eq(seen[f'tile-{L.lower()}-notices light 300x140'] == 'too small', want, f'{L} light 300x140: too-small state is {want} ({seen})')
+    c.notes.append('V01 per case: ' + ', '.join(f'{k}: {v}' for k, v in seen.items()))
+
+
+NOMATCH_JS = r"""
+() => { const root = document.querySelector('.codex-visual-root'), top = root.getBoundingClientRect().top, bottom = top + root.clientHeight;
+  const y = el => el ? +(el.getBoundingClientRect().top - top).toFixed(1) : null, yb = el => el ? +(el.getBoundingClientRect().bottom - top).toFixed(1) : null;
+  const q = s => document.querySelector(s), map = q('.kw-map');
+  const over = Array.from(document.querySelectorAll('.kw-map-overflow-row .kw-tile'));
+  return { notices: yb(q('.kw-map-notices')), mapTop: y(map), mapH: map ? +map.getBoundingClientRect().height.toFixed(1) : null,
+           empty: !!map && map.classList.contains('kw-map-empty'), caption: y(q('.kw-map-overflow-caption')),
+           captionText: (q('.kw-map-overflow-caption') || {}).textContent, rowTop: over.length ? y(over[0]) : null,
+           firstRow: over.filter(t => Math.abs(t.getBoundingClientRect().top - over[0].getBoundingClientRect().top) < 1)
+                         .map(t => ({ code: (t.getAttribute('aria-label') || '').split(',')[0].split(':')[0], inside: t.getBoundingClientRect().bottom <= bottom + 0.5 })),
+           placed: document.querySelectorAll('.kw-map .kw-tile').length, viewport: root.clientHeight }; }
+"""
+
+
+@case('V02', 'No region matches the layout: the empty map grid collapses (0px), so "Not on the layout" sits directly under the notice and the first overflow row is whole inside a 480x360 visual; literal y positions, light/hc, 480x360 and 1024x560 (V2)')
+def v02(s, c):
+    f = render.load_fixtures('fixtures_tile.json')['tile-a-nomatch']
+    measured = {}
+    for theme in ('light', 'hc'):
+        for vp in ((480, 360), 'wide'):
+            m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f['types'])
+            what = f'tile-a-nomatch {theme} {vp if isinstance(vp, str) else "%dx%d" % vp}'
+            r = m.js(NOMATCH_JS)
+            measured[what] = r
+            c.eq((r['placed'], r['empty'], r['mapH']), (0, True, 0), f'{what}: no tile placed, the empty grid collapses to 0px ({r})')
+            c.eq(r['captionText'], S('TileMap_Overflow_Caption', count=5, country='Australia'), f'{what}: the overflow caption')
+            # Literal positions (px from the visual's top): the one-line notice box ends at 29.5; the map starts and ends
+            # there (0px); the caption starts at 29.5; the first overflow row under the caption at 53.
+            c.eq((r['notices'], r['mapTop'], r['caption'], r['rowTop']), V02_Y[theme], f'{what}: y of notices bottom, map top, caption top, first overflow row')
+            c.true(all(t['inside'] for t in r['firstRow']) and len(r['firstRow']) >= 2, f'{what}: the first overflow row is whole inside the visual ({r["firstRow"]})')
+            c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
+            c.clean(m, what)
+    c.notes.append('V02 measured: ' + json.dumps(measured))
+
+
+# Literal y (px from the visual's top) of: notices box bottom, map top, overflow caption top, first overflow row top.
+V02_Y = {'light': (29.5, 29.5, 29.5, 53), 'hc': (29.5, 29.5, 29.5, 53)}
+
+
+VCUE_JS = r"""
+async ([sel, where]) => {
+  const box = document.querySelector(sel);
+  if (!box) return null;
+  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  if (where !== null) {
+    box.scrollTo({ top: typeof where === 'number' && where <= 1 ? Math.round((box.scrollHeight - box.clientHeight) * where) : where, behavior: 'instant' });
+    await frames(); await new Promise(r => setTimeout(r, 200)); await frames();
+  }
+  const cs = getComputedStyle(box), b = box.getBoundingClientRect(), top = b.top + box.clientTop;
+  const rows = Array.from(new Set(Array.from(box.querySelectorAll('.kw-tile')).map(t => +(t.getBoundingClientRect().top - top).toFixed(1))));
+  return { scrolls: box.scrollHeight > box.clientHeight + 1, top: box.scrollTop, rest: box.scrollHeight - box.clientHeight - box.scrollTop,
+           ft: box.classList.contains('kw-fade-t'), fb: box.classList.contains('kw-fade-b'), cue: box.classList.contains('kw-vcue'),
+           mask: cs.webkitMaskImage || cs.maskImage || 'none', bt: [cs.borderTopStyle, cs.borderTopWidth, cs.borderTopColor],
+           bb: [cs.borderBottomStyle, cs.borderBottomWidth, cs.borderBottomColor], h: box.clientHeight,
+           snap: cs.scrollSnapType, pad: cs.scrollPaddingTop, rows,
+           tileSnap: (box.querySelector('.kw-tile') ? getComputedStyle(box.querySelector('.kw-tile')).scrollSnapAlign : null) };
+}
+"""
+
+
+@case('V03', 'Vertical scroll cue: the map region (and a capped notices box) fades only on the side with hidden content, updated as it scrolls; HC uses a solid 3px foreground edge, never a fade, reserved so the box never changes height; scrolling rests on a tile row; no cue when nothing is hidden (V3)')
+def v03(s, c):
+    fx = render.load_fixtures('fixtures_tile.json')
+    clear = 'rgba(0, 0, 0, 0)'
+    checked, both = [], []
+    for name, vp, sel in (('tile-b-notices', (800, 420), '.kw-map-body'), ('tile-c-notices', (800, 420), '.kw-map-body'),
+                          ('tile-b-notices', (480, 360), '.kw-map-body'), ('tile-a-notices', (300, 140), '.kw-map-notices')):
+        f = fx[name]
+        for theme in ('light', 'hc'):
+            m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f['types'], segment=True)
+            what = f'{name} {theme} {vp[0]}x{vp[1]} {sel}'
+            ink = m.js("() => getComputedStyle(document.querySelector('.kw-map-key-line') || document.body).color") if theme == 'hc' else None
+            start = m.js(VCUE_JS, [sel, None])
+            c.true(start is not None and start['scrolls'] and start['cue'], f'{what}: scrolls, with the cue ({start})')
+            if not (start and start['scrolls']):
+                c.clean(m, what)
+                continue
+            for where in (None, 0.5, 1.0):
+                r = start if where is None else m.js(VCUE_JS, [sel, where])
+                at = f'{what} at {where} (top {r["top"]}, rest {r["rest"]})'
+                # The cue is present on a side iff content is hidden on that side.
+                c.eq((r['ft'], r['fb']), (r['top'] > 1, r['rest'] > 1), f'{at}: cue on exactly the sides with hidden content')
+                if r['ft'] and r['fb']:
+                    both.append(f'{what} at {where}')
+                if where is None:
+                    c.eq((r['ft'], r['fb']), (False, True), f'{at}: at rest, more below only')
+                if where == 1.0:
+                    c.eq((r['ft'], r['fb']), (True, False), f'{at}: at the end, more above only')
+                if theme == 'hc':
+                    c.eq(r['mask'], 'none', f'{at}: no fade in HC')
+                    c.eq((r['bt'][:2], r['bb'][:2]), (['solid', '3px'], ['solid', '3px']), f'{at}: 3px solid edges reserved both sides')
+                    c.eq((r['bt'][2] == ink, r['bb'][2] == ink), (r['ft'], r['fb']), f'{at}: foreground edge on each side with more ({r["bt"][2]}, {r["bb"][2]}, ink {ink})')
+                    c.true((r['bt'][2] == clear) == (not r['ft']) and (r['bb'][2] == clear) == (not r['fb']), f'{at}: no edge where nothing is hidden')
+                    c.eq(r['h'], start['h'], f'{at}: the box height never changes while scrolling')
+                else:
+                    c.eq(r['mask'] != 'none', r['ft'] or r['fb'], f'{at}: a fade exactly when a side has more ({r["mask"][:60]})')
+            if sel == '.kw-map-body':
+                c.eq((start['snap'], start['tileSnap']), ('y mandatory', 'start'), f'{what}: the map region snaps to tile rows')
+                # Scroll by an odd amount: the rest position is a tile row at the scroll padding, or the end.
+                r = m.js(VCUE_JS, [sel, 37])
+                pad = float(r['pad'][:-2]) if r['pad'].endswith('px') else 0.0
+                c.true(any(abs(y - pad) <= 1 for y in r['rows']) or r['rest'] <= 1, f'{what}: scrolled 37px, rests on a tile row (rows at {r["rows"]}, top {r["top"]}, pad {pad})')
+            checked.append(what)
+            c.clean(m, what)
+    c.true(any(' hc ' in w for w in both) and any(' light ' in w for w in both), f'a resting middle position with the cue on both sides is exercised, light and HC ({both})')
+    # Nothing hidden: no cue on either side (the map region of a wide plain map; a notices box that fits).
+    f = fx['tile-a']
+    m = s.mount(f['rows'], f['objects'], theme='light', vp='wide', formats=f['formats'], types=f['types'])
+    r = m.js(VCUE_JS, ['.kw-map-body', None])
+    c.eq((r['scrolls'], r['ft'], r['fb'], r['mask']), (False, False, False, 'none'), f'tile-a light wide: nothing hidden, no cue ({r})')
+    c.clean(m, 'tile-a light wide')
+    c.notes.append('V03 checked: ' + ', '.join(checked))
 
 
 def KW_SEL(m):
