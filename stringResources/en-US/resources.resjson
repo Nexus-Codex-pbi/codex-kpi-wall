@@ -13,6 +13,7 @@
     "TileMap_Key_A": "Outline shows the sign of the latest period, not performance. Each trend has its own scale; dashed line is zero.",
     "TileMap_Key_C": "All tiles share one scale: a full column is {M}.",
     "TileMap_Key_C_Zero": "All tiles share one scale, and every value is zero or blank.",
+    "TileMap_Key_C_Text": "Values are text, so there are no columns to compare.",
     "TileMap_Key_B": "Change: previous supplied period.",
     "TileMap_Notice_Segment": "Power BI reduced this data, so each tile ends at the latest supplied period, which may not be the latest in the model.",
     "TileMap_Notice_Rows": "Showing the first {shown} of {total} rows.",

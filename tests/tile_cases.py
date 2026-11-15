@@ -2191,6 +2191,33 @@ def s08(s, c):
     c.clean(m)
 
 
+@case('S09', 'C under an explicit format: tooltip value and scale use the headline format, matching the key; text mode makes no zero/blank claim')
+def s09(s, c):
+    rows = [{'cardLabel': 'SA', 'timeAxis': y, 'value': v} for y, v in ((2023, 0.25), (2024, 0.5))] + \
+           [{'cardLabel': 'VIC', 'timeAxis': 2024, 'value': 0.125}]
+    for fmt, want_val, want_m in (({'valueFormatType': 'percent', 'decimalPlaces': 1}, '50.0%', '50.0%'),
+                                  ({'valueFormatType': 'currency', 'currencySymbol': '\u20ac', 'decimalPlaces': 2}, '\u20ac0.50', '\u20ac0.50')):
+        m = s.mount(rows, dict(tile('sharedColumns'), valueFormat=fmt), types=NUM)
+        k = [t['aria'].split(',')[0] for t in m.tiles()].index('SA')
+        m.act('.kw-tile', k, 'focus')
+        items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+        what = fmt['valueFormatType']
+        c.eq((m.tiles()[k]['val'], items.get('Value')), (want_val, want_val), f'{what}: tooltip value reads as the headline')
+        c.eq(items.get(S('TileMap_Tip_Scale')), S('TileMap_Tip_ScaleValue', M=want_m), f'{what}: tooltip scale in the headline format')
+        c.eq(m.wall()['keys'], [S('TileMap_Key_C', M=want_m)], f'{what}: key in the same format')
+        m.act('.kw-tile', k, 'key', {'key': 'Home'})
+        c.eq(dict(map(tuple, m.rx()['tooltipShows'][-1]['items'])).get('Value'), '25.0%' if what == 'percent' else '\u20ac0.25',
+             f'{what}: a non-endpoint period too')
+        c.clean(m, what)
+    trows = [{'cardLabel': 'SA', 'timeAxis': y, 'value': v} for y, v in ((1, 'Amber'), (2, 'Green'))]
+    m = s.mount(trows, dict(tile('sharedColumns'), valueFormat={'valueFormatType': 'text'}), types=NUM)
+    m.act('.kw-tile', 0, 'focus')
+    items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+    c.eq(m.wall()['keys'], [S('TileMap_Key_C_Text')], 'text: the key says values are text, not that every value is zero or blank')
+    c.eq((items.get('Value'), S('TileMap_Tip_Scale') in items), ('Green', False), 'text: tooltip shows the text, and no scale claim')
+    c.clean(m)
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright

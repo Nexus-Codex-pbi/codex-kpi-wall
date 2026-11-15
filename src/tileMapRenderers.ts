@@ -264,7 +264,8 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
     const keyLines: string[] = [];
     if (ctx.style === "signedTrend") keyLines.push(ctx.text("TileMap_Key_A"));
     if (ctx.style === "sharedColumns") {
-        keyLines.push(model.cDomain.zero ? ctx.text("TileMap_Key_C_Zero")
+        keyLines.push(ctx.valueFormatType() === "text" ? ctx.text("TileMap_Key_C_Text")
+            : model.cDomain.zero ? ctx.text("TileMap_Key_C_Zero")
             : ctx.text("TileMap_Key_C", { M: headlineOf(ctx, model.cDomain.M, null, cols) }));
     }
     if (ctx.style === "wallCards" && keyState.computed) keyLines.push(ctx.text("TileMap_Key_B"));
@@ -361,16 +362,19 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
     if (r.duplicateOf) items.push({ displayName: ctx.text("TileMap_Tip_Placement"), value: ctx.text("TileMap_Duplicate", { code: r.duplicateOf }) });
     if (cols.time && p.time != null) items.push({ displayName: cols.time.source.displayName || ctx.text("TileMap_Tip_Period"), value: periodText(ctx, cols, p) });
     const vName = cols.value.source.displayName;
-    if (ctx.valueFormatType() === "text") {
+    const textMode = ctx.valueFormatType() === "text";
+    // C's tooltip reads in the headline's format, like its column key (#1138 S9).
+    const valueText = (v: number): string => ctx.style === "sharedColumns" ? headlineOf(ctx, v, undefined, cols) : ctx.formatModel(v, cols.valueFmt);
+    if (textMode) {
         const t = textReading(ctx, p);
         items.push({ displayName: vName, value: t ?? ctx.text("TileMap_NoData") });
     } else if (p.reading != null) {
-        items.push({ displayName: vName, value: ctx.formatModel(p.reading, cols.valueFmt) });
+        items.push({ displayName: vName, value: valueText(p.reading) });
     } else {
         items.push({ displayName: vName, value: ctx.text("TileMap_NoData") });
     }
     if (p.highlighting && p.value != null && p.value !== p.highlight) {
-        items.push({ displayName: ctx.text("TileMap_Tip_Unfiltered", { name: vName }), value: ctx.formatModel(p.value, cols.valueFmt) });
+        items.push({ displayName: ctx.text("TileMap_Tip_Unfiltered", { name: vName }), value: valueText(p.value) });
     }
     if (p.target != null && cols.target) items.push({ displayName: cols.target.source.displayName, value: ctx.formatModel(p.target, cols.targetFmt ?? cols.valueFmt) });
     if (ctx.style === "wallCards" && isEnd) {
@@ -388,9 +392,10 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
             items.push({ displayName: ctx.text("TileMap_Tip_ChangeComputed"), value: ctx.text("TileMap_OutOfRange") });
         }
     }
-    if (ctx.style === "sharedColumns") {
+    // Text values draw no columns, so there is no scale to state.
+    if (ctx.style === "sharedColumns" && !textMode) {
         items.push({ displayName: ctx.text("TileMap_Tip_Scale"), value: model.cDomain.zero
-            ? ctx.text("TileMap_Tip_ScaleZero") : ctx.text("TileMap_Tip_ScaleValue", { M: ctx.formatModel(model.cDomain.M, cols.valueFmt) }) });
+            ? ctx.text("TileMap_Tip_ScaleZero") : ctx.text("TileMap_Tip_ScaleValue", { M: headlineOf(ctx, model.cDomain.M, null, cols) }) });
     }
     for (const tc of cols.tooltips) {
         const tv = tc.values?.[p.row];

@@ -72,6 +72,8 @@ MT46-c-pointer-nearest @@ src/tileMapRenderers.ts @@ tipSlots: ctx.style === "sh
 MT47-c-null-slot-unpickable @@ src/tileMapRenderers.ts @@ return i === undefined ? -1 : (i + 0.5) / n; @@ return i === undefined || p.reading == null ? -1 : (i + 0.5) / n; @@ S07
 MT48-cap-delivered-order-only @@ src/tileMap.ts @@ order = all.filter(key => first.has(key) || room-- > 0); @@ order = all.slice(0, TILE_REGION_CAP + 0 * room); @@ S08
 MT49-no-match-ignores-row-cap @@ src/tileMapRenderers.ts @@ if (model.noMatch) out.push(n.droppedRows > 0 @@ if (model.noMatch) out.push(n.droppedRows < 0 @@ S08
+MT50-c-tooltip-model-format @@ src/tileMapRenderers.ts @@ const valueText = (v: number): string => ctx.style === "sharedColumns" ? headlineOf @@ const valueText = (v: number): string => ctx.style === "sharedColumnsX" ? headlineOf @@ S09
+MT51-c-text-key-zero-claim @@ src/tileMapRenderers.ts @@ keyLines.push(ctx.valueFormatType() === "text" ? ctx.text("TileMap_Key_C_Text") @@ keyLines.push(ctx.valueFormatType() === "textX" ? ctx.text("TileMap_Key_C_Text") @@ S09
 EOF
 )
 
