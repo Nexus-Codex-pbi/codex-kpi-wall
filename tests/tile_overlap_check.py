@@ -65,8 +65,16 @@ CHECK_JS = r"""
       const b = el.getBoundingClientRect();
       rects = rects.map(r => new DOMRect(Math.max(r.left, b.left), r.top, Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)), r.height)).filter(r => r.width > 0);
     }
+    // The map region and the notices box scroll vertically when the visual is too short (#1138 Z1): text scrolled
+    // out of their visible box is not on screen, so it leaves the text-over-text check (it stays in the others).
+    let seen = rects;
+    for (const box of [el.closest('.kw-map-body'), el.closest('.kw-map-notices')]) {
+      if (!box || box.scrollHeight <= box.clientHeight + 1) continue;
+      const b = box.getBoundingClientRect(), top = b.top + box.clientTop, bottom = top + box.clientHeight;
+      seen = seen.map(r => new DOMRect(r.left, Math.max(r.top, top), r.width, Math.max(0, Math.min(r.bottom, bottom) - Math.max(r.top, top)))).filter(r => r.height > 0);
+    }
     if (!rects.length) continue;
-    texts.push({ node: n, el, s, rects });
+    texts.push({ node: n, el, s, rects, seen });
     if (keys.includes(s.trim())) out.push(`resource key rendered as text: ${s.trim()}`);
     // 3: one client rect per word
     const re = /\S+/g; let m;
@@ -94,7 +102,7 @@ CHECK_JS = r"""
   }
   // 1: text over text
   for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
-    for (const a of texts[i].rects) for (const b of texts[j].rects) {
+    for (const a of texts[i].seen) for (const b of texts[j].seen) {
       const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
       const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       if (x > 0.5 && y > 0.5) { out.push(`text overlap: "${texts[i].s.trim().slice(0, 40)}" x "${texts[j].s.trim().slice(0, 40)}"`); }

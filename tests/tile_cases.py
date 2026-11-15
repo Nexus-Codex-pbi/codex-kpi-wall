@@ -2603,9 +2603,11 @@ def s17(s, c):
     r2 = lambda v: round(v, 2)
     for L in 'ABC':
         f = fx[f'tile-{L.lower()}-overflow']
-        for vp in ('wide', 'narrow', (240, 560)):
+        # 1024x900: the overflow row at normal size (at 1024x560 it no longer fits the height, so tiles go compact, Z1).
+        for vp in ('wide', 'narrow', (240, 560), (1024, 900)):
             m = s.mount(f['rows'], f['objects'], vp=vp, formats=f['formats'], types=f.get('types', DATE))
             g = m.js(DUPGEO_JS)
+            compact = m.js("() => document.querySelector('.kw-map').classList.contains('kw-map-compact')")
             what = f'{L} {vp}'
             dups = [t for t in g if t['dupText']]
             c.eq([t['dupText'] for t in dups], [S('TileMap_Duplicate', code='NSW')], f'{what}: one duplicate tile')
@@ -2627,7 +2629,9 @@ def s17(s, c):
                 c.true(max(vt) - min(vt) <= 0.5, f'{what}: headlines on one line ({vt})')
             if L == 'B':
                 # The headline follows the tag box by the tile gap (4px; compact 2px).
-                gap = 2.0 if vp != 'wide' else 4.0
+                gap = 2.0 if compact else 4.0
+                if vp == (1024, 900):
+                    c.eq(compact, False, f'{what}: normal tiles at 1024x900')
                 c.eq(r2(d['valBox']['top'] - d['dupBox']['bottom']), gap, f'{what}: headline {gap}px under the tag ({d})')
                 for t in g:
                     if t['dot']:
@@ -2644,23 +2648,10 @@ def s17(s, c):
     c.eq(len(found), 1, f'a broken word is still a finding ({found})')
 
 
-VFIT_JS = r"""
-() => { const root = document.querySelector('.codex-visual-root'), rr = root.getBoundingClientRect();
-  const bottom = rr.top + root.clientHeight;
-  const keys = Array.from(document.querySelectorAll('.kw-map-key-line')).map(k => { const b = k.getBoundingClientRect();
-    return { text: k.textContent, top: b.top - rr.top, bottom: b.bottom - rr.top, inside: b.top >= rr.top - 0.5 && b.bottom <= bottom + 0.5 }; });
-  const tilesOut = Array.from(document.querySelectorAll('.kw-tile')).filter(t => t.getBoundingClientRect().bottom > bottom + 0.5)
-    .map(t => t.getAttribute('aria-label').split(':')[0]);
-  const hb = document.querySelector('.kw-map .kw-tile-val-b:not(.kw-tile-nd)');
-  return { content: root.scrollHeight, viewport: root.clientHeight, keys, tilesOut,
-           headPx: hb ? parseFloat(getComputedStyle(hb).fontSize) : null }; }
-"""
-
-
 # The vertical-fit rule for every style (#1138 Z1): the visual's root never scrolls; notices (top), the key line
 # (bottom) and a state screen are fully inside it; when the tiles do not fit, the map region (.kw-map-body) is the
 # only vertical scroller, and only once the tiles are compact. Every tile stays reachable in that scroller.
-FIT_JS = r"""
+ZFIT_JS = r"""
 () => { const root = document.querySelector('.codex-visual-root'), rr = root.getBoundingClientRect();
   const top = rr.top, bottom = rr.top + root.clientHeight;
   const box = el => { const b = el.getBoundingClientRect();
@@ -2691,7 +2682,7 @@ FIT_JS = r"""
 
 
 def fits(c, r, what):
-    """Assert the Z1 vertical-fit rule on a FIT_JS result."""
+    """Assert the Z1 vertical-fit rule on a ZFIT_JS result."""
     c.true(r['content'] <= r['viewport'], f'{what}: content {r["content"]}px fits the {r["viewport"]}px visual (the root never scrolls)')
     c.true(r['contentW'] <= r['viewportW'], f'{what}: content {r["contentW"]}px wide fits the {r["viewportW"]}px visual')
     for kind in ('notices', 'keys', 'state'):
@@ -2714,7 +2705,7 @@ def w01(s, c):
         extra = dict(**({'highlight': True} if f.get('highlight') else {}))
         for theme in ('light', 'dark', 'hc'):
             m = s.mount(f['rows'], f['objects'], theme=theme, vp='wide', formats=f['formats'], types=f.get('types', DATE), **extra)
-            r = m.js(FIT_JS)
+            r = m.js(ZFIT_JS)
             what = f'{name} {theme} wide'
             seen[what] = (r['content'], r['viewport'], r['headPx'], r['body'] and r['body']['scrolls'])
             fits(c, r, what)
@@ -2723,7 +2714,7 @@ def w01(s, c):
             c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
             c.clean(m, what)
         if name == 'tile-b-target':
-            c.true(bool(m.js(FIT_JS)['keys']), f'{name}: the computed-change key line is drawn (the line W1 must keep in view)')
+            c.true(bool(m.js(ZFIT_JS)['keys']), f'{name}: the computed-change key line is drawn (the line W1 must keep in view)')
     # Growth is kept where the room exists (light tile-b at 1024x560 grows, S13).
     c.true(seen['tile-b light wide'][2] > 21, f'tile-b light wide: the headline still grows ({seen["tile-b light wide"]})')
     c.notes.append('W01 content/viewport/headPx/bodyScrolls: ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
@@ -2879,7 +2870,7 @@ def z01(s, c):
             for vp in ('wide', 'narrow', (300, 200)):
                 m = s.mount(f['rows'], f['objects'], theme=theme, vp=vp, formats=f['formats'], types=f['types'], segment=True)
                 what = f'tile-{L.lower()}-notices {theme} {vp if isinstance(vp, str) else "%dx%d" % vp}'
-                r = m.js(FIT_JS)
+                r = m.js(ZFIT_JS)
                 seen[what] = (r['content'], r['viewport'], r['body'] and r['body']['scrolls'], r['compact'])
                 c.eq([n['text'] for n in r['notices'] if 'Scroll sideways' not in n['text']], want_notices, f'{what}: the three notices')
                 c.true(bool(r['keys']), f'{what}: a key line is drawn')
@@ -2888,7 +2879,7 @@ def z01(s, c):
     # The B with-Target fixture at the smallest size: tiles compact, map region scrolls, key line in view.
     f = fx['tile-b-target']
     m = s.mount(f['rows'], f['objects'], theme='light', vp=(300, 200), formats=f['formats'], types=f['types'])
-    r = m.js(FIT_JS)
+    r = m.js(ZFIT_JS)
     fits(c, r, 'tile-b-target light 300x200')
     c.true(bool(r['body'] and r['body']['scrolls'] and r['compact']), f'tile-b-target light 300x200: compact, and the map region scrolls ({r["body"]})')
     # Focus on a tile below the fold scrolls it into view inside the map region, never the root.
@@ -2903,11 +2894,23 @@ def z01(s, c):
     for what, rows, objects, types in states:
         for vp in ('wide', 'narrow', (300, 200)):
             m = s.mount(rows, objects, vp=vp, types=types, formats=FMT)
-            r = m.js(FIT_JS)
+            r = m.js(ZFIT_JS)
             label = f'{what} {vp if isinstance(vp, str) else "%dx%d" % vp}'
             c.eq(len(r['state']), 2, f'{label}: state title and body drawn')
             fits(c, r, label)
             c.clean(m, label)
+    # Smaller than any state text fits (200x120): the root still never scrolls; the state box scrolls its own text.
+    for what, rows, objects, types in states:
+        m = s.mount(rows, objects, vp=(200, 120), types=types, formats=FMT)
+        r = m.js(ZFIT_JS)
+        sb = m.js("() => { const b = document.querySelector('.kw-map-state'); return { scrolls: b.scrollHeight > b.clientHeight + 1, overflowY: getComputedStyle(b).overflowY }; }")
+        c.true(r['content'] <= r['viewport'], f'{what} 200x120: the root never scrolls ({r["content"]} > {r["viewport"]})')
+        c.eq(sb['overflowY'], 'auto', f'{what} 200x120: the state box can scroll its own text')
+        if what == 'mismatch':  # the longest state text: it cannot fit at 200x120, so the state box scrolls
+            c.true(sb['scrolls'], f'{what} 200x120: the state box scrolls its own text ({sb})')
+        else:
+            c.true(sb['scrolls'] or all(x['inside'] for x in r['state']), f'{what} 200x120: state text inside, or in the scrolling state box ({sb}, {r["state"]})')
+        c.clean(m, f'{what} 200x120')
     c.notes.append('Z01 content/viewport/bodyScrolls/compact: ' + ', '.join(f'{k}={v}' for k, v in seen.items()))
 
 
@@ -2941,15 +2944,26 @@ def z02(s, c):
     c.eq(m.wall()['keys'], [], 'static B: no key line')
     # Narrow widths: the key wraps at word boundaries, is never clipped, and fits (Z1).
     for vp in ('narrow', 'w300', 'w240', (240, 200)):
-        for name in ('tile-b-target', 'tile-b-notices'):
+        for name in ('tile-b-target', 'tile-b-notices') if vp != (240, 200) else ('tile-b-target',):
             f = fx[name]
             m = s.mount(f['rows'], f['objects'], vp=vp, types=f['types'], formats=f['formats'], segment=bool(f.get('segment')))
-            r = m.js(FIT_JS)
+            r = m.js(ZFIT_JS)
             label = f'{name} {vp if isinstance(vp, str) else "%dx%d" % vp}'
             c.eq([k['text'] for k in r['keys']], [KEY_B_NOZERO], f'{label}: full key text')
             fits(c, r, label)
             c.eq(m.js(CHECK_JS, [])['findings'], [], f'{label}: overlap findings')
             c.clean(m, label)
+    # Below the size where notices and key line both fit (three notices + the scroll cue at 240x200): the key line
+    # stays whole and the root still never scrolls; the notices box alone scrolls, its text reachable there.
+    f = fx['tile-b-notices']
+    m = s.mount(f['rows'], f['objects'], vp=(240, 200), types=f['types'], formats=f['formats'], segment=True)
+    r = m.js(ZFIT_JS)
+    nb = m.js("() => { const b = document.querySelector('.kw-map-notices'); return { scrolls: b.scrollHeight > b.clientHeight + 1, overflowY: getComputedStyle(b).overflowY }; }")
+    c.true(r['content'] <= r['viewport'], f'tile-b-notices 240x200: the root never scrolls ({r["content"]} > {r["viewport"]})')
+    c.eq([(k['text'], k['inside'], k['clipped']) for k in r['keys']], [(KEY_B_NOZERO, True, False)], 'tile-b-notices 240x200: key line whole and inside')
+    c.eq(nb, {'scrolls': True, 'overflowY': 'auto'}, 'tile-b-notices 240x200: the notices box is the scroller for its own text')
+    c.eq(m.js(CHECK_JS, [])['findings'], [], 'tile-b-notices 240x200: overlap findings')
+    c.clean(m, 'tile-b-notices 240x200')
 
 
 def KW_SEL(m):

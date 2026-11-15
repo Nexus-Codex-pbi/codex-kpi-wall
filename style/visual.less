@@ -201,10 +201,14 @@
     flex-direction: column;
     box-sizing: border-box;
     height: 100%;
+    min-height: 0;
 }
 .kw-map-root .codex-visual-title { flex: 0 0 auto; }
 .kw-map-state {
     flex: 1 1 auto;
+    /* A stated problem never makes the root scroll: at a small size the state
+     * box scrolls its own text (#1138 Z1). */
+    overflow-y: auto; min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -226,6 +230,21 @@
     padding: 4px 14px;
 }
 .kw-map-notices { padding-top: 10px; padding-left: 16px; }
+/* The key line is always whole (flex 0 0 auto above). The notices give way only
+ * when notices and key line together are taller than the visual: they then
+ * scroll in their own box rather than the root (#1138 Z1). */
+.kw-map-notices { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+/* The map region (map + overflow row) takes the height left between the notices
+ * and the key line. Tiles go compact before it scrolls; fitTracks then adds
+ * .kw-map-vscroll and it alone scrolls vertically (#1138 Z1). */
+.kw-map-body {
+    flex: 1 1 0px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.kw-map-body.kw-map-vscroll { overflow-y: auto; scrollbar-gutter: stable; }
 .kw-map-notice, .kw-map-key-line, .kw-map-overflow-caption {
     font-size: 11.5px;
     line-height: 1.35;

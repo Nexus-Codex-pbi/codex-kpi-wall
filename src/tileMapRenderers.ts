@@ -229,6 +229,10 @@ export interface TileRenderResult {
     keyLines: string[];
 }
 
+/** What the tiles drew, for the key line: a computed change, a dashed zero
+ *  line (#1138 W2). */
+interface TileKeyState { computed: boolean; zero: boolean }
+
 export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap: HTMLDivElement): TileRenderResult {
     const cols = colsOf(dv);
     const notices = noticeLines(ctx, model);
@@ -242,13 +246,18 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
         }
     }
 
-    const map = div(`kw-map kw-map-${ctx.style}`, wrap);
+    // The map region: the map and its overflow row, between the notices (top)
+    // and the key line (bottom). It takes the height left over and is the only
+    // vertical scroller, so the root never scrolls and the notices and key line
+    // stay in view (#1138 Z1).
+    const body = div("kw-map-body", wrap);
+    const map = div(`kw-map kw-map-${ctx.style}`, body);
     map.classList.toggle("kw-map-hc", ctx.hc);
     map.style.gap = `${ctx.gap}px`;
     map.style.padding = `${Math.max(8, ctx.gap)}px`;
     map.setAttribute("role", "group");
     map.setAttribute("aria-label", ctx.text("TileMap_Map_Label", { country: model.layout.countryName }));
-    const keyState = { computed: false, zero: false };
+    const keyState: TileKeyState = { computed: false, zero: false };
     const tiles: HTMLDivElement[] = [];
     // Tab order is the map's reading order: row by row, left to right, then
     // the overflow row (#1138 W8). Grid placement is explicit (gridRow and
@@ -266,7 +275,7 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
     let over: HTMLDivElement | null = null;
     const overTiles: HTMLDivElement[] = [];
     if (model.overflow.length) {
-        const section = div("kw-map-overflow", wrap);
+        const section = div("kw-map-overflow", body);
         const cap = div("kw-map-overflow-caption", section);
         cap.style.color = ctx.hc ? ctx.fg : ctx.wallMuted;
         cap.textContent = ctx.text("TileMap_Overflow_Caption", { count: model.overflow.length, country: model.layout.countryName });
@@ -300,7 +309,7 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
         }
     }
 
-    if (fitTracks(ctx, model, map, tiles, over, overTiles) === "scroll") enableScroll(ctx, wrap, map);
+    if (fitTracks(ctx, model, body, map, tiles, over, overTiles) === "scroll") enableScroll(ctx, wrap, body, map);
     return { keyLines };
 }
 
@@ -520,7 +529,7 @@ function signed(ctx: TileCtx, v: number, cols: Cols): string {
     return withSign(v, n => ctx.formatModel(n, cols.valueFmt));
 }
 
-function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, keyState: { computed: boolean; zero: boolean }): HTMLDivElement {
+function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, keyState: TileKeyState): HTMLDivElement {
     const hc = ctx.hc;
     const surf = surfaceTokens(ctx.theme);
     const el = document.createElement("div");
@@ -674,7 +683,7 @@ function headlineEl(ctx: TileCtx, text: string, isEmpty: boolean, parent: HTMLEl
 
 /* ── A: signed trend tiles ── */
 function drawA(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel, isEmpty: boolean, textMode: boolean,
-    out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }, keyState: { computed: boolean; zero: boolean }): void {
+    out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }, keyState: TileKeyState): void {
     const hc = ctx.hc;
     const surf = surfaceTokens(ctx.theme);
     const reading = isEmpty || textMode ? null : (r.endpoint as TileObservation).reading;
@@ -716,7 +725,7 @@ function drawA(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
 
 /* ── B: wall cards in place ── */
 function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel, isEmpty: boolean, textMode: boolean, headline: string,
-    out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }, keyState: { computed: boolean; zero: boolean }): void {
+    out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }, keyState: TileKeyState): void {
     const hc = ctx.hc;
     const kw = ctx.s.kpiWall;
     const cs = ctx.s.changeSettings;
@@ -947,10 +956,14 @@ type TileFit = "normal" | "compact" | "scroll";
  *  style's minimum column width and row height to fit the widest headline row
  *  and the tallest content, so nothing is ellipsised or clipped; the map
  *  stretches to fill (1fr). When the widest tile does not fit the columns'
- *  share of the width, tiles go compact (captions dropped, smaller headline,
- *  stacked head) and are measured again; if compact still does not fit, the
- *  map alone scrolls sideways (enableScroll). Geography never moves (#1138 F9). */
-function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: HTMLDivElement[],
+ *  share of the width, or the rows do not fit the map region's height, tiles go
+ *  compact (captions dropped, smaller headline, stacked head) and are measured
+ *  again. If compact still does not fit the width, the map alone scrolls
+ *  sideways (enableScroll); if it does not fit the height, the map region
+ *  (`body`) alone scrolls vertically, between the notices and the key line,
+ *  which stay in view: the root never scrolls (#1138 Z1). Geography never
+ *  moves (#1138 F9). */
+function fitTracks(ctx: TileCtx, model: TileModel, body: HTMLDivElement, map: HTMLDivElement, tiles: HTMLDivElement[],
     over: HTMLDivElement | null, overTiles: HTMLDivElement[]): TileFit {
     const all = tiles.concat(overTiles);
     // A map with no trend (static A/B) has nothing to flex into a tall row:
@@ -962,7 +975,7 @@ function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: H
     let pad = Math.max(8, ctx.gap), gap = ctx.gap;
     let size = measureTiles(ctx, model, map, tiles, over, overTiles, hug, false);
     let fit: TileFit = "normal";
-    if (size.w > share(pad, gap)) {
+    const goCompact = (): void => {
         fit = "compact";
         pad = COMPACT_SPACE;
         gap = Math.min(ctx.gap, COMPACT_SPACE);
@@ -974,46 +987,68 @@ function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: H
             over.style.padding = `0 ${pad}px ${pad}px`;
         }
         size = measureTiles(ctx, model, map, tiles, over, overTiles, hug, true);
-        if (size.w > share(pad, gap)) fit = "scroll";
-    }
-    const { w, h } = size;
-    map.style.gridTemplateColumns = `repeat(${cols}, minmax(${w}px, 1fr))`;
-    if (fit === "scroll") {
-        // Whole tiles at rest (#1138 S3): tiles snap to the left edge, and the
-        // columns widen so a whole number of them, with the gap as the padding
-        // on each side, fills the viewport exactly. Both visible edges then fall
-        // in a gap at every resting position, never across a value.
-        pad = gap = COMPACT_SPACE;
-        map.classList.add("kw-map-scroll");
-        map.style.gap = `${gap}px`;
-        map.style.padding = `${pad}px`;
-        const view = map.clientWidth;
-        const k = Math.max(1, Math.min(cols, Math.floor((view - 2 * pad + gap) / (w + gap))));
-        const col = (view - 2 * pad - (k - 1) * gap) / k;
-        map.style.gridTemplateColumns = `repeat(${cols}, ${Math.max(w, col)}px)`;
-    }
+    };
     const rowsAt = (rh: number): void => {
         map.style.gridTemplateRows = hug ? `repeat(${model.layout.rows}, ${rh}px)` : `repeat(${model.layout.rows}, minmax(${rh}px, 1fr))`;
         if (over) over.style.gridAutoRows = `minmax(${rh}px, auto)`;
     };
-    rowsAt(h);
+    const tracks = (): void => {
+        const { w, h } = size;
+        map.style.gridTemplateColumns = `repeat(${cols}, minmax(${w}px, 1fr))`;
+        if (fit === "scroll") {
+            // Whole tiles at rest (#1138 S3): tiles snap to the left edge, and the
+            // columns widen so a whole number of them, with the gap as the padding
+            // on each side, fills the viewport exactly. Both visible edges then fall
+            // in a gap at every resting position, never across a value.
+            pad = gap = COMPACT_SPACE;
+            map.classList.add("kw-map-scroll");
+            map.style.gap = `${gap}px`;
+            map.style.padding = `${pad}px`;
+            const view = map.clientWidth;
+            const k = Math.max(1, Math.min(cols, Math.floor((view - 2 * pad + gap) / (w + gap))));
+            const col = (view - 2 * pad - (k - 1) * gap) / k;
+            map.style.gridTemplateColumns = `repeat(${cols}, ${Math.max(w, col)}px)`;
+        }
+        rowsAt(h);
+        if (over) {
+            // Overflow labels are free text: a wider minimum keeps them to a few
+            // lines (clamped to two, never clipped mid-word); never wider than the row.
+            const room = Math.max(w, Math.floor(over.clientWidth - 2 * pad));
+            over.style.gridTemplateColumns = `repeat(auto-fill, minmax(${Math.min(Math.max(w, 150), room)}px, 1fr))`;
+        }
+    };
+    // The map region holds everything at the current track sizes.
+    const fitsHeight = (): boolean => body.scrollHeight <= body.clientHeight;
+    // Compact still too wide: the map alone scrolls sideways.
+    const widthScroll = (): void => { if (fit === "compact" && size.w > share(pad, gap)) fit = "scroll"; };
+    if (size.w > share(pad, gap)) goCompact();
+    widthScroll();
     // A static map (A or B) sits at the top of its space like C and the Card
     // grid (#1138 S14 for B, T1 for A; reverses F10's centring).
     map.style.alignContent = hug ? "start" : "";
-    if (over) {
-        // Overflow labels are free text: a wider minimum keeps them to a few
-        // lines (clamped to two, never clipped mid-word); never wider than the row.
-        const room = Math.max(w, Math.floor(over.clientWidth - 2 * pad));
-        over.style.gridTemplateColumns = `repeat(auto-fill, minmax(${Math.min(Math.max(w, 150), room)}px, 1fr))`;
+    tracks();
+    // Height first shrinks the tiles to their compact minimum (#1138 Z1).
+    if (fit === "normal" && !fitsHeight()) {
+        goCompact();
+        widthScroll();
+        tracks();
+    }
+    if (!fitsHeight()) {
+        // Last resort for height: the map region scrolls vertically. Its
+        // scrollbar gutter is reserved before the columns are sized again, so
+        // no column passes under it.
+        body.classList.add("kw-map-vscroll");
+        widthScroll();
+        tracks();
     }
     if (fit === "normal") {
-        // Growth only into vertical room: the visual's root (the scroller)
-        // must still hold every row, the overflow row and the key line after
-        // the rows take on the added height (#1138 W1).
-        const root = map.closest(".codex-visual-root") as HTMLElement | null;
+        // Growth only into vertical room: the map region must still hold every
+        // row and the overflow row after the rows take on the added height, so
+        // the key line below it is never pushed out of view (#1138 W1, Z1).
+        const h = size.h;
         growHeadlines(ctx, map, over, all, (grown: number): boolean => {
             rowsAt(h + grown);
-            return !root || root.scrollHeight <= root.clientHeight;
+            return fitsHeight();
         });
     }
     markCut(all);
@@ -1115,7 +1150,7 @@ function measureTiles(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles
  *  (a fade over the gap; high contrast, which allows no opacity: a solid 3px
  *  foreground edge), and a chevron chip in the notice row on the side with
  *  more to see (#1138 S4). Keyboard focus scrolls the focused tile into view. */
-function enableScroll(ctx: TileCtx, wrap: HTMLDivElement, map: HTMLDivElement): void {
+function enableScroll(ctx: TileCtx, wrap: HTMLDivElement, body: HTMLDivElement, map: HTMLDivElement): void {
     // fitTracks has already made the map the scroller (.kw-map-scroll).
     if (ctx.hc) map.style.setProperty("--kw-edge", ctx.fg);
     let box = wrap.querySelector(".kw-map-notices") as HTMLDivElement | null;
@@ -1123,7 +1158,7 @@ function enableScroll(ctx: TileCtx, wrap: HTMLDivElement, map: HTMLDivElement): 
         box = document.createElement("div");
         box.className = "kw-map-notices";
         box.setAttribute("role", "status");
-        wrap.insertBefore(box, map);
+        wrap.insertBefore(box, body);
     }
     const ink = ctx.hc ? ctx.fg : ctx.wallMuted;
     const line = div("kw-map-notice kw-map-notice-scroll", box);
