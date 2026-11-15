@@ -251,8 +251,14 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
     // vertical scroller, so the root never scrolls and the notices and key line
     // stay in view (#1138 Z1).
     const body = div("kw-map-body", wrap);
+    // High contrast: the vertical scroll cue is a solid edge, reserved before layout (#1138 V3).
+    body.classList.toggle("kw-vcue-hc", ctx.hc);
+    if (ctx.hc) body.style.setProperty("--kw-edge", ctx.fg);
     const map = div(`kw-map kw-map-${ctx.style}`, body);
     map.classList.toggle("kw-map-hc", ctx.hc);
+    // No region placed: the empty grid collapses, so the overflow row sits
+    // directly under the notices (#1138 V2).
+    map.classList.toggle("kw-map-empty", model.placed.length === 0);
     map.style.gap = `${ctx.gap}px`;
     map.style.padding = `${Math.max(8, ctx.gap)}px`;
     map.setAttribute("role", "group");
@@ -317,7 +323,13 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
         }
     }
 
-    if (fitTracks(ctx, model, body, map, tiles, over, overTiles) === "scroll") enableScroll(ctx, wrap, body, map);
+    const laid = fitTracks(ctx, model, body, map, tiles, over, overTiles);
+    if (laid.fit === "scroll") enableScroll(ctx, wrap, body, map);
+    if (!keepMapRow(ctx, wrap, body, map, laid)) {
+        renderTooSmall(ctx, wrap);
+        return { keyLines };
+    }
+    enableVCue(body);
     return { keyLines };
 }
 
@@ -960,6 +972,8 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
 /** Padding and gap of a compact map: narrow widths give the space to tiles. */
 const COMPACT_SPACE = 8;
 type TileFit = "normal" | "compact" | "scroll";
+/** The fit, the row height and the map padding fitTracks settled on. */
+interface TileLaid { fit: TileFit; rowH: number; pad: number }
 
 /** Fit the grid: measure every tile's natural size once, then raise the
  *  style's minimum column width and row height to fit the widest headline row
@@ -973,7 +987,7 @@ type TileFit = "normal" | "compact" | "scroll";
  *  which stay in view: the root never scrolls (#1138 Z1). Geography never
  *  moves (#1138 F9). */
 function fitTracks(ctx: TileCtx, model: TileModel, body: HTMLDivElement, map: HTMLDivElement, tiles: HTMLDivElement[],
-    over: HTMLDivElement | null, overTiles: HTMLDivElement[]): TileFit {
+    over: HTMLDivElement | null, overTiles: HTMLDivElement[]): TileLaid {
     const all = tiles.concat(overTiles);
     // A map with no trend (static A/B) has nothing to flex into a tall row:
     // rows hug the tallest tile's content and the map centres in its space,
@@ -1061,7 +1075,7 @@ function fitTracks(ctx: TileCtx, model: TileModel, body: HTMLDivElement, map: HT
         });
     }
     markCut(all);
-    return fit;
+    return { fit, rowH: size.h, pad };
 }
 
 /** B's headline at its CSS size, and the most it may grow to. */
@@ -1152,6 +1166,81 @@ function measureTiles(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles
     map.classList.remove("kw-measuring");
     if (over) over.classList.remove("kw-measuring");
     return { w: Math.ceil(Math.min(w, Math.max(TILE_MAX_W, compact ? 0 : min.w))), h: Math.ceil(h) };
+}
+
+/** One whole tile row stays in the map region (#1138 V1): when the region is
+ *  shorter than the top padding plus one row (the overflow caption too when no
+ *  region is placed), the notices box is capped to whole lines (at least one;
+ *  the rest scroll in its own box, with its cue), then the key line ellipsises
+ *  to one line with its full text in its title. False when even that leaves
+ *  no whole row: the caller states that the visual is too small. */
+function keepMapRow(ctx: TileCtx, wrap: HTMLDivElement, body: HTMLDivElement, map: HTMLDivElement, laid: TileLaid): boolean {
+    const caption = map.classList.contains("kw-map-empty") ? body.querySelector(".kw-map-overflow-caption") as HTMLElement | null : null;
+    const need = (caption ? caption.getBoundingClientRect().height : laid.pad) + laid.rowH;
+    const short = (): boolean => body.clientHeight + 0.5 < need;
+    if (!short()) return true;
+    const notices = wrap.querySelector(".kw-map-notices") as HTMLDivElement | null;
+    if (notices) {
+        notices.classList.add("kw-map-notices-capped");
+        notices.classList.toggle("kw-vcue-hc", ctx.hc);
+        if (ctx.hc) notices.style.setProperty("--kw-edge", ctx.fg);
+        capLines(notices, notices.getBoundingClientRect().height - (need - body.clientHeight));
+        enableVCue(notices);
+    }
+    if (short()) {
+        const key = wrap.querySelector(".kw-map-key") as HTMLDivElement | null;
+        if (key) {
+            key.classList.add("kw-map-key-one");
+            for (const line of Array.from(key.querySelectorAll(".kw-map-key-line")) as HTMLElement[]) line.title = line.textContent || "";
+        }
+    }
+    return !short();
+}
+
+/** Cap a scrolling text box to whole lines within `budget` px (never fewer
+ *  than its first line), so no line is cut mid-glyph at rest (#1138 V1). */
+function capLines(box: HTMLDivElement, budget: number): void {
+    const top = box.getBoundingClientRect().top + box.clientTop;
+    const bottoms: number[] = [];
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of Array.from(range.getClientRects())) if (r.height > 0) bottoms.push(r.bottom - top);
+    }
+    if (!bottoms.length) return;
+    bottoms.sort((a, b) => a - b);
+    let h = bottoms[0];
+    for (const b of bottoms) if (b <= budget) h = b;
+    box.style.maxHeight = `${h + box.clientTop + (box.offsetHeight - box.clientHeight - box.clientTop)}px`;
+}
+
+/** Below the size that holds one whole tile row: a stated state, never slivers
+ *  of tiles (#1138 V1). The same box as visual.ts renderTileState. */
+function renderTooSmall(ctx: TileCtx, wrap: HTMLDivElement): void {
+    for (const el of Array.from(wrap.children)) if (!el.classList.contains("codex-visual-title")) el.remove();
+    const box = div("kw-map-state", wrap);
+    box.setAttribute("role", "status");
+    const h = div("kw-map-state-title", box);
+    h.style.color = ctx.hc ? ctx.fg : ctx.wallInk;
+    h.textContent = ctx.text("TileMap_State_Heading");
+    const p = div("kw-map-state-body", box);
+    p.style.color = ctx.hc ? ctx.fg : ctx.wallMuted;
+    p.textContent = ctx.text("TileMap_State_TooSmall");
+}
+
+/** A vertical scroll cue (#1138 V3): an edge fade on the side with hidden
+ *  content (high contrast, which allows no opacity: a solid 3px foreground
+ *  edge, reserved by .kw-vcue-hc), updated as the box scrolls. */
+function enableVCue(box: HTMLDivElement): void {
+    const edges = (): void => {
+        const top = box.scrollTop, rest = box.scrollHeight - box.clientHeight - box.scrollTop;
+        box.classList.toggle("kw-fade-t", top > 1);
+        box.classList.toggle("kw-fade-b", rest > 1);
+    };
+    box.classList.add("kw-vcue");
+    edges();
+    box.addEventListener("scroll", edges, { passive: true });
 }
 
 /** Last resort below the compact width: the map (only) scrolls sideways, with

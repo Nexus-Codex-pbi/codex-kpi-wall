@@ -57,5 +57,6 @@
     "TileMap_Pill_Up": "▲ {change}",
     "TileMap_Pill_Down": "▼ {change}",
     "TileMap_Key_B_Trend": "Each trend has its own scale; dashed line is zero.",
-    "TileMap_Key_B_TrendNoZero": "Each trend has its own scale."
+    "TileMap_Key_B_TrendNoZero": "Each trend has its own scale.",
+    "TileMap_State_TooSmall": "The visual is too small to show the tile map. Enlarge it to see the regions."
 }

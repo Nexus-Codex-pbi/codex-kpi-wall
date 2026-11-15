@@ -245,6 +245,37 @@
     overflow: hidden;
 }
 .kw-map-body.kw-map-vscroll { overflow-y: auto; scrollbar-gutter: stable; }
+/* No region placed: the empty grid takes no height, so the overflow row sits
+ * directly under the notices (#1138 V2). Its side padding stays (fitTracks reads
+ * the width). */
+.kw-map.kw-map-empty { flex: 0 0 auto; height: 0; padding-top: 0 !important; padding-bottom: 0 !important; overflow: hidden; }
+/* Vertical scrolling rests on tile rows where CSS allows: tiles are snap areas
+ * of the map region unless the map itself scrolls sideways, which then owns
+ * them (#1138 V3). */
+.kw-map-body.kw-map-vscroll { scroll-snap-type: y mandatory; scroll-padding-top: 8px; }
+.kw-map-vscroll .kw-map:not(.kw-map-scroll) .kw-tile, .kw-map-vscroll .kw-map-overflow-row .kw-tile { scroll-snap-align: start; }
+/* The vertical scroll cue: a fade over the edge with hidden content, only on
+ * that side (as the sideways one, #1138 S4/V3). HC allows no opacity: a solid
+ * 3px foreground edge, reserved on both sides so the box never changes height. */
+.kw-vcue.kw-fade-b { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent); }
+.kw-vcue.kw-fade-t { -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 10px), transparent); mask-image: linear-gradient(to top, #000 calc(100% - 10px), transparent); }
+.kw-vcue.kw-fade-t.kw-fade-b {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+}
+.kw-map-body.kw-map-vscroll.kw-vcue-hc, .kw-map-notices-capped.kw-vcue-hc {
+    border-top: 3px solid transparent;
+    border-bottom: 3px solid transparent;
+}
+.kw-vcue-hc.kw-vcue.kw-fade-t, .kw-vcue-hc.kw-vcue.kw-fade-b { -webkit-mask-image: none; mask-image: none; }
+/* Above the reserving rules' specificity, so the edge shows on the side with more. */
+.kw-vcue.kw-vcue-hc.kw-fade-t.kw-fade-t { border-top-color: var(--kw-edge); }
+.kw-vcue.kw-vcue-hc.kw-fade-b.kw-fade-b { border-bottom-color: var(--kw-edge); }
+/* Notices capped to whole lines to keep a tile row in view (#1138 V1). */
+.kw-map-notices.kw-map-notices-capped { box-sizing: border-box; }
+/* The key line's last resort before the map loses its row: one line, ellipsised,
+ * the full text in its title (#1138 V1). */
+.kw-map-key-one .kw-map-key-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kw-map-notice, .kw-map-key-line, .kw-map-overflow-caption {
     font-size: 11.5px;
     line-height: 1.35;
