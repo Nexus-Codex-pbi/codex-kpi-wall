@@ -38,6 +38,8 @@ import { applyCardSignature } from "./shared/cardSignatureSettings";
 import { applyBorder, resolveBorder, ResolvedBorder } from "./shared/borderSettings";
 import { LicenseGate } from "./shared/licensing";
 import { formatModelNumber } from "./shared/numberFormat";
+import { buildTileModel, TileModel, ChangeSource } from "./tileMap";
+import { TILE_LAYOUTS, AU_LAYOUT } from "./tileLayouts";
 
 /** Luminance theme pick off the shared Background card (suite idiom). */
 function themeFor(hex: string): Theme {
@@ -158,6 +160,8 @@ export class Visual implements IVisual {
      *  update. A CHANGE of key away from a tile key hides any open tooltip, so
      *  grid-to-grid updates make no new host call. */
     private lastTileKey = "";
+    /** The last tile-mode region-series model (null on the Card grid path). */
+    private tileModel: TileModel | null = null;
     /** Created lazily on the tile-mode path only, so the legacy host call log
      *  is unchanged (no createLocalizationManager call in Card grid). */
     private localization: powerbi.extensibility.ILocalizationManager | null = null;
@@ -1117,17 +1121,27 @@ export class Visual implements IVisual {
 
     private renderTileMode(dv: DataView | undefined, tileKey: string, theme: Theme, codex: ResolvedCodexTheme, focusedKey: string | null): void {
         this.tileMapActive = true;
+        this.tileModel = null;
         const wrap = this.tileRoot();
         if (tileKey === "mismatch") {
             this.renderTileState(wrap, "TileMap_State_Mismatch");
             return;
         }
-        const cats = dv?.categorical?.categories || [];
-        const vals = dv?.categorical?.values || [];
-        const labelCol = cats.find(c => c.source?.roles?.["cardLabel"]);
-        const valueCol = vals.find(v => v.source?.roles?.["value"]);
-        if (!labelCol || !valueCol) {
-            this.renderTileState(wrap, "TileMap_State_Missing");
+        const t = this.formattingSettings.tileMap;
+        const country = String(t?.country?.value?.value ?? "AU");
+        const changeSource: ChangeSource = t?.changeSource?.value?.value === "boundOnly" ? "boundOnly" : "boundOrPrevious";
+        const model = buildTileModel(dv, {
+            highlightActive: this.highlightActive,
+            changeSource,
+            layout: TILE_LAYOUTS[country] || AU_LAYOUT,
+        });
+        this.tileModel = model;
+        if (model.state !== "ok") {
+            const key = model.state === "missing" ? "TileMap_State_Missing"
+                : model.state === "timeText" ? "TileMap_State_TimeText"
+                : model.state === "timeInvalid" ? "TileMap_State_TimeInvalid"
+                : "TileMap_State_Lengths";
+            this.renderTileState(wrap, key, { rejected: model.notices.rejectedTime });
             return;
         }
         const map = document.createElement("div");

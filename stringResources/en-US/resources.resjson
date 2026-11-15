@@ -3,5 +3,8 @@
     "Visual_Landing_Message": "Add a Card label and a Headline value to begin.",
     "TileMap_State_Heading": "Geographic tiles",
     "TileMap_State_Mismatch": "A Time axis field is bound, but Tile map > Layout is Card grid. Switch Layout to Geographic tiles, or remove the Time axis field.",
-    "TileMap_State_Missing": "Geographic tiles needs a Card label (the region) and a Value measure."
+    "TileMap_State_Missing": "Geographic tiles needs a Card label (the region) and a Value measure.",
+    "TileMap_State_TimeText": "The Time axis field is text. Geographic tiles needs a date or a number on the Time axis so periods sort in time order, not alphabetically.",
+    "TileMap_State_TimeInvalid": "No Time axis value could be read as a date or a number ({rejected} rows rejected).",
+    "TileMap_State_Lengths": "The Time axis and Card label arrived with different row counts, so the rows cannot be paired. Remove and re-add the Time axis field."
 }
