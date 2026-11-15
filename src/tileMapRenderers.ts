@@ -502,7 +502,11 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
 
 /** A signed value: the formatter prints the number itself (its own minus,
  *  parentheses or explicit sign); "+" is added only to a positive the format
- *  printed unsigned. -0 prints as 0. Never a hand-built minus (#1138 F8). */
+ *  printed unsigned. -0 prints as 0. Never a hand-built minus (#1138 F8).
+ *  Decision (#1138 W9, fix round 4): PLAN.md:187 asks for U+2212; the
+ *  format's own minus is kept instead, because the report's locale and model
+ *  format own the negative form (hyphen-minus, U+2212 or parentheses) and the
+ *  headline must match the tooltip and the Card grid. MT27 pins it. */
 function withSign(v: number, format: (n: number) => string): string {
     const n = v === 0 ? 0 : v;
     const text = format(n);
