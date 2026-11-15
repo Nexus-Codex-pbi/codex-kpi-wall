@@ -427,7 +427,7 @@ function shownLabel(ctx: TileCtx, r: TileRegionModel): string {
  *  (B: supplied or computed with both operands), C's shared scale, extra
  *  tooltip measures. All at THIS bucket's original row. */
 function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, p: TileObservation, isEnd: boolean): TileTip {
-    const items: VisualTooltipDataItem[] = [{ displayName: cols.label.source.displayName || "Region", value: regionTitle(ctx, r) }];
+    const items: VisualTooltipDataItem[] = [{ displayName: cols.label.source.displayName || ctx.text("TileMap_Tip_Region"), value: regionTitle(ctx, r) }];
     if (r.duplicateOf) items.push({ displayName: ctx.text("TileMap_Tip_Placement"), value: ctx.text("TileMap_Duplicate", { code: r.duplicateOf }) });
     if (cols.time && p.time != null) items.push({ displayName: cols.time.source.displayName || ctx.text("TileMap_Tip_Period"), value: periodText(ctx, cols, p) });
     const vName = cols.value.source.displayName;
@@ -777,10 +777,11 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
             const pillHex = hc ? ctx.fg : direction === "neutral" || zero ? surf.muted : bandColor(good ? "success" : "danger", theme);
             const pill = document.createElement("span");
             pill.className = zero ? "kw-pill kw-tile-pill kw-tile-pill-zero" : "kw-pill kw-tile-pill";
-            const lead = zero ? "" : cv > 0 ? "▲ " : "▼ ";
-            pill.textContent = ch.kind === "bound"
-                ? (ch.label != null ? `${lead}${ch.label}` : `${lead}${ctx.formatChangeBound(cv, cols.changeFmt)}`)
-                : `${lead}${fitNumber(ctx, ctx.formatModel(Math.abs(cv), cols.valueFmt))}`;
+            const amount = ch.kind === "bound"
+                ? (ch.label != null ? ch.label : ctx.formatChangeBound(cv, cols.changeFmt))
+                : fitNumber(ctx, ctx.formatModel(Math.abs(cv), cols.valueFmt));
+            // The arrow and its spacing are resource strings (#1138 W6); a zero change has none.
+            pill.textContent = zero ? amount : ctx.text(cv > 0 ? "TileMap_Pill_Up" : "TileMap_Pill_Down", { change: amount });
             const pillSurface = compositeOver(pillHex, 85, surf.card);
             pill.style.color = hc ? ctx.fg : contrastInk(pillSurface, pillHex, surf.text);
             pill.style.background = hc ? "transparent" : toRgba(pillHex, 85);

@@ -97,6 +97,8 @@ MT71-key-always-claims-zero @@ src/tileMapRenderers.ts @@ ctx.text(keyState.zero
 MT72-domain-forces-zero @@ src/tileMap.ts @@ aDomain: lo <= hi ? [lo, hi] : null, @@ aDomain: lo <= hi ? [Math.min(lo, 0), Math.max(hi, 0)] : null, @@ W02
 MT73-mode-named-layout @@ src/settings.ts @@ name: "mode", displayName: "Display as", @@ name: "mode", displayName: "Layout", @@ W03
 MT74-aria-code-twice @@ src/tileMapRenderers.ts @@ : r.label.trim().toUpperCase() === r.place.code.toUpperCase() ? @@ : r.label === "\u0000" ? @@ W05
+MT75-region-literal @@ src/tileMapRenderers.ts @@ || ctx.text("TileMap_Tip_Region"), @@ || "Region", @@ W06
+MT76-pill-arrow-literal @@ src/tileMapRenderers.ts @@ ctx.text(cv > 0 ? "TileMap_Pill_Up" : "TileMap_Pill_Down", { change: amount }) @@ `${cv > 0 ? "▲ " : "▼ "}${amount}` @@ W06
 EOF
 )
 

@@ -2771,6 +2771,33 @@ def w05(s, c):
         c.clean(m, L)
 
 
+RESTRING_JS = r"""
+(blankLabel) => { const i = KW.instances.host;
+  i.config.strings = Object.assign({}, i.config.strings, { TileMap_Tip_Region: 'Zone', TileMap_Pill_Up: 'UP {change}', TileMap_Pill_Down: 'DOWN {change}' });
+  if (blankLabel) for (const c of i.options.dataViews[0].categorical.categories) if (c.source.roles.cardLabel) c.source.displayName = '';
+  i.visual.update(i.options); return true; }
+"""
+
+
+@case('W06', 'Tooltip Region fallback and the pill arrows come from resources, not code literals: replacing the strings changes the rendered text (W6)')
+def w06(s, c):
+    rows = series({'NSW': [10, 4], 'VIC': [3, 8], 'QLD': [5, 5]})
+    m = s.mount(rows, tile('wallCards'), types=DATE, formats=FMT)
+    pills = {by_aria(m.tiles(), k)['aria'].split(',')[0]: by_aria(m.tiles(), k)['pill'] for k in ('NSW', 'VIC', 'QLD')}
+    c.eq(pills, {'NSW': f'{DOWN} 6', 'VIC': f'{UP} 5', 'QLD': '0'}, 'shipped strings: arrows from the resources, zero has none')
+    m.js(RESTRING_JS, True)
+    m.js('KW.settle()')
+    t = m.tiles()
+    c.eq({k: by_aria(t, k)['pill'] for k in ('NSW', 'VIC', 'QLD')}, {'NSW': 'DOWN 6', 'VIC': 'UP 5', 'QLD': '0'},
+         'replaced TileMap_Pill_Up/Down change the pill text')
+    k = [x['aria'].split(',')[0] for x in t].index('NSW')
+    m.act('.kw-tile', k, 'focus')
+    shows = m.rx()['tooltipShows']
+    c.true(bool(shows) and shows[-1]['items'][0] == ['Zone', 'NSW (New South Wales)'],
+           f'a Card label with no display name reads the TileMap_Tip_Region resource ({shows[-1]["items"][:1] if shows else None})')
+    c.clean(m)
+
+
 def KW_SEL(m):
     return m.js('() => KW.instances.host.visual.selectedKeys.size')
 
