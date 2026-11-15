@@ -1877,7 +1877,7 @@ FLOOR_JS = r"""
 """
 
 
-@case('N01', 'C: every non-zero column gets a 1.5px non-scaling floor tick over the zero line; bars stay proportional; zero gets none')
+@case('N01', 'C: every non-zero column gets a non-scaling floor tick over the zero line (the latest 3px, S14); bars stay proportional; zero gets none')
 def n01(s, c):
     rows = [{'cardLabel': k, 'value': v} for k, v in (('NSW', 10000), ('SA', 1), ('WA', -1), ('ACT', 0))]
     for theme in ('light', 'hc'):
@@ -1887,7 +1887,7 @@ def n01(s, c):
             fl = f[code]['floors']
             c.eq(len(fl), 1, f'{theme} {code}: one floor tick')
             if fl:
-                c.eq(fl[0][2:], ['1.5', 'non-scaling-stroke'], f'{theme} {code}: 1.5px non-scaling')
+                c.eq(fl[0][2:], ['3', 'non-scaling-stroke'], f'{theme} {code}: the static column is the latest: 3px non-scaling (S14)')
                 c.true(re.fullmatch(r'M[\d.]+ 50h[\d.]+', fl[0][0]) is not None, f'{theme} {code}: tick sits on the zero line ({fl[0][0]})')
             order = f[code]['order']
             c.true('kw-col-floor' in order and order.index('kw-col-floor') > order.index('kw-cols-zero'), f'{theme} {code}: tick drawn over the zero line')
@@ -2431,6 +2431,52 @@ def s13(s, c):
     c.eq({v['px'] for v in m.js(HEADB_JS)}, {18}, 'B wide with Value font size 18: kept')
     c.clean(m, 'author size')
     c.notes.append('S13 B headline px: ' + ', '.join(f'{k}={v}' for k, v in grown.items()))
+
+
+ALIGN_JS = r"""
+() => { const m = document.querySelector('.kw-map'), cs = getComputedStyle(m), mr = m.getBoundingClientRect();
+  const tops = Array.from(m.querySelectorAll('.kw-tile')).map(t => t.getBoundingClientRect().top);
+  const bottoms = Array.from(m.querySelectorAll('.kw-tile')).map(t => t.getBoundingClientRect().bottom);
+  return { align: cs.alignContent, gapTop: Math.min(...tops) - mr.top - parseFloat(cs.paddingTop) - parseFloat(cs.borderTopWidth),
+           gapBottom: mr.bottom - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth) - Math.max(...bottoms) }; }
+"""
+
+
+@case('S14', 'C: the latest column\'s floor tick is 3px (history 1.5px), so a latest 0 reads apart from a small one; B renders "Target 0"; static B top-aligns')
+def s14(s, c):
+    def rows(latest):
+        return [{'cardLabel': k, 'timeAxis': t, 'value': v} for k, vs in (('NSW', (9000, 8000, 10000)), ('SA', (3, 2, latest)), ('WA', (-4, 5, 1)))
+                for t, v in zip((1, 2, 3), vs)]
+    for theme in ('light', 'hc'):
+        for latest in (0, 1, -1):
+            m = s.mount(rows(latest), tile('sharedColumns'), theme=theme, types=NUM, formats=FMT)
+            f = {x['code']: x for x in m.js(FLOOR_JS)}
+            what = f'{theme} SA latest {latest}'
+            widths = sorted(w for d, ink, w, ve in f['SA']['floors'] for _ in re.findall(r'M', d))
+            c.eq(widths, ['1.5', '1.5'] if latest == 0 else ['1.5', '1.5', '3'], f'{what}: history ticks 1.5px; the latest {"none" if latest == 0 else "3px"}')
+            c.eq(sorted(w for d, ink, w, ve in f['WA']['floors'] for _ in re.findall(r'M', d)), ['1.5', '1.5', '3'], f'{what}: WA latest 3px')
+            c.clean(m, what)
+    fx = render.load_fixtures('fixtures_tile.json')
+    f = fx['tile-b-zero-target']
+    for theme in ('light', 'dark', 'hc'):
+        m = s.mount(f['rows'], f['objects'], theme=theme, formats=f['formats'], types=f['types'])
+        subs = {t['aria'].split(',')[0]: t['sub'] for t in m.tiles()}
+        c.eq((subs['NSW'], subs['TAS']), (S('TileMap_Target_Zero', target='0'),) * 2, f'{theme}: NSW and TAS render "Target 0"')
+        c.true(subs['QLD'] and subs['QLD'] != S('TileMap_Target_Zero', target='0'), f'{theme}: QLD keeps its own target text ({subs["QLD"]})')
+        c.eq(m.js(CHECK_JS, [])['findings'], [], f'{theme} zero target: overlap findings')
+        c.clean(m, f'{theme} zero target')
+    for name, want in (('tile-b-static', 'start'), ('tile-a-static', 'center')):
+        f = fx[name]
+        for vp in ('wide', 'narrow'):
+            m = s.mount(f['rows'], f['objects'], vp=vp, formats=f['formats'])
+            a = m.js(ALIGN_JS)
+            what = f'{name} {vp}'
+            c.eq(a['align'], want, f'{what}: align-content')
+            if want == 'start':
+                c.true(abs(a['gapTop']) <= 0.5 and a['gapBottom'] > 0, f'{what}: tiles sit at the top, the spare space below ({a})')
+            else:
+                c.true(abs(a['gapTop'] - a['gapBottom']) <= 1, f'{what}: tiles centred ({a})')
+            c.clean(m, what)
 
 
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────

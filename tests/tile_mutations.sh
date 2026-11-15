@@ -84,6 +84,9 @@ MT58-no-ellipsis-mark @@ src/tileMapRenderers.ts @@ if (el.scrollWidth > el.clie
 MT59-compact-eyebrow-9.5px @@ style/visual.less @@ .kw-map-compact .kw-tile .kw-tile-eye { font-size: 10.5px; @@ .kw-map-compact .kw-tile .kw-tile-eye { font-size: 9.5px; @@ S13
 MT60-no-headline-growth @@ src/tileMapRenderers.ts @@ const HEAD_B_MAX = 32; @@ const HEAD_B_MAX = 21; @@ S13
 MT61-growth-ignores-room @@ src/tileMapRenderers.ts @@ if (text > 0) scale = Math.min(scale, room / text); @@ if (text < 0) scale = Math.min(scale, room / text); @@ S13
+MT62-latest-tick-thin @@ src/tileMapRenderers.ts @@ const key = `${p === end ? "3" : "1.5"} @@ const key = `${p === end ? "1.5" : "1.5"} @@ S14
+MT63-static-b-centred @@ src/tileMapRenderers.ts @@ (ctx.style === "wallCards" ? "start" : "center") @@ (ctx.style === "wallCards" ? "center" : "center") @@ S14
+MT64-zero-target-hidden @@ src/tileMapRenderers.ts @@ const zeroTarget = !textMode && !isEmpty && target === 0; @@ const zeroTarget = !textMode && !isEmpty && target === -1; @@ S14
 EOF
 )
 

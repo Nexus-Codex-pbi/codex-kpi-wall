@@ -8692,6 +8692,540 @@
    }
   ]
  },
+ "tile-b-zero-target": {
+  "formats": {
+   "changeValue": "#,0",
+   "target": "#,0",
+   "value": "#,0"
+  },
+  "objects": {
+   "tileMap": {
+    "mode": "tileMap",
+    "style": "wallCards"
+   }
+  },
+  "rows": [
+   {
+    "cardLabel": "NSW",
+    "target": 0,
+    "timeAxis": "@@date:2023-04-01",
+    "value": -1325
+   },
+   {
+    "cardLabel": "NSW",
+    "target": 0,
+    "timeAxis": "@@date:2023-07-01",
+    "value": -1946
+   },
+   {
+    "cardLabel": "NSW",
+    "target": 0,
+    "timeAxis": "@@date:2023-10-01",
+    "value": -1855
+   },
+   {
+    "cardLabel": "NSW",
+    "target": 0,
+    "timeAxis": "@@date:2024-01-01",
+    "value": -1273
+   },
+   {
+    "cardLabel": "NSW",
+    "target": 0,
+    "timeAxis": "@@date:2024-04-01",
+    "value": -1141
+   },
+   {
+    "cardLabel": "NSW",
+    "target": 0,
+    "timeAxis": "@@date:2024-07-01",
+    "value": -1740
+   },
+   {
+    "cardLabel": "NSW",
+    "target": 0,
+    "timeAxis": "@@date:2024-10-01",
+    "value": -2280
+   },
+   {
+    "cardLabel": "NSW",
+    "target": 0,
+    "timeAxis": "@@date:2025-01-01",
+    "value": -2058
+   },
+   {
+    "cardLabel": "NSW",
+    "target": 0,
+    "timeAxis": "@@date:2025-04-01",
+    "value": -1488
+   },
+   {
+    "cardLabel": "NSW",
+    "target": 0,
+    "timeAxis": "@@date:2025-07-01",
+    "value": -1492
+   },
+   {
+    "cardLabel": "NSW",
+    "target": 0,
+    "timeAxis": "@@date:2025-10-01",
+    "value": -2153
+   },
+   {
+    "cardLabel": "NSW",
+    "target": 0,
+    "timeAxis": "@@date:2026-01-01",
+    "value": -2590
+   },
+   {
+    "cardLabel": "VIC",
+    "timeAxis": "@@date:2023-04-01",
+    "value": -565
+   },
+   {
+    "cardLabel": "VIC",
+    "timeAxis": "@@date:2023-07-01",
+    "value": -789
+   },
+   {
+    "cardLabel": "VIC",
+    "timeAxis": "@@date:2023-10-01",
+    "value": -678
+   },
+   {
+    "cardLabel": "VIC",
+    "timeAxis": "@@date:2024-01-01",
+    "value": -335
+   },
+   {
+    "cardLabel": "VIC",
+    "timeAxis": "@@date:2024-04-01",
+    "value": -205
+   },
+   {
+    "cardLabel": "VIC",
+    "timeAxis": "@@date:2024-07-01",
+    "value": -419
+   },
+   {
+    "cardLabel": "VIC",
+    "timeAxis": "@@date:2024-10-01",
+    "value": -605
+   },
+   {
+    "cardLabel": "VIC",
+    "timeAxis": "@@date:2025-01-01",
+    "value": -432
+   },
+   {
+    "cardLabel": "VIC",
+    "timeAxis": "@@date:2025-04-01",
+    "value": -95
+   },
+   {
+    "cardLabel": "VIC",
+    "timeAxis": "@@date:2025-07-01",
+    "value": -29
+   },
+   {
+    "cardLabel": "VIC",
+    "timeAxis": "@@date:2025-10-01",
+    "value": -272
+   },
+   {
+    "cardLabel": "VIC",
+    "timeAxis": "@@date:2026-01-01",
+    "value": -410
+   },
+   {
+    "cardLabel": "QLD",
+    "target": 2000,
+    "timeAxis": "@@date:2023-04-01",
+    "value": 2734
+   },
+   {
+    "cardLabel": "QLD",
+    "target": 2000,
+    "timeAxis": "@@date:2023-07-01",
+    "value": 1760
+   },
+   {
+    "cardLabel": "QLD",
+    "target": 2000,
+    "timeAxis": "@@date:2023-10-01",
+    "value": 2060
+   },
+   {
+    "cardLabel": "QLD",
+    "target": 2000,
+    "timeAxis": "@@date:2024-01-01",
+    "value": 3240
+   },
+   {
+    "cardLabel": "QLD",
+    "target": 2000,
+    "timeAxis": "@@date:2024-04-01",
+    "value": 3614
+   },
+   {
+    "cardLabel": "QLD",
+    "target": 2000,
+    "timeAxis": "@@date:2024-07-01",
+    "value": 2679
+   },
+   {
+    "cardLabel": "QLD",
+    "target": 2000,
+    "timeAxis": "@@date:2024-10-01",
+    "value": 1848
+   },
+   {
+    "cardLabel": "QLD",
+    "target": 2000,
+    "timeAxis": "@@date:2025-01-01",
+    "value": 2383
+   },
+   {
+    "cardLabel": "QLD",
+    "target": 2000,
+    "timeAxis": "@@date:2025-04-01",
+    "value": 3543
+   },
+   {
+    "cardLabel": "QLD",
+    "target": 2000,
+    "timeAxis": "@@date:2025-07-01",
+    "value": 3673
+   },
+   {
+    "cardLabel": "QLD",
+    "target": 2000,
+    "timeAxis": "@@date:2025-10-01",
+    "value": 2626
+   },
+   {
+    "cardLabel": "QLD",
+    "target": 2000,
+    "timeAxis": "@@date:2026-01-01",
+    "value": 1980
+   },
+   {
+    "cardLabel": "SA",
+    "timeAxis": "@@date:2023-04-01",
+    "value": -114
+   },
+   {
+    "cardLabel": "SA",
+    "timeAxis": "@@date:2023-07-01",
+    "value": -223
+   },
+   {
+    "cardLabel": "SA",
+    "timeAxis": "@@date:2023-10-01",
+    "value": -306
+   },
+   {
+    "cardLabel": "SA",
+    "timeAxis": "@@date:2024-01-01",
+    "value": -219
+   },
+   {
+    "cardLabel": "SA",
+    "timeAxis": "@@date:2024-04-01",
+    "value": -67
+   },
+   {
+    "cardLabel": "SA",
+    "timeAxis": "@@date:2024-07-01",
+    "value": -52
+   },
+   {
+    "cardLabel": "SA",
+    "timeAxis": "@@date:2024-10-01",
+    "value": -173
+   },
+   {
+    "cardLabel": "SA",
+    "timeAxis": "@@date:2025-01-01",
+    "value": -231
+   },
+   {
+    "cardLabel": "SA",
+    "timeAxis": "@@date:2025-04-01",
+    "value": -119
+   },
+   {
+    "cardLabel": "SA",
+    "timeAxis": "@@date:2025-07-01",
+    "value": 21
+   },
+   {
+    "cardLabel": "SA",
+    "timeAxis": "@@date:2025-10-01",
+    "value": 6
+   },
+   {
+    "cardLabel": "SA",
+    "timeAxis": "@@date:2026-01-01",
+    "value": -120
+   },
+   {
+    "cardLabel": "WA",
+    "timeAxis": "@@date:2023-04-01",
+    "value": 1223
+   },
+   {
+    "cardLabel": "WA",
+    "timeAxis": "@@date:2023-07-01",
+    "value": 789
+   },
+   {
+    "cardLabel": "WA",
+    "timeAxis": "@@date:2023-10-01",
+    "value": 437
+   },
+   {
+    "cardLabel": "WA",
+    "timeAxis": "@@date:2024-01-01",
+    "value": 602
+   },
+   {
+    "cardLabel": "WA",
+    "timeAxis": "@@date:2024-04-01",
+    "value": 962
+   },
+   {
+    "cardLabel": "WA",
+    "timeAxis": "@@date:2024-07-01",
+    "value": 908
+   },
+   {
+    "cardLabel": "WA",
+    "timeAxis": "@@date:2024-10-01",
+    "value": 440
+   },
+   {
+    "cardLabel": "WA",
+    "timeAxis": "@@date:2025-01-01",
+    "value": 162
+   },
+   {
+    "cardLabel": "WA",
+    "timeAxis": "@@date:2025-04-01",
+    "value": 401
+   },
+   {
+    "cardLabel": "WA",
+    "timeAxis": "@@date:2025-07-01",
+    "value": 727
+   },
+   {
+    "cardLabel": "WA",
+    "timeAxis": "@@date:2025-10-01",
+    "value": 581
+   },
+   {
+    "cardLabel": "WA",
+    "timeAxis": "@@date:2026-01-01",
+    "value": 97
+   },
+   {
+    "cardLabel": "TAS",
+    "target": 0,
+    "timeAxis": "@@date:2023-04-01",
+    "value": 69
+   },
+   {
+    "cardLabel": "TAS",
+    "target": 0,
+    "timeAxis": "@@date:2023-07-01",
+    "value": -8
+   },
+   {
+    "cardLabel": "TAS",
+    "target": 0,
+    "timeAxis": "@@date:2023-10-01",
+    "value": -3
+   },
+   {
+    "cardLabel": "TAS",
+    "target": 0,
+    "timeAxis": "@@date:2024-01-01",
+    "value": 59
+   },
+   {
+    "cardLabel": "TAS",
+    "target": 0,
+    "timeAxis": "@@date:2024-04-01",
+    "value": 69
+   },
+   {
+    "cardLabel": "TAS",
+    "target": 0,
+    "timeAxis": "@@date:2024-07-01",
+    "value": -5
+   },
+   {
+    "cardLabel": "TAS",
+    "target": 0,
+    "timeAxis": "@@date:2024-10-01",
+    "value": -72
+   },
+   {
+    "cardLabel": "TAS",
+    "target": 0,
+    "timeAxis": "@@date:2025-01-01",
+    "value": -51
+   },
+   {
+    "cardLabel": "TAS",
+    "target": 0,
+    "timeAxis": "@@date:2025-04-01",
+    "value": 9
+   },
+   {
+    "cardLabel": "TAS",
+    "target": 0,
+    "timeAxis": "@@date:2025-07-01",
+    "value": 4
+   },
+   {
+    "cardLabel": "TAS",
+    "target": 0,
+    "timeAxis": "@@date:2025-10-01",
+    "value": -78
+   },
+   {
+    "cardLabel": "TAS",
+    "target": 0,
+    "timeAxis": "@@date:2026-01-01",
+    "value": -133
+   },
+   {
+    "cardLabel": "NT",
+    "timeAxis": "@@date:2023-04-01",
+    "value": -59
+   },
+   {
+    "cardLabel": "NT",
+    "timeAxis": "@@date:2023-07-01",
+    "value": -150
+   },
+   {
+    "cardLabel": "NT",
+    "timeAxis": "@@date:2023-10-01",
+    "value": -220
+   },
+   {
+    "cardLabel": "NT",
+    "timeAxis": "@@date:2024-01-01",
+    "value": -161
+   },
+   {
+    "cardLabel": "NT",
+    "timeAxis": "@@date:2024-04-01",
+    "value": -53
+   },
+   {
+    "cardLabel": "NT",
+    "timeAxis": "@@date:2024-07-01",
+    "value": -49
+   },
+   {
+    "cardLabel": "NT",
+    "timeAxis": "@@date:2024-10-01",
+    "value": -149
+   },
+   {
+    "cardLabel": "NT",
+    "timeAxis": "@@date:2025-01-01",
+    "value": -201
+   },
+   {
+    "cardLabel": "NT",
+    "timeAxis": "@@date:2025-04-01",
+    "value": -123
+   },
+   {
+    "cardLabel": "NT",
+    "timeAxis": "@@date:2025-07-01",
+    "value": -23
+   },
+   {
+    "cardLabel": "NT",
+    "timeAxis": "@@date:2025-10-01",
+    "value": -42
+   },
+   {
+    "cardLabel": "NT",
+    "timeAxis": "@@date:2026-01-01",
+    "value": -146
+   },
+   {
+    "cardLabel": "ACT",
+    "timeAxis": "@@date:2023-04-01",
+    "value": 6
+   },
+   {
+    "cardLabel": "ACT",
+    "timeAxis": "@@date:2023-07-01",
+    "value": -37
+   },
+   {
+    "cardLabel": "ACT",
+    "timeAxis": "@@date:2023-10-01",
+    "value": -25
+   },
+   {
+    "cardLabel": "ACT",
+    "timeAxis": "@@date:2024-01-01",
+    "value": 23
+   },
+   {
+    "cardLabel": "ACT",
+    "timeAxis": "@@date:2024-04-01",
+    "value": 38
+   },
+   {
+    "cardLabel": "ACT",
+    "timeAxis": "@@date:2024-07-01",
+    "value": -3
+   },
+   {
+    "cardLabel": "ACT",
+    "timeAxis": "@@date:2024-10-01",
+    "value": -39
+   },
+   {
+    "cardLabel": "ACT",
+    "timeAxis": "@@date:2025-01-01",
+    "value": -18
+   },
+   {
+    "cardLabel": "ACT",
+    "timeAxis": "@@date:2025-04-01",
+    "value": 30
+   },
+   {
+    "cardLabel": "ACT",
+    "timeAxis": "@@date:2025-07-01",
+    "value": 34
+   },
+   {
+    "cardLabel": "ACT",
+    "timeAxis": "@@date:2025-10-01",
+    "value": -12
+   },
+   {
+    "cardLabel": "ACT",
+    "timeAxis": "@@date:2026-01-01",
+    "value": 0
+   }
+  ],
+  "types": {
+   "timeAxis": "dateTime"
+  }
+ },
  "tile-c": {
   "formats": {
    "changeValue": "#,0",

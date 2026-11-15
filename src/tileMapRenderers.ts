@@ -845,7 +845,9 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
     const paths = new Map<string, string>();
     // A floor tick per non-zero column: a 1.5px (non-scaling) ink mark on the
     // zero line, so a small region on the shared scale never reads as empty.
-    // The bars themselves stay exactly proportional (#1138 nice-to-have).
+    // The latest column's tick is 3px, so a latest value of exactly 0 (no
+    // tick, only the thin zero line) reads apart from a small non-zero one
+    // (#1138 S14). The bars themselves stay exactly proportional.
     const floors = new Map<string, string>();
     const end = r.endpoint;
     for (const p of r.obs) {
@@ -859,8 +861,8 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
         const kind = `${p === end ? "latest" : "history"}|${inkFor(p.reading)}`;
         paths.set(kind, (paths.get(kind) || "") + `M${c3(x)} ${c3(y)}h${c3(bw)}v${c3(h)}h${c3(-bw)}Z`);
         if (p.reading !== 0) {
-            const ink = hc ? ctx.fg : inkFor(p.reading);
-            floors.set(ink, (floors.get(ink) || "") + `M${c3(x)} 50h${c3(bw)}`);
+            const key = `${p === end ? "3" : "1.5"}|${hc ? ctx.fg : inkFor(p.reading)}`;
+            floors.set(key, (floors.get(key) || "") + `M${c3(x)} 50h${c3(bw)}`);
         }
     }
     paths.forEach((d, kind) => {
@@ -889,8 +891,9 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
     });
     strokePath(svg, "M0 50H100", hc ? ctx.fg : surf.muted, 1, { class: "kw-cols-zero" });
     // Over the zero line, so the tick is never hidden by it.
-    floors.forEach((d, ink) => {
-        svgEl("path", { d, class: "kw-col-floor", fill: "none", stroke: ink, "stroke-width": "1.5", "vector-effect": "non-scaling-stroke" }, svg);
+    floors.forEach((d, key) => {
+        const [width, ink] = key.split("|");
+        svgEl("path", { d, class: "kw-col-floor", fill: "none", stroke: ink, "stroke-width": width, "vector-effect": "non-scaling-stroke" }, svg);
     });
     el.appendChild(svg);
     out.trend = model.timeBound ? svg : null;
@@ -954,7 +957,9 @@ function fitTracks(ctx: TileCtx, model: TileModel, map: HTMLDivElement, tiles: H
         if (over) over.style.gridAutoRows = `minmax(${rh}px, auto)`;
     };
     rowsAt(h);
-    map.style.alignContent = hug ? "center" : "";
+    // Static B sits at the top of its space like the Card grid; static A
+    // still centres (#1138 S14, reversing F10's centring for B).
+    map.style.alignContent = hug ? (ctx.style === "wallCards" ? "start" : "center") : "";
     if (over) {
         // Overflow labels are free text: a wider minimum keeps them to a few
         // lines (clamped to two, never clipped mid-word); never wider than the row.

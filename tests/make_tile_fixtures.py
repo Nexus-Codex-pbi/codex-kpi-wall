@@ -74,6 +74,9 @@ def fixtures():
         if r['cardLabel'] == 'QLD':
             r['changeLabel'] = 'strong'
     f['tile-b-bound'] = {'rows': rows, 'objects': tile('wallCards', directionLogic='upIsGood'), 'formats': FMT, 'types': TYPES}
+    # B with a zero target on two regions: "Target 0" is rendered (#1138 S14).
+    f['tile-b-zero-target'] = {'rows': trend_rows(target={'NSW': 0, 'TAS': 0, 'QLD': 2000}), 'objects': tile('wallCards'),
+                               'formats': FMT, 'types': TYPES}
     # Cross-highlight: TAS and NT do not contribute.
     rows = trend_rows()
     for r in rows:
