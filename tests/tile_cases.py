@@ -1922,6 +1922,46 @@ def s01(s, c):
         c.eq(tip(rows, zone)[0], 'Apr 1, 2024, 13:45 UTC', f'13:45Z in {zone}: date and UTC time, stated')
 
 
+@case('S02', 'Every tooltip item at a non-endpoint period, by pointer and by focus, A/B/C, equals the reference row')
+def s02(s, c):
+    vals = a_series()
+    # Each extra column carries a per-period value distinct from the endpoint's, so an item read from the
+    # wrong row (the endpoint, or a neighbour) cannot pass.
+    rows = series(vals, extra=lambda label, i: {'target': 1000 + 10 * i, 'tooltip1': 2000 + 100 * i, 'tooltip2': 7 + i})
+    fmts = dict(FMT, tooltip1='#,0', tooltip2='0')
+    expected = ref.build(rows, 'date')
+    for L in 'ABC':
+        m = s.mount(rows, tile(STYLE[L]), types=DATE, formats=fmts)
+        c.agree(m.model(), expected, f'{L} reference')
+
+        def want(i):
+            items = [('Region', 'NSW (New South Wales)'), ('Period', PERIOD_TEXT[i]), ('Value', thousands(vals['NSW'][i])),
+                     ('Target', thousands(1000 + 10 * i))]
+            if L == 'C':
+                items.append((S('TileMap_Tip_Scale'), S('TileMap_Tip_ScaleValue', M=thousands(expected['M']))))
+            return items + [('Margin', thousands(2000 + 100 * i)), ('Headcount', str(7 + i))]
+
+        t = {x['aria'].split(',')[0]: x for x in m.tiles()}['NSW']
+        xs = [x for x, _ in col_centres(t)] if L == 'C' else [i / 3 for i in range(4)]
+        for i in range(3):
+            r = m.js(HOVER_JS, ['NSW', xs[i]])
+            c.eq((r['tip']['keys'] if r['tip'] else None, [tuple(x) for x in r['tip']['items']] if r['tip'] else None),
+                 ([f't.period=d:{ms(Q[i])}&t.region=s:NSW'], want(i)), f'{L}: pointer on period {i + 1}: every item')
+        k = [x['aria'].split(',')[0] for x in m.tiles()].index('NSW')
+        m.act('.kw-tile', k, 'focus')
+        m.act('.kw-tile', k, 'key', {'key': 'Home'})
+        for i in range(3):
+            if i:
+                m.act('.kw-tile', k, 'key', {'key': 'ArrowRight'})
+            tip = m.rx()['tooltipShows'][-1]
+            c.eq((tip['keys'], [tuple(x) for x in tip['items']]), ([f't.period=d:{ms(Q[i])}&t.region=s:NSW'], want(i)),
+                 f'{L}: focus, stepped to period {i + 1}: every item')
+        c.clean(m, L)
+
+
+PERIOD_TEXT = ['Jan 1, 2024', 'Apr 1, 2024', 'Jul 1, 2024', 'Oct 1, 2024']
+
+
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
 def _worker(batch):
     from playwright.sync_api import sync_playwright
