@@ -471,7 +471,7 @@ def case_g03():
     return specs, judge
 
 
-CASES = {'K01': case_k01, 'K02': case_k02, 'K03': case_k03}
+CASES = {'K01': case_k01, 'K02': case_k02, 'K03': case_k03, 'G01': case_g01, 'G02': case_g02, 'G03': case_g03}
 
 
 def main():
