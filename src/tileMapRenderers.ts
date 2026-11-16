@@ -81,6 +81,9 @@ type Typo = { fontFamily?: { value?: string }; fontSize?: { value?: number };
 
 export interface TileCtx {
     theme: Theme;
+    /** The resolved mode's theme for accent and mark colours only; differs from `theme` only when Show Background
+     *  is off under a forced mode (suite roll 261116-fxb). */
+    markTheme: Theme;
     codex: ResolvedCodexTheme;
     hc: boolean;
     fg: string;
@@ -680,7 +683,7 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
         tipSlots: ctx.style === "sharedColumns" && cols.time ? Math.max(1, model.slots.length) : 0,
         tip,
         endTip: r.obs.length - 1,
-        focusRing: hc ? ctx.fg : accentToken(ctx.theme),
+        focusRing: hc ? ctx.fg : accentToken(ctx.markTheme),
         baseBorder: out.baseBorder,
         baseShadow: out.baseShadow,
         dim,
@@ -760,7 +763,7 @@ function drawA(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     // A reading that rounds to zero at the displayed precision is zero (#1138 S11).
     const v = reading == null ? null : shownNonZero(headlineOf(ctx, reading, undefined, cols)) ? reading : 0;
     // Zero has no sign: a zero (or blank, or text) latest takes the muted token.
-    const signInk = v == null || v === 0 ? surf.muted : directionColor(v, ctx.theme);
+    const signInk = v == null || v === 0 ? surf.muted : directionColor(v, ctx.markTheme);
     el.style.background = hc ? ctx.bg : mix(surf.card, surf.track, 0.6);
     if (hc) {
         el.style.borderColor = ctx.fg;
@@ -815,7 +818,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     const zeroTarget = !textMode && !isEmpty && target === 0;
     const direction = ctx.direction;
     const verdict: Band | null = hasTarget && direction !== "neutral" ? ctx.targetBand(reading as number, target as number, direction) : null;
-    const bandHex = hc ? ctx.fg : isEmpty ? surf.muted : verdict ? bandColor(verdict, theme) : accentToken(theme);
+    const bandHex = hc ? ctx.fg : isEmpty ? surf.muted : verdict ? bandColor(verdict, ctx.markTheme) : accentToken(ctx.markTheme);
     const glow = !hc && theme === "dark" && !isEmpty;
     const glowPct = codex.neon ? codex.glow : 40;
     const accentHex = (verdict || isEmpty) ? bandHex : neonColorFor(bandHex, codex);
@@ -868,7 +871,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
             const cv = ch.value === 0 || (ch.label == null && !shownNonZero(magnitude(ch.value))) ? 0 : ch.value;
             const zero = cv === 0;
             const good = direction === "upIsGood" ? cv > 0 : cv < 0;
-            const pillHex = hc ? ctx.fg : direction === "neutral" || zero ? surf.muted : bandColor(good ? "success" : "danger", theme);
+            const pillHex = hc ? ctx.fg : direction === "neutral" || zero ? surf.muted : bandColor(good ? "success" : "danger", ctx.markTheme);
             const pill = document.createElement("span");
             pill.className = zero ? "kw-pill kw-tile-pill kw-tile-pill-zero" : "kw-pill kw-tile-pill";
             const amount = ch.kind === "bound"
@@ -933,7 +936,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     }
     if (ctx.showTrend && r.obs.length > 1) {
         const svg = trendSvg("kw-trend kw-trend-b");
-        if (drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : neonColorFor(accentToken(theme), codex), hc ? ctx.fg : surf.muted, hc)) keyState.zero = true;
+        if (drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : neonColorFor(accentToken(ctx.markTheme), codex), hc ? ctx.fg : surf.muted, hc)) keyState.zero = true;
         keyState.trend = true;
         el.appendChild(svg);
         out.trend = svg;
@@ -960,11 +963,11 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
     const bw = step * 0.78;
     const half = 46;
     const denom = model.cDomain.denom;
-    const accent = hc ? ctx.fg : neonColorFor(accentToken(ctx.theme), ctx.codex);
+    const accent = hc ? ctx.fg : neonColorFor(accentToken(ctx.markTheme), ctx.codex);
     const inkFor = (v: number): string => {
         if (hc || ctx.direction === "neutral") return accent;
         const good = ctx.direction === "upIsGood" ? v >= 0 : v < 0;
-        return bandColor(good ? "success" : "danger", ctx.theme);
+        return bandColor(good ? "success" : "danger", ctx.markTheme);
     };
     // Up to four batched paths: {history, latest} x {ink}. One subpath per column.
     const paths = new Map<string, string>();

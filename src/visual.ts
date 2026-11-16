@@ -26,7 +26,7 @@ import VisualTooltipDataItem = powerbi.extensibility.VisualTooltipDataItem;
 import ISandboxExtendedColorPalette = powerbi.extensibility.ISandboxExtendedColorPalette;
 import DataView = powerbi.DataView;
 
-import { VisualFormattingSettingsModel, textAlignFor, marginsFor, tileMapModeOn, tileStyleOf, applyTileMapVisibility, contentInsetOf, ContentInset } from "./settings";
+import { VisualFormattingSettingsModel, KwBackgroundSettings, textAlignFor, marginsFor, tileMapModeOn, tileStyleOf, applyTileMapVisibility, contentInsetOf, ContentInset } from "./settings";
 
 import { toRgba, compositeOver, contrastInk, contrastRatio, mutedInk } from "./shared/colorHelpers";
 import { Band, Theme, band, bandColor, accentToken } from "./shared/bandEngine";
@@ -154,6 +154,12 @@ export class Visual implements IVisual {
      *  it. WALL-level text is judged against this. Cell surfaces are opaque
      *  theme tokens and keep their own decision (NEXUS cycle-08 §7). */
     private wallSurfaceHex = "#ffffff";
+    /** Show Background (suite roll 261116-fxb). Off (and not high contrast): no fill, no Codex surface; the wall
+     *  inks against colorPalette.background as Automatic does, and `markTheme` keeps the resolved mode for the
+     *  accent and mark colours (band, direction, accent, signature) only. On: markTheme === the ink theme. */
+    private fillOff = false;
+    private markTheme: Theme = "light";
+    private paletteFg = "";
 
     /** Geographic tiles (#1138). Reset to false at the START of every update,
      *  before dispatch, so a Card grid render can never take the tile ring. */
@@ -295,7 +301,6 @@ export class Visual implements IVisual {
             const background = this.formattingSettings.background;
             const bgHex = background.backgroundColor.value?.value ?? "#ffffff";
             const bgTransparencyPct = background.transparency.value ?? 100;
-            const autoTheme: Theme = themeFor(bgHex);
             // The wall's own backing, as SEEN. The title's ink was picked from
             // the stored fill, so white at 100% transparency over a dark page
             // still chose dark ink and 95%-transparent black over white chose
@@ -309,6 +314,15 @@ export class Visual implements IVisual {
             // readable from here, and an explicit ink override remains the
             // answer for those reports.
             const behindHex = colorPalette?.background?.value || "#ffffff";
+            // Show Background off (suite roll 261116-fxb): the wall paints nothing, so the backdrop the viewer
+            // sees IS the host page; Automatic resolves against it (fill = page, opaque), never against a saved
+            // colour that is no longer painted. On: exactly the stored fill, as before. HC is unaffected.
+            const fillOff = (background as KwBackgroundSettings).show?.value === false && !this.isHighContrast;
+            this.fillOff = fillOff;
+            this.paletteFg = colorPalette?.foreground?.value || "";
+            const autoBgHex = fillOff ? behindHex : bgHex;
+            const autoPct = fillOff ? 0 : bgTransparencyPct;
+            const autoTheme: Theme = themeFor(autoBgHex);
             // Nexus Codex Theme (#819): ONE switch above the wall's own theme
             // pick, resolved ONCE here and routed into every cell — the wall
             // must not re-derive a theme per cell or the grid could disagree
@@ -319,16 +333,22 @@ export class Visual implements IVisual {
             // the card's own Surface Transparency. HC already collapsed to Auto
             // inside the resolver, so no HC branch is added here.
             const codex = resolveCodexTheme(this.formattingSettings.codexTheme, {
-                hcActive: this.isHighContrast, autoTheme, autoBgHex: bgHex,
-                autoTransparencyPct: bgTransparencyPct, behindHex,
+                hcActive: this.isHighContrast, autoTheme, autoBgHex,
+                autoTransparencyPct: autoPct, behindHex,
             });
             this.codex = codex;
-            const theme: Theme = codex.theme;
+            // Off, a forced mode keeps ONLY its accent and mark colours (codex, markTheme, neon flare/glow);
+            // surfaces, inks, chrome and every guard resolve exactly as Automatic against the page (inkCodex).
+            const inkCodex: ResolvedCodexTheme = fillOff
+                ? { ...codex, mode: "auto", theme: autoTheme, bgHex: autoBgHex, transparencyPct: autoPct, surfaceHex: behindHex }
+                : codex;
+            const theme: Theme = inkCodex.theme;
+            this.markTheme = codex.theme;
             this.wallSurfaceHex = this.isHighContrast
                 ? this.hcBackground
-                : codex.surfaceHex;
+                : inkCodex.surfaceHex;
             this.target.style.background = this.isHighContrast
-                ? this.hcBackground : toRgba(codex.bgHex, codex.transparencyPct);
+                ? this.hcBackground : fillOff ? "transparent" : toRgba(codex.bgHex, codex.transparencyPct);
             applyBorder(this.target, this.formattingSettings.visualBorder, {
                 hcActive: this.isHighContrast,
                 hcColor: this.hcForeground,
@@ -345,10 +365,10 @@ export class Visual implements IVisual {
             // untouched; when the Border card is off applyBorder has already
             // cleared border-style, so a colour alone paints nothing.
             const wallBorder = this.formattingSettings.visualBorder;
-            if (codex.mode !== "auto" && !this.isHighContrast && wallBorder) {
+            if (inkCodex.mode !== "auto" && !this.isHighContrast && wallBorder) {
                 const wallBorderHex = wallBorder.color.value?.value ?? "";
                 const wallChrome = this.guardChrome(
-                    wallBorderHex, surfaceTokens(theme).border, codex,
+                    wallBorderHex, surfaceTokens(theme).border, inkCodex,
                     wallBorderHex.toLowerCase() === BORDER_DEFAULT_HEX);
                 // Transparency is the author's too: when their hex survives, repaint
                 // it at the same alpha applyBorder used, not as a flat hex.
@@ -361,7 +381,7 @@ export class Visual implements IVisual {
                 hcColor: this.hcForeground,
             });
             applyCardSignature(this.cornerSignature, this.formattingSettings.cardSignature, {
-                autoHex: neonColorFor(accentToken(theme), codex),
+                autoHex: neonColorFor(accentToken(this.markTheme), codex),
                 flareHex: flareHexFor(codex),
                 hcActive: this.isHighContrast,
                 hcColor: this.hcForeground,
@@ -372,7 +392,7 @@ export class Visual implements IVisual {
                 muted: false,
             });
 
-            this.renderTitle(theme, codex);
+            this.renderTitle(theme, inkCodex);
             this.contentInset = contentInsetOf(this.formattingSettings.contentPadding);
             this.padHost = null;
 
@@ -389,7 +409,7 @@ export class Visual implements IVisual {
                 this.lastTileKey = tileKey;
             }
             if (tileKey !== "") {
-                this.renderTileMode(dv, tileKey, theme, codex, focusedKey);
+                this.renderTileMode(dv, tileKey, theme, inkCodex, focusedKey);
                 this.events.renderingFinished(options);
                 return;
             }
@@ -402,7 +422,7 @@ export class Visual implements IVisual {
                 return;
             }
 
-            this.renderGrid(cards, theme, codex);
+            this.renderGrid(cards, theme, inkCodex);
             if (this.padHost) this.fitGridInset(this.padHost);
             this.syncSelectionFromHost();
             if (focusedKey != null) {
@@ -693,8 +713,8 @@ export class Visual implements IVisual {
             : null;
         const bandHex = hc ? this.hcForeground
             : isEmpty ? surf.muted
-            : verdict ? bandColor(verdict, theme)
-            : accentToken(theme);
+            : verdict ? bandColor(verdict, this.markTheme)
+            : accentToken(this.markTheme);
         const glow = !hc && theme === "dark" && !isEmpty;
         // The glow BUDGET. Every site below already glowed on a dark theme at a
         // fixed 40% — under Neon that constant becomes the card's own Glow
@@ -711,7 +731,7 @@ export class Visual implements IVisual {
         const accentHex = (verdict || isEmpty) ? bandHex : neonColorFor(bandHex, codex);
         // Keyboard focus ring colour — a painted surface, so it takes the
         // system foreground slot under high contrast (NEXUS cycle-08 §9).
-        const focusRing = hc ? this.hcForeground : accentToken(theme);
+        const focusRing = hc ? this.hcForeground : accentToken(this.markTheme);
 
         const el = document.createElement("div");
         el.className = `kw-card kw-${accentStyle}`;
@@ -733,7 +753,7 @@ export class Visual implements IVisual {
             cellBorderHex, surf.border, codex,
             cellBorderHex.toLowerCase() === BORDER_DEFAULT_HEX);
         const baseBorderColor = hc ? this.hcForeground
-            : !cellBorder ? surf.border
+            : !cellBorder ? this.defaultCellEdge(surf.border)
             : cellChrome === cellBorderHex ? cellBorder.colorCss
             : cellChrome;
         el.style.border = `${cellBorder ? cellBorder.width : (hc ? 2 : 1)}px solid ${baseBorderColor}`;
@@ -890,7 +910,7 @@ export class Visual implements IVisual {
                     const good = direction === "upIsGood" ? cv >= 0 : cv < 0;
                     pillHex = hc ? this.hcForeground
                         : direction === "neutral" ? surf.muted
-                        : bandColor(good ? "success" : "danger", theme);
+                        : bandColor(good ? "success" : "danger", this.markTheme);
                     const arrow = cv >= 0 ? "▲" : "▼";
                     pillText = card.changeLabel != null
                         ? `${arrow} ${card.changeLabel}`
@@ -1334,12 +1354,12 @@ export class Visual implements IVisual {
         const cellBorderHex = this.formattingSettings.cellBorder?.color.value?.value ?? "";
         const cellChrome = this.guardChrome(cellBorderHex, surf.border, codex, cellBorderHex.toLowerCase() === BORDER_DEFAULT_HEX);
         const borderColor = hc ? this.hcForeground
-            : !cellBorder ? surf.border
+            : !cellBorder ? this.defaultCellEdge(surf.border)
             : cellChrome === cellBorderHex ? cellBorder.colorCss
             : cellChrome;
         const ink = this.wallInk(surfaceTokens("light").text);
         return {
-            theme, codex, hc, fg: this.hcForeground, bg: this.hcBackground,
+            theme, markTheme: this.markTheme, codex, hc, fg: this.hcForeground, bg: this.hcBackground,
             s: this.formattingSettings,
             style: tileStyleOf(t),
             showTrend: t?.showTrend?.value !== false,
@@ -1511,7 +1531,30 @@ export class Visual implements IVisual {
         return forcedChrome(userHex, modeTokenHex, codex, isDefault);
     }
 
+    /** The default cell / tile edge (no Card Border set). Fill on: the theme's rgba wash, as before. Fill off the
+     *  cells sit on the bare page, where the wash can vanish (the Now vs Then lesson: 1.22:1 here at f9ad9b6), so
+     *  the wash is judged as it composites over the page and, under the suite's 1.3:1 chrome floor, replaced by
+     *  the page mixed toward the wall ink until it reaches 1.35:1. */
+    private defaultCellEdge(token: string): string {
+        if (!this.fillOff || this.isHighContrast) return token;
+        const page = this.wallSurfaceHex;
+        const wash = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(token);
+        const seen = wash ? compositeOver("#" + [wash[1], wash[2], wash[3]].map(v => Number(v).toString(16).padStart(2, "0")).join(""),
+            (1 - Number(wash[4])) * 100, page) : token;
+        if (contrastRatio(seen, page) >= 1.3) return token;
+        const ink = this.wallInk(surfaceTokens("light").text);
+        let edge = token;
+        for (let t = 0.1; t <= 1.001; t += 0.05) {
+            edge = mix(page, ink, t);
+            if (contrastRatio(edge, page) >= 1.35) break;
+        }
+        return edge;
+    }
+
     private wallInk(darkInk: string): string {
+        // Fill off: the host's own foreground on its own page, when it reads (>= 4.5:1), as Automatic would.
+        if (this.fillOff && !this.isHighContrast && /^#[0-9a-f]{6}$/i.test(this.paletteFg)
+            && contrastRatio(this.paletteFg, this.wallSurfaceHex) >= 4.5) return this.paletteFg;
         const ink = contrastInk(this.wallSurfaceHex, darkInk, surfaceTokens("dark").text);
         return contrastRatio(ink, this.wallSurfaceHex) >= 4.5
             ? ink : contrastInk(this.wallSurfaceHex, "#000000", "#ffffff");

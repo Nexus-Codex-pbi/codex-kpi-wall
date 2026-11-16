@@ -346,7 +346,9 @@ def case_g01():
                 if off['hostBorderStyle'] != on['hostBorderStyle'] or off['hostBorderStyle'] == 'none':
                     bad += 1
                     lines.append(f'    {d} {m}: Visual Border {off["hostBorderStyle"]} off vs {on["hostBorderStyle"]} on')
-                if off['brackets'] != on['brackets'] or off['brackets'] == 0 or off['bracketColors'] != on['bracketColors']:
+                # In Automatic the saved #123456 is no longer the backdrop when off, so the accent follows the page
+                # theme (as Automatic does); a forced mode keeps its accent, so the colour must match exactly.
+                if off['brackets'] != on['brackets'] or off['brackets'] == 0 or (m != 'auto' and off['bracketColors'] != on['bracketColors']):
                     bad += 1
                     lines.append(f'    {d} {m}: corner brackets {off["brackets"]} {off["bracketColors"][:1]} off vs {on["brackets"]} {on["bracketColors"][:1]} on')
                 if off['hostRect'] != on['hostRect'] or off['rootRect'] != on['rootRect']:

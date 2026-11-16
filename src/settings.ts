@@ -389,6 +389,18 @@ class SubtitleStyleCard extends FormattingSettingsCard {
  *  so the forced-mode guards (forcedInk, forcedChrome) cannot exempt a rule on their own; this opt-in keeps every
  *  colour the report set. Shown only when a mode is forced (the guards do nothing in Automatic). Absent or false =
  *  today's guards. */
+/** Suite roll 261116-fxb: the shared Background card plus a top-level Show Background toggle (default on = today).
+ *  Extended here so src/shared stays untouched. Off: no Background fill and no Codex surface in any mode; the
+ *  wall inks against the host page the way Automatic does. */
+export class KwBackgroundSettings extends BackgroundSettings {
+    show = new formattingSettings.ToggleSwitch({
+        name: "show",
+        displayName: "Show Background",
+        value: true
+    });
+    topLevelSlice = this.show;
+}
+
 export class KwCodexThemeSettings extends CodexThemeSettings {
     keepReportColours = new formattingSettings.ToggleSwitch({
         name: "keepReportColours",
@@ -432,7 +444,7 @@ export class VisualFormattingSettingsModel extends FormattingSettingsModel {
     changeSettings = new ChangeSettingsCard();
     subtitleStyle = new SubtitleStyleCard();
     titleSettings = new TitleSettingsCard();
-    background = new BackgroundSettings();
+    background = new KwBackgroundSettings();
     codexTheme = new KwCodexThemeSettings();
     cardSignature = new CardSignatureSettings();
     cellBorder = new CellBorderSettings();
