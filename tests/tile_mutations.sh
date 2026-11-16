@@ -141,6 +141,17 @@ MT115-zero-lines-kept @@ src/tileMapRenderers.ts @@ for (const z of Array.from(b
 MT116-b-zero-key-unnamed @@ src/tileMapRenderers.ts @@ keyShort.push(!zero ? plainShort : [ctx.text(both ? "TileMap_Key_B_Short_Zero" : "TileMap_Key_B_Trend_Short_Zero")]); @@ keyShort.push(plainShort); @@ Y02
 MT117-range-past-last-row @@ src/tileMapRenderers.ts @@ if (block && cut > 0.5) { @@ if (block && cut > 1e9) { @@ Y03
 MT118-cue-reads-the-range @@ src/tileMapRenderers.ts @@ rest = Math.min(box.scrollHeight, end) - box.clientHeight - box.scrollTop; @@ rest = box.scrollHeight - box.clientHeight - box.scrollTop + 0 * end; @@ Y03
+MT119-grid-right-pad-is-left @@ src/visual.ts @@ host.style.padding = `${top}px ${right}px ${bottom}px ${left}px`; }; @@ host.style.padding = `${top}px ${left}px ${bottom}px ${left}px`; }; @@ CP02
+MT120-tile-map-keeps-side-gutter @@ src/tileMapRenderers.ts @@ const side = scroll ? pad : 0; @@ const side = pad; @@ CP02
+MT121-pad-wrapper-content-box @@ style/visual.less @@ .kw-pad { box-sizing: border-box; } @@ .kw-pad { box-sizing: content-box; } @@ CP03
+MT122-strip-swallows-context-menu @@ src/visual.ts @@ host.className = fill ? "kw-pad kw-pad-fill" : "kw-pad"; @@ host.className = fill ? "kw-pad kw-pad-fill" : "kw-pad"; host.addEventListener("contextmenu", e => e.stopPropagation()); @@ CP04
+MT123-inset-on-the-root @@ src/visual.ts @@ host.style.padding = `${i.top}px ${i.right}px ${i.bottom}px ${i.left}px`; @@ this.rootDiv.style.padding = `${i.top}px ${i.right}px ${i.bottom}px ${i.left}px`; @@ CP04
+MT124-tiles-never-yield @@ src/visual.ts @@ if (full === TILE_STATE_FULL) return; @@ if (full !== "") return; @@ CP05
+MT125-grid-never-yields-across @@ src/visual.ts @@ if (need <= root.clientWidth) { @@ if (need < 0) { @@ CP05
+MT126-clamp-has-no-upper-bound @@ src/settings.ts @@ return Math.min(CONTENT_PADDING_MAX, Math.max(0, Math.round(n))); @@ return Math.max(0, Math.round(n)); @@ CP06
+MT127-show-any-truthy @@ src/settings.ts @@ if (!card || card.show?.value !== true) return null; @@ if (!card || !card.show?.value) return null; @@ CP06
+MT128-inset-while-off @@ src/settings.ts @@ if (!card || card.show?.value !== true) return null; @@ if (!card) return null; @@ CP01
+MT129-pane-names-not-from-resources @@ src/visual.ts @@ card.top.displayName = name("ContentPadding_Top", "Top"); @@ card.top.displayName = "Top"; @@ CP07
 EOF
 )
 

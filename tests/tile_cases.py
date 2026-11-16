@@ -3517,7 +3517,15 @@ EDGES_JS = r"""
   const st = root.scrollTop;
   const p = root.querySelector('.kw-pad'), cs = p && getComputedStyle(p);
   const map = root.querySelector('.kw-map');
+  // Across, each group on its own: the card grid / tile map content box (its box minus its own padding: where cards
+  // and tiles may start and end, whether or not a short row reaches the end) and the text rows (full-width boxes),
+  // so a group that keeps a gutter is not hidden behind the other group's edge.
+  const across = (sel, inner) => { const g = Array.from(root.querySelectorAll(sel)).filter(e => e.getBoundingClientRect().width > 0).map(e => {
+      const b = e.getBoundingClientRect(), cs = getComputedStyle(e);
+      return inner ? { left: b.left + parseFloat(cs.paddingLeft), right: b.right - parseFloat(cs.paddingRight) } : b; });
+    return g.length ? { l: Math.min(...g.map(r => r.left)) - R.left, r: R.left + root.clientWidth - Math.max(...g.map(r => r.right)) } : null; };
   return {
+    cards: across('.kw-grid, .kw-map', true), rows: across('.codex-visual-title, .kw-grid-notice, .kw-map-notices, .kw-map-key'),
     l: Math.min(...els.map(r => r.left)) - R.left,
     t: Math.min(...els.map(r => r.top)) - R.top + st,
     r: R.left + root.clientWidth - Math.max(...els.map(r => r.right)),
@@ -3645,6 +3653,10 @@ def cp02(s, c):
         m = mount_fx(s, name, 'light', vp, pad(0, 0, 0, 0))
         base = m.js(EDGES_JS)
         close(m)
+        for g in ('cards', 'rows'):
+            for k in ('l', 'r'):
+                if base[g]:
+                    c.true(abs(base[g][k]) <= 0.05, f'{name} at 0: the {g} {SIDE_KEY[k]} edge is the visual edge ({base[g][k]:.2f})')
         for k in SIDES:
             # 0.51: scrollHeight is a whole number, so a Card grid's bottom edge rounds (title-on: a 41.5px title row).
             c.true(abs(base[k]) <= 0.51, f'{name} at 0: the {SIDE_KEY[k]} content edge is the visual edge ({base[k]:.2f})')
@@ -3658,6 +3670,11 @@ def cp02(s, c):
                 for o in SIDES:
                     if o != k:
                         c.true(abs(e[o] - base[o]) <= 0.05, f'{what}: the {SIDE_KEY[o]} edge stays ({e[o] - base[o]:.2f})')
+                for g in ('cards', 'rows'):
+                    for o in ('l', 'r'):
+                        if base[g]:
+                            d = e[g][o] - base[g][o]
+                            c.true(abs(d - (n if o == k else 0)) <= 0.05, f'{what}: the {g} {SIDE_KEY[o]} edge moves by {n if o == k else 0} ({d:.2f})')
                 c.eq(e['pad'], [vals['t'], vals['r'], vals['b'], vals['l']], f'{what}: no yield at this size')
                 c.eq(e['fit'], base['fit'], f'{what}: same tile fit')
                 c.clean(m, what)
