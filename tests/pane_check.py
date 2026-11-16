@@ -2,12 +2,12 @@
 """Format pane vs main. Builds main's source (git archive main) into $KW_OUT/main-out with this harness's
 build.cjs, mounts every legacy fixture in both bundles with the tileMap object absent, "grid", "bogus" and
 grid-with-every-hidden-setting-non-default, and compares the full getFormattingModel() JSON. The one
-intended difference, the new Tile map card (uid "tileMap..."), is removed before comparing; nothing else
-may differ.
+intended differences, the new Tile map card (uid "tileMap...") and the padding round's Content padding card (uid
+"contentPadding...", #1147), are removed before comparing; nothing else may differ.
 
   python3 tests/pane_check.py        (needs node tests/build.cjs first; builds main on first run)
-Prints "PANE: N/M formatting models identical to main (Tile map card excluded)".
-PANE_KEEP_TILE=1 keeps the card (sensitivity proof: every model must then differ). Exit 2 = harness error.
+Prints "PANE: N/M formatting models identical to main (Tile map and Content padding cards excluded)".
+PANE_KEEP_TILE=1 keeps both cards (sensitivity proof: every model must then differ). Exit 2 = harness error.
 """
 import json
 import os
@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 MODEL_JS = """(keep) => {
   const m = KW.instances.host.visual.getFormattingModel();
-  if (!keep) m.cards = (m.cards || []).filter(c => !String(c.uid || '').startsWith('tileMap'));
+  if (!keep) m.cards = (m.cards || []).filter(c => !/^(tileMap|contentPadding)-/.test(String(c.uid || '')));
   return JSON.stringify(m);
 }"""
 VARIANTS = (
@@ -104,7 +104,7 @@ def main():
         sys.exit(2)
     diffs = [k for k in sorted(a) if a[k] != b[k]]
     same = len(a) - len(diffs)
-    print(f'PANE: {same}/{len(a)} formatting models identical to main {sha[:7]} (Tile map card '
+    print(f'PANE: {same}/{len(a)} formatting models identical to main {sha[:7]} (Tile map and Content padding cards '
           f'{"KEPT" if keep else "excluded"})')
     for d in diffs[:10]:
         print('PANE DIFF', d)

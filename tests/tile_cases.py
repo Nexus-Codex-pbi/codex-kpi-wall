@@ -3461,6 +3461,373 @@ def y03(s, c):
 Y03_END = (172, 172)
 
 
+# ─── Content padding (#1147 padding round): CP01-CP07, the brief's T1-T7 ────────────────────────────────────
+# The card is off by default (automatic: today's spacing, drawn by the pre-padding code); on, Top/Right/Bottom/Left
+# inset the content and replace the outer gutters each mode draws itself. CP01 compares against a build of the
+# pre-padding head (PAD_REF, built once from `git archive` into $KW_OUT/ref-<sha>, as pane_check.py does for main).
+PAD_REF = '2ffec73'
+TFX = render.load_fixtures('fixtures_tile.json')
+LFX = render.load_fixtures('fixtures.json')
+
+
+def ref_bundle():
+    import fcntl
+    import shutil
+    sha = subprocess.run(['git', '-C', str(REPO), 'rev-parse', PAD_REF], capture_output=True, text=True, check=True).stdout.strip()
+    out = render.OUT_ROOT / f'ref-{sha[:7]}'
+    bundle, stamp = out / 'bundle' / 'visual.js', out / 'source-sha.txt'
+    render.OUT_ROOT.mkdir(parents=True, exist_ok=True)
+    with open(render.OUT_ROOT / 'ref-build.lock', 'w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if bundle.exists() and stamp.exists() and stamp.read_text().strip() == sha:
+            return bundle
+        src = out / 'src'
+        shutil.rmtree(src, ignore_errors=True)
+        src.mkdir(parents=True)
+        archive = subprocess.run(['git', '-C', str(REPO), 'archive', sha], capture_output=True, check=True).stdout
+        subprocess.run(['tar', '-x', '-C', str(src)], input=archive, check=True)
+        os.symlink(REPO / 'node_modules', src / 'node_modules')
+        subprocess.run(['node', str(src / 'tests' / 'build.cjs')], env=dict(os.environ, KW_OUT=str(out)), check=True, capture_output=True)
+        stamp.write_text(sha + '\n')
+    return bundle
+
+
+def pad(t, r, b, l, show=True):
+    return {'contentPadding': {'show': show, 'top': t, 'right': r, 'bottom': b, 'left': l}}
+
+
+def mount_fx(s, name, theme, vp, overlay=None):
+    """'empty-rows': the Card grid landing state WITH a dataView (so saved objects reach the visual), unlike the legacy
+    'empty-dataview' fixture, which has no dataView and therefore no objects at all."""
+    legacy = name not in TFX
+    f = dict(LFX['defaults'], rows=[]) if name == 'empty-rows' else LFX[name] if legacy else TFX[name]
+    opts = {k: f[k] for k in render.PASSTHROUGH if k in f}
+    return s.mount(f['rows'], render.deep_merge(f.get('objects', {}), overlay or {}), theme=theme, vp=vp, codex=not legacy, **opts)
+
+
+# Content edges: the outer boxes of the title, notices, cards/tiles, key line and state boxes, relative to the root's
+# client box; top and bottom in the root's scroll coordinates (the bottom edge is measured to the end of the
+# scrollable area, so a Card grid that scrolls reports its bottom inset). `pad` is the wrapper's used padding.
+EDGES_JS = r"""
+() => {
+  const root = document.querySelector('.codex-visual-root'); const R = root.getBoundingClientRect();
+  const els = Array.from(root.querySelectorAll('.codex-visual-title, .kw-grid-notice, .kw-map-notices, .kw-card, .kw-map-key, .kw-map-state, .codex-visual-empty'))
+    .map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
+  if (!els.length) return null;
+  const st = root.scrollTop;
+  const p = root.querySelector('.kw-pad'), cs = p && getComputedStyle(p);
+  const map = root.querySelector('.kw-map');
+  return {
+    l: Math.min(...els.map(r => r.left)) - R.left,
+    t: Math.min(...els.map(r => r.top)) - R.top + st,
+    r: R.left + root.clientWidth - Math.max(...els.map(r => r.right)),
+    b: Math.max(root.clientHeight, root.scrollHeight) - (Math.max(...els.map(r => r.bottom)) - R.top + st),
+    pad: cs ? [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].map(parseFloat) : null,
+    fit: map ? (map.classList.contains('kw-map-scroll') ? 'scroll' : map.classList.contains('kw-map-compact') ? 'compact' : 'normal') : null,
+  };
+}
+"""
+SIDES = ('t', 'r', 'b', 'l')
+SIDE_KEY = {'t': 'top', 'r': 'right', 'b': 'bottom', 'l': 'left'}
+
+# The content state the starvation rule keeps (written here from the brief, not imported from src).
+PSTATE_JS = r"""
+() => {
+  const root = document.querySelector('.codex-visual-root');
+  const map = root.querySelector('.kw-map');
+  const on = s => !!root.querySelector(s);
+  const p = root.querySelector('.kw-pad'), cs = p && getComputedStyle(p);
+  return {
+    sig: JSON.stringify({
+      fit: map ? (map.classList.contains('kw-map-scroll') ? 'scroll' : map.classList.contains('kw-map-compact') ? 'compact' : 'normal') : null,
+      vscroll: on('.kw-map-vscroll'), state: on('.kw-map-state'), capped: on('.kw-map-notices-capped'), keyOne: on('.kw-map-key-one'),
+      summary: on('.kw-map-notice-summary'), keys: Array.from(root.querySelectorAll('.kw-map-key-line')).map(e => e.textContent),
+      zero: root.querySelectorAll('.kw-trend-zero').length,
+      rootScroll: [root.scrollWidth > root.clientWidth + 1, root.scrollHeight > root.clientHeight + 1] }),
+    pad: cs ? [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].map(parseFloat) : null,
+    hostH: p ? p.offsetHeight : null,
+  };
+}
+"""
+
+# Everything the visual draws sits inside the padded box: the wrapper's content box (its used padding, after any
+# starvation yield) within the root. Tile mode: notices, key line, map region (whose edge fades are masks on it),
+# state box and title, with nothing scrolling the root. Card grid: title, notice and cards, across; top in scroll
+# coordinates.
+PADBOX_JS = r"""
+() => {
+  const root = document.querySelector('.codex-visual-root'); const R = root.getBoundingClientRect();
+  const p = root.querySelector('.kw-pad'); if (!p) return ['no .kw-pad wrapper'];
+  const cs = getComputedStyle(p), pt = parseFloat(cs.paddingTop), pr = parseFloat(cs.paddingRight), pb = parseFloat(cs.paddingBottom), pl = parseFloat(cs.paddingLeft);
+  const out = [], tile = p.classList.contains('kw-map-root'), st = root.scrollTop;
+  const sel = tile ? '.kw-map-notices, .kw-map-key, .kw-map-body, .kw-map-state, .codex-visual-title' : '.codex-visual-title, .kw-grid-notice, .kw-card, .codex-visual-empty';
+  for (const e of root.querySelectorAll(sel)) {
+    const b = e.getBoundingClientRect(); if (!b.width) continue;
+    const name = e.className.split(' ')[0];
+    if (b.left < R.left + pl - 0.5) out.push(`${name} left ${b.left - R.left} < inset ${pl}`);
+    if (b.right > R.left + root.clientWidth - pr + 0.5 && !(tile === false && root.scrollWidth > root.clientWidth)) out.push(`${name} right ${R.left + root.clientWidth - b.right} < inset ${pr}`);
+    if (b.top - R.top + st < pt - 0.5) out.push(`${name} top ${b.top - R.top + st} < inset ${pt}`);
+    if (tile && b.bottom > R.top + root.clientHeight - pb + 0.5) out.push(`${name} bottom ${R.top + root.clientHeight - b.bottom} < inset ${pb}`);
+  }
+  if (tile && (root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1)) out.push('the root scrolls in tile mode');
+  return out;
+}
+"""
+
+# A right-click and a click in each padding strip (the middle of the strip) and on the root. The hit element must be
+# the padding wrapper inside the visual's root (never the host element, never a card); the event is dispatched at the
+# hit element, so it reaches the visual's handlers only by bubbling, as a real one would.
+STRIP_JS = r"""
+async ([side, w]) => {
+  const root = document.querySelector('.codex-visual-root'); const R = root.getBoundingClientRect();
+  root.scrollTop = side === 'b' ? root.scrollHeight : 0;
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const x = side === 'l' ? R.left + w / 2 : side === 'r' ? R.left + root.clientWidth - w / 2 : R.left + root.clientWidth / 2;
+  const y = side === 't' ? R.top + w / 2 : side === 'b' ? R.top + root.clientHeight - w / 2 : R.top + root.clientHeight / 2;
+  const el = document.elementFromPoint(x, y);
+  const hit = { cls: el ? el.className : null, inRoot: !!el && root.contains(el), pad: !!el && el.classList.contains('kw-pad'), card: !!(el && el.closest('.kw-card')) };
+  const rc = KW.instances.host.receipts;
+  const n = rc.contextMenus.length;
+  el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+  hit.menu = rc.contextMenus.slice(n);
+  const before = rc.clearCalls;
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+  await new Promise(r => setTimeout(r, 30));
+  hit.cleared = rc.clearCalls - before;
+  hit.selected = KW.instances.host.visual.selectedKeys.size;
+  hit.x = Math.round(x * 100) / 100; hit.y = Math.round(y * 100) / 100;
+  return hit;
+}
+"""
+
+
+def close(m):
+    try:
+        m.context.close()
+    except Exception:
+        pass
+
+
+@case('CP01', 'Content padding absent or switched off: every tile and Card grid case draws as the pre-padding head (DOM and PNG) (T1)')
+def cp01(s, c):
+    r = Session(s.browser, str(ref_bundle()))
+    runs = [(n, th, vp, None) for n in TFX for th, vp in (('light', 'narrow'), ('dark', 'wide'), ('hc', (300, 200)))]
+    off = pad(32, 32, 32, 32, show=False)
+    runs += [(n, th, vp, off) for n in ('tile-a-notices', 'tile-b', 'tile-c-overflow', 'tile-state-mismatch') for th, vp in (('light', 'wide'), ('light', (300, 200)))]
+    runs += [(n, th, vp, None) for n in ('defaults', 'title-on', 'gap-60', 'cols-3', 'empty-dataview') for th, vp in (('light', 'narrow'), ('hc', 'wide'))]
+    runs += [(n, 'light', 'wide', ov) for n in ('defaults', 'title-on', 'empty-dataview', 'empty-rows') for ov in (None, off, {'contentPadding': {'top': 40}})]
+    same = 0
+    try:
+        for name, theme, vp, ov in runs:
+            a, b = mount_fx(s, name, theme, vp, ov), mount_fx(r, name, theme, vp, ov)
+            what = f'{name} {theme} {vp}{" " + json.dumps(ov) if ov else ""}'
+            da, db = a.dom(), b.dom()
+            pa, pb = a.page.screenshot(), b.page.screenshot()
+            c.true(da == db, f'{what}: DOM differs from {PAD_REF}')
+            c.true(pa == pb, f'{what}: PNG differs from {PAD_REF}')
+            c.true('kw-pad' not in da, f'{what}: no padding wrapper while the card is off')
+            c.clean(a, what)
+            same += (da == db and pa == pb)
+            close(a)
+            close(b)
+    finally:
+        r.close()
+    c.true(len(runs) >= 110, f'at least 110 comparisons ({len(runs)})')
+    c.notes.append(f'CP01: {same}/{len(runs)} identical to {PAD_REF}')
+
+
+CP_MODES = (('defaults', 'narrow'), ('title-on', 'narrow'), ('tile-a-notices', 'wide'), ('tile-b', 'wide'), ('tile-c-overflow', 'wide'))
+
+
+@case('CP02', 'Content padding: each side at 0, 8 and 32 moves that content edge by exactly N in every mode; the other sides stay (T2)')
+def cp02(s, c):
+    for name, vp in CP_MODES:
+        m = mount_fx(s, name, 'light', vp, pad(0, 0, 0, 0))
+        base = m.js(EDGES_JS)
+        close(m)
+        for k in SIDES:
+            # 0.51: scrollHeight is a whole number, so a Card grid's bottom edge rounds (title-on: a 41.5px title row).
+            c.true(abs(base[k]) <= 0.51, f'{name} at 0: the {SIDE_KEY[k]} content edge is the visual edge ({base[k]:.2f})')
+        for k in SIDES:
+            for n in (0, 8, 32):
+                vals = {x: (n if x == k else 0) for x in SIDES}
+                m = mount_fx(s, name, 'light', vp, pad(vals['t'], vals['r'], vals['b'], vals['l']))
+                e = m.js(EDGES_JS)
+                what = f'{name} {vp} {SIDE_KEY[k]}={n}'
+                c.true(abs(e[k] - base[k] - n) <= 0.05, f'{what}: the {SIDE_KEY[k]} edge moves by exactly {n} ({e[k] - base[k]:.2f})')
+                for o in SIDES:
+                    if o != k:
+                        c.true(abs(e[o] - base[o]) <= 0.05, f'{what}: the {SIDE_KEY[o]} edge stays ({e[o] - base[o]:.2f})')
+                c.eq(e['pad'], [vals['t'], vals['r'], vals['b'], vals['l']], f'{what}: no yield at this size')
+                c.eq(e['fit'], base['fit'], f'{what}: same tile fit')
+                c.clean(m, what)
+                close(m)
+
+
+CP3_FX = ('tile-a-notices', 'tile-b-notices', 'tile-c-notices', 'tile-a-nomatch', 'defaults', 'title-on', 'empty-rows')
+CP3_RUNS = [(th, vp) for vp in ('narrow', 'wide', 'w240', 's300x140', 's300x200') for th in ('light', 'hc')] + [('dark', 'wide')]
+
+
+@case('CP03', 'Content padding 0, 8 and 32: no overlap, overflow or clipped text, and everything inside the padded box, at the overlap suite sizes (T3)')
+def cp03(s, c):
+    judged = 0
+    for name in CP3_FX:
+        for theme, vp in CP3_RUNS:
+            for n in (0, 8, 32):
+                m = mount_fx(s, name, theme, vp, pad(n, n, n, n))
+                what = f'{name} {theme} {vp} padding {n}'
+                if name in TFX:
+                    c.eq(m.js(CHECK_JS, [])['findings'], [], f'{what}: overlap findings')
+                c.eq(m.js(PADBOX_JS), [], f'{what}: inside the padded box')
+                c.clean(m, what)
+                judged += 1
+                close(m)
+    c.notes.append(f'CP03: {judged} cases judged')
+
+
+@case('CP04', 'Content padding 32: a right-click and a click in each strip and on the root reach the visual (context menu with no identity, selection cleared) (T4)',
+      split='Desktop focus mode: a right-click in a 32px strip of a saved report opens the visual\'s menu, not host chrome '
+            '(the host overlay of feedback_pbi_padding_deadzone cannot be mocked)')
+def cp04(s, c):
+    for name, vp in (('defaults', 'narrow'), ('tile-a-notices', 'wide'), ('tile-b', 'wide'), ('tile-c-overflow', 'wide')):
+        for k in SIDES:
+            m = mount_fx(s, name, 'light', vp, pad(32, 32, 32, 32))
+            m.act('.kw-card', 0, 'click')
+            c.true(KW_SEL(m) >= 1, f'{name}: a card is selected before the strip click')
+            h = m.js(STRIP_JS, [k, 32])
+            what = f'{name} {SIDE_KEY[k]} strip'
+            c.true(h['inRoot'] and h['pad'] and not h['card'], f'{what}: the hit element is the padding wrapper inside the root ({h["cls"]})')
+            c.eq([x['empty'] for x in h['menu']], [True], f'{what}: one context menu, no identity')
+            c.eq([x['pos'] for x in h['menu']], [{'x': h['x'], 'y': h['y']}], f'{what}: menu at the pointer')
+            c.eq((h['cleared'], h['selected']), (1, 0), f'{what}: the click clears the selection as empty space does')
+            c.clean(m, what)
+            close(m)
+        m = mount_fx(s, name, 'light', vp, pad(32, 32, 32, 32))
+        n = len(m.rx()['contextMenus'])
+        m.act('root', 0, 'contextmenu')
+        c.eq([x['empty'] for x in m.rx()['contextMenus'][n:]], [True], f'{name}: context menu on the root, no identity')
+        close(m)
+
+
+CP5_FX = ('tile-a-notices', 'tile-b-notices', 'tile-c-notices', 'tile-a-nomatch', 'tile-a', 'tile-b', 'tile-c')
+CP5_VPS = ('s300x140', 's300x160', 's300x200', 's360x240', 's480x360', 'narrow', 'w240', 's800x420', 'wide')
+
+
+@case('CP05', 'Starvation: padding yields toward 0 before any content-state change, the too-small state included; never where it is not needed (T5)')
+def cp05(s, c):
+    yielded = []
+    for name in CP5_FX:
+        for vp in CP5_VPS:
+            m0 = mount_fx(s, name, 'light', vp, pad(0, 0, 0, 0))
+            z = m0.js(PSTATE_JS)
+            close(m0)
+            m = mount_fx(s, name, 'light', vp, pad(32, 32, 32, 32))
+            p = m.js(PSTATE_JS)
+            what = f'{name} {vp}'
+            c.eq(p['sig'], z['sig'], f'{what}: padding 32 shows the content state of padding 0')
+            if p['pad'] != [32, 32, 32, 32]:
+                yielded.append(f'{what}={p["pad"]}')
+            if vp == 'wide':  # 1024x560: every one of these lays out in full at padding 32 (CP02 measures the same)
+                c.eq(p['pad'], [32, 32, 32, 32], f'{what}: no yield where the state holds at full padding')
+            c.clean(m, what)
+            close(m)
+    c.true(len(yielded) >= 5, f'the rule is exercised: padding yielded in at least 5 cases ({len(yielded)})')
+    # Card grid across: the columns' minimum (one 240px column) must fit; 300 wide leaves 60 for the pair.
+    for w, want in ((240, [32, 0, 32, 0]), (300, [32, 30, 32, 30]), (360, [32, 32, 32, 32])):
+        m = mount_fx(s, 'defaults', 'light', (w, 520), pad(32, 32, 32, 32))
+        p = m.js(PSTATE_JS)
+        c.eq(p['pad'], want, f'Card grid {w}x520: horizontal padding yields to fit one 240px column')
+        c.eq(json.loads(p['sig'])['rootScroll'][0], False, f'Card grid {w}x520: no sideways scroll')
+        close(m)
+    # Card grid down: a wall that fits its height without padding never scrolls because of padding.
+    m = mount_fx(s, 'defaults', 'light', 'wide', pad(0, 0, 0, 0))
+    h0 = m.js(PSTATE_JS)['hostH']
+    close(m)
+    for room in (10, 40):
+        m0 = mount_fx(s, 'defaults', 'light', (1024, h0 + room), pad(0, 0, 0, 0))
+        c.eq(json.loads(m0.js(PSTATE_JS)['sig'])['rootScroll'][1], False, f'Card grid control: fits 1024x{h0 + room} at padding 0')
+        close(m0)
+        m = mount_fx(s, 'defaults', 'light', (1024, h0 + room), pad(32, 32, 32, 32))
+        p = m.js(PSTATE_JS)
+        c.eq(json.loads(p['sig'])['rootScroll'][1], False, f'Card grid 1024x{h0 + room}: padding does not make the wall scroll')
+        c.eq(p['pad'][0] + p['pad'][2], room // 2 * 2 if room % 2 == 0 else room - 1, f'Card grid 1024x{h0 + room}: top + bottom yield to the room left ({p["pad"]})')
+        close(m)
+    c.notes.append('CP05 yielded: ' + ', '.join(yielded))
+
+
+@case('CP06', 'Odd saved values clamp safely: negative 0, over 64 is 64, fractions round, text, NaN and null take the default 14; only show=true switches it on (T6)')
+def cp06(s, c):
+    want = [(-5, 0), (100, 64), (64, 64), (12.6, 13), (12.4, 12), ('20', 20), ('abc', 14), (None, 14), (float('nan'), 14),
+            (float('inf'), 64), (float('-inf'), 0), (True, 14), ('', 14)]
+    # Sizes where even 64 all round starves nothing, so the drawn padding is the clamped value itself.
+    for name, vp in (('tile-b', (1400, 900)), ('defaults', 'wide')):
+        for v, n in want:
+            m = mount_fx(s, name, 'light', vp, pad(v, v, v, v))
+            p = m.js(PSTATE_JS)
+            c.eq(p['pad'], [n, n, n, n], f'{name}: saved value {v!r} draws {n}')
+            c.clean(m, f'{name} {v!r}')
+            close(m)
+        for show in ('true', 1, None, False):
+            m = mount_fx(s, name, 'light', vp, pad(20, 20, 20, 20, show=show))
+            c.eq(m.js('() => !!document.querySelector(".kw-pad")'), False, f'{name}: show={show!r} stays automatic')
+            close(m)
+
+
+CP_FM_JS = r"""
+() => { const m = KW.instances.host.visual.getFormattingModel();
+  const uids = m.cards.map(c => c.uid); const card = m.cards.find(c => String(c.uid).startsWith('contentPadding'));
+  if (!card) return { uids };
+  const slices = card.groups.flatMap(g => g.slices).map(s => ({ name: s.displayName, prop: s.control.properties.descriptor.propertyName,
+    value: s.control.properties.value, min: s.control.properties.options.minValue.value, max: s.control.properties.options.maxValue.value }));
+  return { uids, name: card.displayName, toggle: card.topLevelToggle && card.topLevelToggle.control.properties.value,
+    toggleProp: card.topLevelToggle && card.topLevelToggle.control.properties.descriptor.propertyName, slices }; }
+"""
+
+
+@case('CP07', 'Composition: no earlier padding property exists; Gap, Visual border and title compose with the inset; the pane card reads its names from resources (T7)')
+def cp07(s, c):
+    main = json.loads(subprocess.run(['git', '-C', str(REPO), 'show', 'main:capabilities.json'], capture_output=True, text=True, check=True).stdout)
+    now = json.loads((REPO / 'capabilities.json').read_text())
+    rx = re.compile(r'pad|margin|inset|spacing', re.I)
+    c.eq([f'{o}.{p}' for o, d in main['objects'].items() for p in d.get('properties', {}) if rx.search(o + p)], [], 'main has no padding-like property')
+    c.eq(sorted(f'{o}.{p}' for o, d in now['objects'].items() for p in d.get('properties', {}) if rx.search(o + p)),
+         ['contentPadding.bottom', 'contentPadding.left', 'contentPadding.right', 'contentPadding.show', 'contentPadding.top'], 'the only padding-like properties are the new card')
+    # Gap stays the space between cards/tiles; the inset replaces only the outer gutter.
+    m = mount_fx(s, 'gap-60', 'light', 'wide', pad(8, 8, 8, 8))
+    g = m.js('() => { const cs = Array.from(document.querySelectorAll(".kw-card")).slice(0, 2).map(e => e.getBoundingClientRect()); '
+             'const R = document.querySelector(".codex-visual-root").getBoundingClientRect(); return [cs[0].left - R.left, cs[0].top - R.top, cs[1].left - cs[0].right]; }')
+    c.eq([round(x, 2) for x in g], [8, 8, 60], 'Card grid Gap 60 + padding 8: first card at 8,8; gap 60 between cards')
+    close(m)
+    m = mount_fx(s, 'tile-b', 'light', 'wide', render.deep_merge(pad(8, 8, 8, 8), {'layout': {'cardGap': 30}}))
+    e = m.js(EDGES_JS)
+    gap = m.js('() => getComputedStyle(document.querySelector(".kw-map")).columnGap')
+    c.eq((round(e['l'], 2), round(e['t'], 2), gap), (8, 8, '30px'), 'tiles Gap 30 + padding 8: tiles at 8,8; map gap 30')
+    close(m)
+    # Visual border: drawn on the host element, outside the root; the inset is measured from the root's inner edge.
+    for name, vp in (('defaults', 'narrow'), ('tile-a-notices', 'wide')):
+        m = mount_fx(s, name, 'light', vp, render.deep_merge(pad(10, 10, 10, 10), {'visualBorder': {'show': True, 'width': 4}}))
+        e = m.js(EDGES_JS)
+        bw = m.js('() => getComputedStyle(document.querySelector(".codex-visual-root").parentElement).borderTopWidth')
+        c.eq((round(e['l'], 2), round(e['t'], 2), round(e['r'], 2)), (10, 10, 10), f'{name}: border {bw} + padding 10: content 10 inside the root')
+        c.clean(m, f'{name} border')
+        close(m)
+    # Title: inside the inset, at the inset.
+    m = mount_fx(s, 'title-on', 'light', 'wide', pad(20, 20, 20, 20))
+    t = m.js('() => { const b = document.querySelector(".codex-visual-title").getBoundingClientRect(), R = document.querySelector(".codex-visual-root").getBoundingClientRect(); return [b.left - R.left, b.top - R.top]; }')
+    c.eq([round(x, 2) for x in t], [20, 20], 'title at the inset')
+    close(m)
+    # The pane card: after Tile map, toggle off by default, four 0..64 sides at 14, names from resources.
+    m = mount_fx(s, 'defaults', 'light', 'narrow')
+    fm = m.js(CP_FM_JS)
+    c.eq(fm['uids'].index('contentPadding-card') - fm['uids'].index('tileMap-card'), 1, 'Content padding sits after Tile map')
+    c.eq((fm['name'], fm['toggle'], fm['toggleProp']), (STRINGS['ContentPadding_Card'], False, 'show'), 'card name from resources; header toggle off')
+    c.eq([(x['name'], x['prop'], x['value'], x['min'], x['max']) for x in fm['slices']],
+         [(STRINGS[f'ContentPadding_{k}'], k.lower(), 14, 0, 64) for k in ('Top', 'Right', 'Bottom', 'Left')], 'four sides, 0..64, default 14')
+    m.js('() => { KW.instances.host.config.strings.ContentPadding_Top = "Haut"; }')
+    c.eq(m.js(CP_FM_JS)['slices'][0]['name'], 'Haut', 'a changed resource string renames the slice (names are read from resources)')
+    close(m)
+
+
 def KW_SEL(m):
     return m.js('() => KW.instances.host.visual.selectedKeys.size')
 

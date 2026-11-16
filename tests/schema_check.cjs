@@ -2,8 +2,9 @@
 // (docs/research/2026-11-14-enhancement-scope-pbiKpiWall.md, embedded below as a literal).
 // dataRoles 7 -> 8 (timeAxis appended, Grouping, no requiredTypes; first seven deep-equal main);
 // dataViewMappings 1 -> 2 (mapping 0 categorical deep-equal main's; mapping 0 conditions = main's plus
-// exactly timeAxis {max: 0}; mapping 1 deep-equal the fragment); objects 14 -> 15 (tileMap with 6
-// properties deep-equal the fragment; every pre-existing object deep-equal main); every other top-level
+// exactly timeAxis {max: 0}; mapping 1 deep-equal the fragment); objects 14 -> 16 (tileMap with 6
+// properties deep-equal the fragment; contentPadding, the padding round #1147, with 5 properties deep-equal its
+// literal below; every pre-existing object deep-equal main); every other top-level
 // key deep-equal main; at most one role with min >= 1 per condition; ajv against the installed schema.
 // Usage: node tests/schema_check.cjs [baseRef=main]
 const { execSync } = require('child_process');
@@ -53,6 +54,14 @@ const FRAGMENT = {
             { value: 'boundOrPrevious', displayName: 'Change Value or previous period' },
             { value: 'boundOnly', displayName: 'Change Value only' }] } },
     } },
+    // Content padding (#1147 padding round): written from the brief before the capabilities edit.
+    contentPadding: { displayName: 'Content padding', displayNameKey: 'ContentPadding_Card', properties: {
+        show: { displayName: 'Content padding', displayNameKey: 'ContentPadding_Card', type: { bool: true } },
+        top: { displayName: 'Top', displayNameKey: 'ContentPadding_Top', type: { numeric: true } },
+        right: { displayName: 'Right', displayNameKey: 'ContentPadding_Right', type: { numeric: true } },
+        bottom: { displayName: 'Bottom', displayNameKey: 'ContentPadding_Bottom', type: { numeric: true } },
+        left: { displayName: 'Left', displayNameKey: 'ContentPadding_Left', type: { numeric: true } },
+    } },
 };
 
 const rb = before.dataRoles, ra = after.dataRoles;
@@ -77,11 +86,13 @@ const ob = Object.keys(before.objects), oa = Object.keys(after.objects);
 const added = oa.filter(k => !ob.includes(k));
 const removed = ob.filter(k => !oa.includes(k));
 const changed = ob.filter(k => oa.includes(k) && !same(before.objects[k], after.objects[k]));
-check('objects 14 -> 15, +tileMap', ob.length === 14 && oa.length === 15 && added.length === 1 && added[0] === 'tileMap', `${ob.length} -> ${oa.length}; added [${added}]`);
+check('objects 14 -> 16, +tileMap +contentPadding', ob.length === 14 && oa.length === 16 && added.length === 2 && added[0] === 'tileMap' && added[1] === 'contentPadding', `${ob.length} -> ${oa.length}; added [${added}]`);
 check('no object removed', removed.length === 0, `[${removed}]`);
 check('all 14 pre-existing objects deep-equal main', changed.length === 0, `changed [${changed}]`);
 check('tileMap deep-equals the fragment (6 properties)', same(after.objects.tileMap, FRAGMENT.tileMap)
     && Object.keys(after.objects.tileMap.properties).length === 6, JSON.stringify(Object.keys((after.objects.tileMap || {}).properties || {})));
+check('contentPadding deep-equals its literal (5 properties)', same(after.objects.contentPadding, FRAGMENT.contentPadding),
+    JSON.stringify(Object.keys((after.objects.contentPadding || {}).properties || {})));
 const top = [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .filter(k => !['objects', 'dataRoles', 'dataViewMappings'].includes(k) && !same(before[k], after[k]));
 check('every other top-level key deep-equals main', top.length === 0, `[${top}] of [${Object.keys(after).filter(k => !['objects', 'dataRoles', 'dataViewMappings'].includes(k))}]`);
