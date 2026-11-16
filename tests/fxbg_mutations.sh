@@ -3,9 +3,12 @@
 # anchor that must match EXACTLY once, followed by a successful build, and must be CAUGHT by the named case
 # (fxbg_cases.py exits 1). A mutation whose case still passes fails this script (exit 1); a build or harness error is
 # exit 2 and never counts as caught; every target case must pass on the unmutated build first (else exit 2).
+# (An earlier MB6 dropped `&& !this.isHighContrast` from fillOff and survived: every high-contrast paint path checks
+# isHighContrast before fillOff, so that guard is defence in depth and the mutant is equivalent. This MB6 lets
+# Show Background off override the high-contrast backing, which G01's HC DOM identity must catch.)
 # Each file is restored with `git checkout -- <file>`; src must be clean before and after.
 #   bash tests/fxbg_mutations.sh                 prints FXBG_MUTATIONS_EXIT 0 when every mutation was caught
-#   KW_MUT_ONLY=MK1,MK2 bash tests/fxbg_mutations.sh   a subset (never the final evidence)
+#   KW_MUT_ONLY=MK1,MB2 bash tests/fxbg_mutations.sh   a subset (never the final evidence)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
@@ -25,6 +28,15 @@ MK2-guardChrome-ignores-keep @@ src/visual.ts @@ private guardChrome(userHex: st
 MK3-keep-overrides-untouched-defaults @@ src/visual.ts @@ private guardInk(userHex: string, modeDefaultHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string { @@ private guardInk(userHex: string, modeDefaultHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string { if (this.formattingSettings.codexTheme.keepsReportColours()) return userHex; @@ K01
 MK4-tile-eyebrow-skips-keep @@ src/tileMapRenderers.ts @@ ctx.guardInk(labelInk, surfaceTokens(ctx.theme).muted, !labelInk) @@ ctx.guardInk(labelInk, surfaceTokens(ctx.theme).muted, true) @@ K02
 MK5-title-loses-high-contrast @@ src/visual.ts @@ el.style.color = this.isHighContrast ? this.hcForeground : (c || ""); @@ el.style.color = (c || ""); @@ K01
+MB1-off-still-paints-fill @@ src/visual.ts @@ ? this.hcBackground : fillOff ? "transparent" : toRgba(codex.bgHex, codex.transparencyPct); @@ ? this.hcBackground : toRgba(codex.bgHex, codex.transparencyPct); @@ G01
+MB2-saved-colour-steers-ink @@ src/visual.ts @@ const autoBgHex = fillOff ? behindHex : bgHex; @@ const autoBgHex = bgHex; @@ G03
+MB3-edge-floor-removed @@ src/visual.ts @@ if (contrastRatio(seen, page) >= 1.3) return token; @@ return token; @@ G02
+MB4-forced-off-keeps-codex-inks @@ src/visual.ts @@ const inkCodex: ResolvedCodexTheme = fillOff @@ const inkCodex: ResolvedCodexTheme = false @@ G03
+MB5-unreadable-palette-fg-used @@ src/visual.ts @@ && contrastRatio(this.paletteFg, this.wallSurfaceHex) >= 4.5) return this.paletteFg; @@ ) return this.paletteFg; @@ G03
+MB6-off-overrides-high-contrast-backing @@ src/visual.ts @@ this.target.style.background = this.isHighContrast @@ this.target.style.background = (this.isHighContrast && (background as KwBackgroundSettings).show?.value !== false) @@ G01
+MB7-palette-fg-never-used @@ src/visual.ts @@ if (this.fillOff && !this.isHighContrast && /^#[0-9a-f]{6}$/i.test(this.paletteFg) @@ if (false && this.fillOff && !this.isHighContrast && /^#[0-9a-f]{6}$/i.test(this.paletteFg) @@ G03
+MB8-marks-lose-forced-mode @@ src/visual.ts @@ this.markTheme = codex.theme; @@ this.markTheme = theme; @@ G01
+MB9-edge-floor-stops-short @@ src/visual.ts @@ if (contrastRatio(edge, page) >= 1.35) break; @@ if (contrastRatio(edge, page) >= 1.0) break; @@ G02
 EOF
 )
 
