@@ -152,7 +152,8 @@ const KW_HARNESS_SENTINEL = "KW_HARNESS_SENTINEL_4e7a";
         const host = {
             colorPalette: {
                 isHighContrast: hc,
-                foreground: { value: hc ? (config.hcForeground || '#ffffff') : '#14141f' },
+                // paletteForeground (fxbg cases): a dark page's palette ink; absent = '#14141f' as recorded.
+                foreground: { value: hc ? (config.hcForeground || '#ffffff') : (config.paletteForeground || '#14141f') },
                 background: { value: hc ? (config.hcBackground || '#000000') : page },
                 hyperlink: { value: '#ffff00' }, foregroundSelected: { value: '#ffff00' },
                 getColor: () => ({ value: '#0078d4' }),

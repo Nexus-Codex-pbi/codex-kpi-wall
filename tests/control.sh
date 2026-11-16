@@ -27,6 +27,9 @@ for v in "${VARIANTS[@]}"; do
     bogus)    overlay='{"tileMap":{"mode":"bogus","style":"bogus"}}' ;;
     hidden)   overlay='{"tileMap":{"mode":"grid","style":"sharedColumns","country":"NZ","showTrend":false,"directionLogic":"downIsGood","changeSource":"boundOnly"}}' ;;
     positive) overlay='{"layout":{"cardGap":20}}' ;;
+    # Keep report colours / Show Background round: both new properties at their explicit defaults (run as
+    # `bash tests/control.sh defaults`; the default run's four variants are unchanged).
+    defaults) overlay='{"codexTheme":{"keepReportColours":false},"background":{"show":true}}' ;;
     *) echo "unknown variant $v"; exit 2 ;;
   esac
   rm -rf "$KW_OUT/control-$v"
