@@ -366,7 +366,8 @@ def b02(s, c):
 def b03(s, c):
     out = subprocess.run(['node', str(HERE / 'schema_check.cjs')], capture_output=True, text=True, cwd=REPO)
     c.eq(out.returncode, 0, 'schema_check.cjs exit')
-    c.true('SCHEMA: 18/18 checks pass' in out.stdout, f'schema line missing: {out.stdout.strip().splitlines()[-1:]}')
+    # 19 since the padding round (#1147): + 'contentPadding deep-equals its literal'; the object count check now reads 14 -> 16.
+    c.true('SCHEMA: 19/19 checks pass' in out.stdout, f'schema line missing: {out.stdout.strip().splitlines()[-1:]}')
     main_cfg = json.loads(subprocess.run(['git', 'show', 'main:pbiviz.json'], capture_output=True, text=True, cwd=REPO, check=True).stdout)
     cur = json.loads((REPO / 'pbiviz.json').read_text())
     c.eq(cur['visual']['guid'], main_cfg['visual']['guid'], 'GUID vs main')
