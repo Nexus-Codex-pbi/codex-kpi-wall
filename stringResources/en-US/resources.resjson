@@ -70,5 +70,10 @@
     "TileMap_Key_B_Tiny": "Change vs previous; own scales.",
     "TileMap_Key_B_Trend_Short_Zero": "Own-scale trends; dashed = zero.",
     "TileMap_Notices_Summary": "{count} data notices. Scroll to read.",
-    "TileMap_Notices_Summary_One": "{count} data notice. Scroll to read."
+    "TileMap_Notices_Summary_One": "{count} data notice. Scroll to read.",
+    "ContentPadding_Card": "Content padding",
+    "ContentPadding_Top": "Top",
+    "ContentPadding_Right": "Right",
+    "ContentPadding_Bottom": "Bottom",
+    "ContentPadding_Left": "Left"
 }

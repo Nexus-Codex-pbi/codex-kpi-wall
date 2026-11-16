@@ -97,6 +97,9 @@ export interface TileCtx {
      *  (the too-small decision reserves it in every theme, #1138 U3). */
     border: { width: number; hcWidth: number; color: string; radius: number | null };
     gap: number;
+    /** Content padding on (#1147): the tile root carries the outer inset, so
+     *  the map, overflow row and text rows draw no outer gutter of their own. */
+    inset?: boolean;
     locale: string | undefined;
     text(key: string, vars?: Record<string, string | number>): string;
     formatModel(n: number, format: string | null): string;
@@ -360,6 +363,9 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
     let laid = fitTracks(ctx, model, body, map, tiles, over, overTiles);
     if (laid.fit === "scroll") {
         enableScroll(ctx, wrap, body, map);
+        // The sideways notice now sits above the map: under content padding it
+        // takes the separation an edge map dropped.
+        if (ctx.inset) padMap(ctx, body, map, over, laid.pad, true);
         // The sideways notice takes height from the map region after the fit:
         // fit again, so the region scrolls rather than hiding its last row (#1138 U1).
         if (!body.classList.contains("kw-map-vscroll") && body.scrollHeight > body.clientHeight + 1) {
@@ -1018,6 +1024,42 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
 
 /** Padding and gap of a compact map: narrow widths give the space to tiles. */
 const COMPACT_SPACE = 8;
+
+/** The map's and overflow row's padding. Automatic: `pad` all round (the
+ *  overflow row: sides and bottom), as before. Content padding on (#1147): no
+ *  side padding (the tile root's inset is the edge), and none at the top or
+ *  bottom where nothing sits above or below the map region either, so the
+ *  inset is the whole distance from the visual's edge to the content (a map
+ *  scrolling sideways keeps its side gutter, see below). */
+function padMap(ctx: TileCtx, body: HTMLDivElement, map: HTMLDivElement, over: HTMLDivElement | null, pad: number, scroll = false): void {
+    if (!ctx.inset) {
+        map.style.padding = `${pad}px`;
+        if (over) over.style.padding = `0 ${pad}px ${pad}px`;
+        return;
+    }
+    const above = body.previousElementSibling ? pad : 0;
+    const below = body.nextElementSibling ? pad : 0;
+    // A map that scrolls sideways keeps its side gutter: its edge fades and
+    // snap rests live in it (#1138 S3), so no tile is faded at rest.
+    const side = scroll ? pad : 0;
+    map.style.padding = `${above}px ${side}px ${over ? pad : below}px`;
+    if (over) over.style.padding = `0 0 ${below}px`;
+}
+
+/** The content state the starvation rule keeps (#1147): what changes what a
+ *  reader can see, never a continuous size. TILE_STATE_FULL is a map that laid
+ *  out at its normal size with nothing scrolled, capped or shortened. */
+export const TILE_STATE_FULL = "normal|-|-|-|-|-";
+export function tileStateOf(wrap: HTMLElement): string {
+    const map = wrap.querySelector(".kw-map");
+    const fit = !map ? "none" : map.classList.contains("kw-map-scroll") ? "scroll" : map.classList.contains("kw-map-compact") ? "compact" : "normal";
+    const flag = (sel: string, on: string): string => wrap.querySelector(sel) ? on : "-";
+    const head = [fit, flag(".kw-map-vscroll", "vscroll"), flag(".kw-map-state", "state"),
+        flag(".kw-map-notices-capped", "capped"), flag(".kw-map-key-one", "keyOne"), flag(".kw-map-notice-summary", "summary")].join("|");
+    if (head === TILE_STATE_FULL) return head;
+    const keys = Array.from(wrap.querySelectorAll(".kw-map-key-line")).map(e => e.textContent).join("/");
+    return `${head}|${keys}|${wrap.querySelectorAll(".kw-trend-zero").length}`;
+}
 type TileFit = "normal" | "compact" | "scroll";
 /** The fit, the row height and the map padding fitTracks settled on. */
 interface TileLaid { fit: TileFit; rowH: number; pad: number }
@@ -1041,8 +1083,11 @@ function fitTracks(ctx: TileCtx, model: TileModel, body: HTMLDivElement, map: HT
     // rather than stretching every tile around a blank body (#1138 F10).
     const hug = !all.some(t => t.querySelector(".kw-trend"));
     const cols = model.layout.cols;
-    const share = (pad: number, gap: number): number => (map.clientWidth - 2 * pad - (cols - 1) * gap) / cols;
+    // Side padding the tracks give up: none under content padding (#1147).
+    const sides = (pad: number): number => ctx.inset && fit !== "scroll" ? 0 : 2 * pad;
+    const share = (pad: number, gap: number): number => (map.clientWidth - sides(pad) - (cols - 1) * gap) / cols;
     let pad = Math.max(8, ctx.gap), gap = ctx.gap;
+    if (ctx.inset) padMap(ctx, body, map, over, pad);
     let size = measureTiles(ctx, model, map, tiles, over, overTiles, hug, false);
     let fit: TileFit = "normal";
     const goCompact = (): void => {
@@ -1051,11 +1096,8 @@ function fitTracks(ctx: TileCtx, model: TileModel, body: HTMLDivElement, map: HT
         gap = Math.min(ctx.gap, COMPACT_SPACE);
         for (const box of over ? [map, over] : [map]) box.classList.add("kw-map-compact");
         map.style.gap = `${gap}px`;
-        map.style.padding = `${pad}px`;
-        if (over) {
-            over.style.gap = `${gap}px`;
-            over.style.padding = `0 ${pad}px ${pad}px`;
-        }
+        if (over) over.style.gap = `${gap}px`;
+        padMap(ctx, body, map, over, pad);
         size = measureTiles(ctx, model, map, tiles, over, overTiles, hug, true);
     };
     const rowsAt = (rh: number): void => {
@@ -1073,17 +1115,17 @@ function fitTracks(ctx: TileCtx, model: TileModel, body: HTMLDivElement, map: HT
             pad = gap = COMPACT_SPACE;
             map.classList.add("kw-map-scroll");
             map.style.gap = `${gap}px`;
-            map.style.padding = `${pad}px`;
+            if (ctx.inset) padMap(ctx, body, map, over, pad, true); else map.style.padding = `${pad}px`;
             const view = map.clientWidth;
-            const k = Math.max(1, Math.min(cols, Math.floor((view - 2 * pad + gap) / (w + gap))));
-            const col = (view - 2 * pad - (k - 1) * gap) / k;
+            const k = Math.max(1, Math.min(cols, Math.floor((view - sides(pad) + gap) / (w + gap))));
+            const col = (view - sides(pad) - (k - 1) * gap) / k;
             map.style.gridTemplateColumns = `repeat(${cols}, ${Math.max(w, col)}px)`;
         }
         rowsAt(h);
         if (over) {
             // Overflow labels are free text: a wider minimum keeps them to a few
             // lines (clamped to two, never clipped mid-word); never wider than the row.
-            const room = Math.max(w, Math.floor(over.clientWidth - 2 * pad));
+            const room = Math.max(w, Math.floor(over.clientWidth - sides(pad)));
             over.style.gridTemplateColumns = `repeat(auto-fill, minmax(${Math.min(Math.max(w, 150), room)}px, 1fr))`;
         }
     };

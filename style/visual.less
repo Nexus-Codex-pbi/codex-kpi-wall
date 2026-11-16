@@ -536,3 +536,20 @@
     outline: 1px dashed var(--kw-ring);
     outline-offset: -5px;
 }
+
+/* ─── Content padding (#1147) ──────────────────────────────────
+ * Only with the Content padding card switched on: an inner wrapper (.kw-pad,
+ * the Card grid's wrapper or the tile root) carries the inset as its padding,
+ * and the rows inside drop the outer gutters they draw themselves, so the
+ * inset is the whole distance from the visual's edge to the content. The root
+ * itself is never padded (Policy 1180.2.5). Nothing here matches when the
+ * card is off: no element carries .kw-pad. */
+.kw-pad { box-sizing: border-box; }
+.kw-pad.kw-pad-fill { display: flex; flex-direction: column; min-height: 100%; }
+.kw-pad.kw-pad-fill > .codex-visual-empty { flex: 1 1 auto; height: auto; }
+.kw-pad > .codex-visual-title { padding-top: 0; padding-left: 0; padding-right: 0; }
+.kw-pad > .kw-grid-notice, .kw-pad > .kw-map-notices, .kw-pad > .kw-map-key { padding-left: 0; padding-right: 0; }
+.kw-pad > .kw-grid-notice:first-child, .kw-pad > .kw-map-notices:first-child { padding-top: 0; }
+.kw-pad > .kw-map-key:last-child { padding-bottom: 0; }
+.kw-pad > .codex-visual-empty, .kw-pad > .kw-map-state { padding: 0; }
+.kw-pad .kw-map-overflow-caption { padding-left: 0; padding-right: 0; }

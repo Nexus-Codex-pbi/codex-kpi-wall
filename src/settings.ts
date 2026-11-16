@@ -175,6 +175,57 @@ export class TileMapCard extends FormattingSettingsCard {
     ];
 }
 
+// ─── Content padding (#1147 padding round) ──────────────────────────────────
+// ADDITIVE. The header toggle is the sentinel: off (the default, and every
+// saved report from before this card) means AUTOMATIC, today's spacing in each
+// mode and size, drawn by exactly the code that drew it before; on means the
+// four numbers below inset the content, replacing the outer gutters the modes
+// draw themselves. The visual's root stays edge to edge (Policy 1180.2.5):
+// the inset is an inner wrapper's padding, so a right-click or click in the
+// padding strip lands on the wrapper and bubbles to the existing handlers.
+export const CONTENT_PADDING_DEFAULT = 14;
+export const CONTENT_PADDING_MAX = 64;
+const paddingSide = (name: string, displayName: string) => new formattingSettings.NumUpDown({
+    name, displayName, value: CONTENT_PADDING_DEFAULT,
+    options: {
+        minValue: { type: powerbi.visuals.ValidatorType.Min, value: 0 },
+        maxValue: { type: powerbi.visuals.ValidatorType.Max, value: CONTENT_PADDING_MAX },
+    },
+});
+export class ContentPaddingCard extends FormattingSettingsCard {
+    show = new formattingSettings.ToggleSwitch({ name: "show", displayName: "Content padding", value: false });
+    top = paddingSide("top", "Top");
+    right = paddingSide("right", "Right");
+    bottom = paddingSide("bottom", "Bottom");
+    left = paddingSide("left", "Left");
+    topLevelSlice = this.show;
+    name = "contentPadding"; displayName = "Content padding";
+    slices: FormattingSettingsSlice[] = [this.top, this.right, this.bottom, this.left];
+}
+
+export interface ContentInset { top: number; right: number; bottom: number; left: number }
+
+/** One side, clamped: a finite number rounds into 0..64; -Infinity is 0 and
+ *  +Infinity 64; anything else (NaN, text, null, a missing value) is the
+ *  card's default. Never throws. */
+export function paddingValue(v: unknown): number {
+    const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+    if (n === Infinity) return CONTENT_PADDING_MAX;
+    if (n === -Infinity) return 0;
+    if (!Number.isFinite(n)) return CONTENT_PADDING_DEFAULT;
+    return Math.min(CONTENT_PADDING_MAX, Math.max(0, Math.round(n)));
+}
+
+/** null = automatic (toggle off or card absent): the caller draws exactly what
+ *  it drew before. Only the exact boolean true turns the inset on. */
+export function contentInsetOf(card: ContentPaddingCard | undefined): ContentInset | null {
+    if (!card || card.show?.value !== true) return null;
+    return {
+        top: paddingValue(card.top?.value), right: paddingValue(card.right?.value),
+        bottom: paddingValue(card.bottom?.value), left: paddingValue(card.left?.value),
+    };
+}
+
 /** The three tile styles. A string union, never an enum (cert rule for new code). */
 export type TileStyle = "signedTrend" | "wallCards" | "sharedColumns";
 
@@ -355,9 +406,10 @@ export class VisualFormattingSettingsModel extends FormattingSettingsModel {
 
     licence = new LicenceSettings();
     tileMap = new TileMapCard();
+    contentPadding = new ContentPaddingCard();
 
     cards = [
-        this.kpiWall, this.layout, this.tileMap,
+        this.kpiWall, this.layout, this.tileMap, this.contentPadding,
         this.valueStyle, this.valueFormat, this.labelStyle,
         this.changeSettings, this.subtitleStyle,
         this.titleSettings, this.background, this.codexTheme, this.cardSignature,

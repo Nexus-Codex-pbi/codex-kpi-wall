@@ -26,7 +26,7 @@ import VisualTooltipDataItem = powerbi.extensibility.VisualTooltipDataItem;
 import ISandboxExtendedColorPalette = powerbi.extensibility.ISandboxExtendedColorPalette;
 import DataView = powerbi.DataView;
 
-import { VisualFormattingSettingsModel, textAlignFor, marginsFor, tileMapModeOn, tileStyleOf, applyTileMapVisibility } from "./settings";
+import { VisualFormattingSettingsModel, textAlignFor, marginsFor, tileMapModeOn, tileStyleOf, applyTileMapVisibility, contentInsetOf, ContentInset } from "./settings";
 
 import { toRgba, compositeOver, contrastInk, contrastRatio, mutedInk } from "./shared/colorHelpers";
 import { Band, Theme, band, bandColor, accentToken } from "./shared/bandEngine";
@@ -40,7 +40,7 @@ import { LicenseGate } from "./shared/licensing";
 import { formatModelNumber } from "./shared/numberFormat";
 import { buildTileModel, TileModel, ChangeSource } from "./tileMap";
 import { TILE_LAYOUTS, AU_LAYOUT } from "./tileLayouts";
-import { renderTileMap, TileCtx, TileWire, TileDirection } from "./tileMapRenderers";
+import { renderTileMap, TileCtx, TileWire, TileDirection, tileStateOf, TILE_STATE_FULL } from "./tileMapRenderers";
 
 /** Luminance theme pick off the shared Background card (suite idiom). */
 function themeFor(hex: string): Theme {
@@ -170,6 +170,11 @@ export class Visual implements IVisual {
     /** Per tile, in register order: dimmed by a cross-highlight it does not
      *  contribute to (the ring must not undo that). */
     private tileDim: boolean[] = [];
+    /** Content padding (#1147): null = automatic (today's layout, untouched);
+     *  otherwise the inset, drawn as the padding of an inner wrapper (padHost)
+     *  so the root stays edge to edge (Policy 1180.2.5). */
+    private contentInset: ContentInset | null = null;
+    private padHost: HTMLDivElement | null = null;
     /** True while a tooltip this visual opened (pointer or keyboard) may be
      *  showing, so Escape is consumed ONLY when it dismissed something. */
     private tileTipOpen = false;
@@ -368,6 +373,8 @@ export class Visual implements IVisual {
             });
 
             this.renderTitle(theme, codex);
+            this.contentInset = contentInsetOf(this.formattingSettings.contentPadding);
+            this.padHost = null;
 
             this.highlightActive = !!dv?.categorical?.values?.find(
                 v => v.source.roles && v.source.roles["value"])?.highlights;
@@ -388,6 +395,7 @@ export class Visual implements IVisual {
             }
 
             const cards = dv ? this.parseCards(dv) : [];
+            if (this.contentInset) this.padHost = this.gridPadHost(cards.length === 0);
             if (cards.length === 0) {
                 this.renderEmpty(theme);
                 this.events.renderingFinished(options);
@@ -395,6 +403,7 @@ export class Visual implements IVisual {
             }
 
             this.renderGrid(cards, theme, codex);
+            if (this.padHost) this.fitGridInset(this.padHost);
             this.syncSelectionFromHost();
             if (focusedKey != null) {
                 const focusedCard = this.cardKeys.indexOf(focusedKey);
@@ -609,6 +618,10 @@ export class Visual implements IVisual {
         grid.className = "kw-grid";
         grid.style.gap = `${gap}px`;
         grid.style.padding = `${Math.max(8, gap)}px`;
+        // Content padding on: the wrapper draws the outer inset, so the grid
+        // keeps only its separation from a title or notice above it.
+        const host: HTMLElement = this.padHost ?? this.rootDiv;
+        if (this.padHost) grid.style.padding = `${host.firstElementChild ? Math.max(8, gap) : 0}px 0 0`;
         // Policy 1180.2.2 — a fixed column count used minmax(0, 1fr), which lets
         // columns collapse to nothing: at small widths the cards squashed to
         // unreadable slivers instead of overflowing, so no horizontal scrollbar
@@ -629,11 +642,11 @@ export class Visual implements IVisual {
             notice.style.color = this.isHighContrast ? this.hcForeground
                 : mutedInk(this.wallInk(surfaceTokens("light").text), this.wallSurfaceHex);
             notice.textContent = this.tileText("Grid_Notice_Capped", { shown: GRID_CARD_CAP, total: cards.length });
-            this.rootDiv.appendChild(notice);
+            host.appendChild(notice);
         }
         this.cardKeys = shown.map(c => this.keyOf(c.selectionId));
         shown.forEach((card, i) => grid.appendChild(this.renderCard(card, i, theme, codex)));
-        this.rootDiv.appendChild(grid);
+        host.appendChild(grid);
     }
 
     private renderCard(card: CardData, index: number, theme: Theme, codex: ResolvedCodexTheme): HTMLDivElement {
@@ -1126,6 +1139,94 @@ export class Visual implements IVisual {
         return wrap;
     }
 
+    /** Content padding on, Card grid (#1147): the wrapper that carries the
+     *  inset, inside rootDiv (which stays edge to edge and keeps the scroll,
+     *  the click and, through the target, the context menu). The title moves
+     *  in so it sits inside the inset too. `fill`: the landing state, which
+     *  centres in the whole padded box. */
+    private gridPadHost(fill: boolean): HTMLDivElement {
+        const host = document.createElement("div");
+        host.className = fill ? "kw-pad kw-pad-fill" : "kw-pad";
+        const i = this.contentInset as ContentInset;
+        host.style.padding = `${i.top}px ${i.right}px ${i.bottom}px ${i.left}px`;
+        const title = this.rootDiv.querySelector(".codex-visual-title");
+        if (title) host.appendChild(title);
+        this.rootDiv.appendChild(host);
+        return host;
+    }
+
+    /** The starvation rule, Card grid: padding yields toward 0 (each pair
+     *  proportionally, rounded down) before it alone would change what the
+     *  wall shows: vertically, before it alone makes the wall scroll; across,
+     *  before the columns' minimum width no longer fits, which would hide
+     *  cards behind a sideways scroll. */
+    private fitGridInset(host: HTMLDivElement): void {
+        const want = this.contentInset as ContentInset;
+        let { top, right, bottom, left } = want;
+        const apply = (): void => { host.style.padding = `${top}px ${right}px ${bottom}px ${left}px`; };
+        const yieldPair = (a: number, b: number, room: number): [number, number] => {
+            const sum = a + b;
+            if (sum <= room) return [a, b];
+            const k = Math.max(0, room) / sum;
+            return [Math.floor(a * k), Math.floor(b * k)];
+        };
+        const root = this.rootDiv;
+        const contentH = host.offsetHeight - top - bottom;
+        if (contentH <= root.clientHeight) {
+            [top, bottom] = yieldPair(top, bottom, root.clientHeight - contentH);
+            apply();
+        }
+        const layout = this.formattingSettings.layout;
+        const colsMode = String(layout.columnsMode.value?.value || "auto");
+        const minWidth = layout.minCardWidth.value ?? 240;
+        const gap = layout.cardGap.value ?? 14;
+        const cols = colsMode === "auto" ? 1 : Math.max(1, parseInt(colsMode, 10) || 1);
+        const need = cols * minWidth + (cols - 1) * gap;
+        if (need <= root.clientWidth) {
+            [left, right] = yieldPair(left, right, root.clientWidth - need);
+            apply();
+        }
+    }
+
+    /** Content padding on, Geographic tiles (#1147): the tile root carries the
+     *  inset and the renderers drop their own outer gutters (ctx.inset). The
+     *  starvation rule: padding yields toward 0 before it changes the content
+     *  state (compact tiles, a scrolling map or region, capped notices, a
+     *  one-line key, the too-small state). A map that lays out at full size
+     *  with none of those is final; otherwise the state at zero padding is the
+     *  reference and the largest padding that keeps it is found by halving,
+     *  vertical first (most states are about height), then across. */
+    private drawTileInset(ctx: TileCtx, dv: DataView, model: TileModel, wrap: HTMLDivElement, inset: ContentInset): void {
+        const F = 16;
+        const part = (x: number, k: number): number => Math.floor(x * k / F);
+        const draw = (v: number, h: number): string => {
+            for (const el of Array.from(wrap.children)) if (!el.classList.contains("codex-visual-title")) el.remove();
+            this.cardEls = [];
+            this.cardIds = [];
+            this.cardKeys = [];
+            this.cardBaseBorder = [];
+            this.cardBaseShadow = [];
+            this.tileDim = [];
+            wrap.style.padding = `${part(inset.top, v)}px ${part(inset.right, h)}px ${part(inset.bottom, v)}px ${part(inset.left, h)}px`;
+            renderTileMap(ctx, dv, model, wrap);
+            return tileStateOf(wrap);
+        };
+        const full = draw(F, F);
+        if (full === TILE_STATE_FULL) return;
+        const zero = draw(0, 0);
+        if (full === zero) { draw(F, F); return; }
+        let v = F, h = F;
+        let lo = 0, hi = F;
+        const vertical = draw(0, F) === zero;
+        if (!vertical) v = 0;
+        while (hi - lo > 1) {
+            const mid = (lo + hi) >> 1;
+            if ((vertical ? draw(mid, F) : draw(0, mid)) === zero) lo = mid; else hi = mid;
+        }
+        if (vertical) v = lo; else h = lo;
+        draw(v, h);
+    }
+
     /** A stated configuration problem: resource-backed text, never an accidental
      *  render. Wall-level text, so it takes the wall's composited ink. */
     private renderTileState(wrap: HTMLDivElement, key: string, vars?: Record<string, string | number>): void {
@@ -1153,6 +1254,13 @@ export class Visual implements IVisual {
         // this visual opened: its anchor is about to be replaced (#1138 F4).
         this.dismissTileTip();
         const wrap = this.tileRoot();
+        if (this.contentInset) {
+            // State screens sit inside the inset too (no starvation search:
+            // a stated problem is already the content state).
+            const i = this.contentInset;
+            wrap.classList.add("kw-pad");
+            wrap.style.padding = `${i.top}px ${i.right}px ${i.bottom}px ${i.left}px`;
+        }
         if (tileKey === "mismatch") {
             this.renderTileState(wrap, "TileMap_State_Mismatch");
             return;
@@ -1179,7 +1287,12 @@ export class Visual implements IVisual {
             return;
         }
         this.tileDim = [];
-        renderTileMap(this.tileCtx(theme, codex), dv as DataView, model, wrap);
+        if (this.contentInset) {
+            wrap.classList.add("kw-pad");
+            this.drawTileInset(this.tileCtx(theme, codex), dv as DataView, model, wrap, this.contentInset);
+        } else {
+            renderTileMap(this.tileCtx(theme, codex), dv as DataView, model, wrap);
+        }
         // Escape, tile mode only (#1138 S15): listened for at the visual's own
         // document on the cardEvents signal, so it works wherever focus sits in
         // the visual's frame (a pointer tooltip leaves focus on the body, not
@@ -1236,6 +1349,7 @@ export class Visual implements IVisual {
             wallMuted: mutedInk(ink, this.wallSurfaceHex),
             border: { width: cellBorder ? cellBorder.width : (hc ? 2 : 1), hcWidth: cellBorder ? cellBorder.width : 2, color: borderColor, radius: cellBorder ? cellBorder.radius : null },
             gap: this.formattingSettings.layout.cardGap.value ?? 14,
+            inset: !!this.contentInset,
             locale: this.host?.locale,
             text: (key, vars) => this.tileText(key, vars),
             formatModel: (n, format) => this.formatValue(n, format),
@@ -1435,7 +1549,7 @@ export class Visual implements IVisual {
         p.textContent = "Add a Card label and a Value measure. Optional: Target (drives the band colour, delta pill and target strip) and Sort order.";
         wrap.appendChild(h);
         wrap.appendChild(p);
-        this.rootDiv.appendChild(wrap);
+        (this.padHost ?? this.rootDiv).appendChild(wrap);
     }
 
     private formatValue(n: number, format: string | null): string {
@@ -1452,7 +1566,27 @@ export class Visual implements IVisual {
     public getFormattingModel(): powerbi.visuals.FormattingModel {
         this.formattingSettings.codexTheme.reveal();
         applyTileMapVisibility(this.formattingSettings);
+        this.nameContentPadding();
         return this.formattingSettingsService.buildFormattingModel(this.formattingSettings);
+    }
+
+    /** The Content padding card's names come from resources (with the
+     *  capabilities text as the fallback when a key is missing). */
+    private nameContentPadding(): void {
+        const card = this.formattingSettings?.contentPadding;
+        if (!card) return;
+        if (!this.localization) this.localization = this.host.createLocalizationManager();
+        const loc = this.localization;
+        const name = (key: string, fallback: string): string => {
+            const v = loc.getDisplayName(key);
+            return v && v !== key ? v : fallback;
+        };
+        card.displayName = name("ContentPadding_Card", "Content padding");
+        card.show.displayName = card.displayName;
+        card.top.displayName = name("ContentPadding_Top", "Top");
+        card.right.displayName = name("ContentPadding_Right", "Right");
+        card.bottom.displayName = name("ContentPadding_Bottom", "Bottom");
+        card.left.displayName = name("ContentPadding_Left", "Left");
     }
 
     /** Hides the host tooltip only when a tile opened it; idle redraws make no host call. */
