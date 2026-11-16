@@ -22,10 +22,31 @@ import render  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-MODEL_JS = """(keep) => {
+# Suite roll 261116-fxb: properties added on purpose to pre-existing cards. Their slices (and any reset-to-default
+# descriptors) are removed from BOTH models before comparing (main has none, so only this branch's model changes;
+# a card's top-level toggle is an object slot, not an array entry); everything else must still be identical. How
+# many models held each one is printed, so the filter is never silently idle.
+ADDED = [['codexTheme', 'keepReportColours']]
+MODEL_JS = """([keep, added]) => {
   const m = KW.instances.host.visual.getFormattingModel();
   if (!keep) m.cards = (m.cards || []).filter(c => !/^(tileMap|contentPadding)-/.test(String(c.uid || '')));
-  return JSON.stringify(m);
+  const which = d => d ? added.findIndex(([o, p]) => d.objectName === o && d.propertyName === p) : -1;
+  const removed = added.map(() => 0);
+  const desc = e => e && e.control && e.control.properties && e.control.properties.descriptor;
+  const walk = x => {
+    if (Array.isArray(x)) {
+      for (let i = x.length - 1; i >= 0; i--) {
+        const e = x[i]; const w = Math.max(which(e), which(desc(e)));
+        if (w >= 0) { x.splice(i, 1); removed[w]++; } else walk(e);
+      }
+    } else if (x && typeof x === 'object') {
+      const t = x.topLevelToggle; const w = which(desc(t));
+      if (w >= 0) { delete x.topLevelToggle; removed[w]++; }
+      for (const k in x) walk(x[k]);
+    }
+  };
+  walk(m);
+  return JSON.stringify([m, removed]);
 }"""
 VARIANTS = (
     ('absent', {}),
@@ -70,7 +91,8 @@ def _models(batch):
             try:
                 page.evaluate('c => KW.mountVisual(c)', config)
                 page.evaluate('KW.settle()')
-                out[key] = page.evaluate(MODEL_JS, keep)
+                m, removed = json.loads(page.evaluate(MODEL_JS, [keep, ADDED]))
+                out[key] = (json.dumps(m), removed)
             finally:
                 ctx.close()
             if errors:
@@ -102,7 +124,11 @@ def main():
     if not a or set(a) != set(b):
         print(f'PANE: HARNESS ERROR model sets differ ({len(a)} vs {len(b)})')
         sys.exit(2)
-    diffs = [k for k in sorted(a) if a[k] != b[k]]
+    held = [sum(1 for k in b if b[k][1][i]) for i in range(len(ADDED))]
+    held_main = [sum(1 for k in a if a[k][1][i]) for i in range(len(ADDED))]
+    print('PANE added properties (removed before comparing): ' + ', '.join(
+        f'{o}.{p} in {held[i]}/{len(b)} branch models, {held_main[i]}/{len(a)} main models' for i, (o, p) in enumerate(ADDED)))
+    diffs = [k for k in sorted(a) if a[k][0] != b[k][0]]
     same = len(a) - len(diffs)
     print(f'PANE: {same}/{len(a)} formatting models identical to main {sha[:7]} (Tile map and Content padding cards '
           f'{"KEPT" if keep else "excluded"})')

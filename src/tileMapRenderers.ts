@@ -22,7 +22,7 @@ import { TileModel, TileRegionModel, TileObservation } from "./tileMap";
 import { Band, Theme, bandColor, accentToken, directionColor } from "./shared/bandEngine";
 import { surfaceTokens, mix } from "./shared/designTokens";
 import { toRgba, compositeOver, contrastInk } from "./shared/colorHelpers";
-import { neonColorFor, neonShadow, ResolvedCodexTheme, forcedInk } from "./shared/codexThemeSettings";
+import { neonColorFor, neonShadow, ResolvedCodexTheme } from "./shared/codexThemeSettings";
 import { statusGlyph } from "./shared/highContrast";
 import { VisualFormattingSettingsModel, TileStyle, marginsFor } from "./settings";
 
@@ -90,6 +90,8 @@ export interface TileCtx {
     showTrend: boolean;
     direction: TileDirection;
     highlightActive: boolean;
+    /** The forced-mode ink guard (shared forcedInk against ctx.codex), honouring Codex Theme > Keep report colours. */
+    guardInk(userHex: string, modeDefaultHex: string, isDefault: boolean): string;
     /** Wall-level inks (notices, key lines, overflow caption). */
     wallInk: string;
     wallMuted: string;
@@ -725,7 +727,7 @@ function eyebrow(ctx: TileCtx, r: TileRegionModel, parent: HTMLElement): HTMLSpa
     if (r.overflow) eye.title = label;
     ctx.applyTypography(eye, ls, { on: "700", off: "600" });
     const labelInk = ls.color.value?.value ?? "";
-    eye.style.color = ctx.hc ? ctx.fg : forcedInk(labelInk, surfaceTokens(ctx.theme).muted, ctx.codex, !labelInk);
+    eye.style.color = ctx.hc ? ctx.fg : ctx.guardInk(labelInk, surfaceTokens(ctx.theme).muted, !labelInk);
     parent.appendChild(eye);
     return eye;
 }
@@ -744,7 +746,7 @@ function headlineEl(ctx: TileCtx, text: string, isEmpty: boolean, parent: HTMLEl
     val.textContent = text;
     ctx.applyTypography(val, vs, { on: "700", off: "500" });
     const valueInk = vs.color.value?.value ?? "";
-    val.style.color = ctx.hc ? ctx.fg : forcedInk(valueInk, surf.text, ctx.codex, !valueInk);
+    val.style.color = ctx.hc ? ctx.fg : ctx.guardInk(valueInk, surf.text, !valueInk);
     val.style.textShadow = ctx.codex.neon && !ctx.hc ? neonShadow(neonColorFor(val.style.color, ctx.codex), ctx.codex.glow) : "";
     return val;
 }
@@ -906,7 +908,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
             const sub = document.createElement("span");
             sub.className = "kw-sub kw-tile-sub";
             const subInk = ss.subtitleColor.value?.value ?? "";
-            sub.style.color = hc ? ctx.fg : forcedInk(subInk, surf.muted, codex, !subInk);
+            sub.style.color = hc ? ctx.fg : ctx.guardInk(subInk, surf.muted, !subInk);
             ctx.applyTypography(sub, ss, { on: "700", off: "400" });
             const targetText = fitNumber(ctx, ctx.formatModel(target as number, cols.targetFmt ?? cols.valueFmt));
             sub.textContent = zeroTarget ? ctx.text("TileMap_Target_Zero", { target: targetText })

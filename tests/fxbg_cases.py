@@ -297,13 +297,14 @@ def case_k03():
             for m in FORCED:
                 for c in COLOURS + [LOW_SEP[m]]:
                     k, o, a = res[f'{d}/{m}/{c}/keep'], res[f'{d}/{m}/{c}/off'], res[f'{d}/{m}/{c}/auto']
-                    # A's tile edge is its sign mark, never the Card Border colour: judge the tiles that carry the border.
-                    kc = [x['raw'] for x in k['cards'] if x['sign'] in (None, 'none', 'zero')]
-                    ac = [x['raw'] for x in a['cards'] if x['sign'] in (None, 'none', 'zero')]
+                    # A's tile edge is always its sign mark (muted for zero/blank), never the Card Border colour:
+                    # in A only the Visual Border carries the picked colour.
+                    edge = (lambda r: []) if d == 'A' else (lambda r: [x['raw'] for x in r['cards']])
+                    kc, ac = edge(k), edge(a)
                     if kc != ac or k['hostBorder'] != a['hostBorder']:
                         bad += 1
                         lines.append(f'    {d} {m} {c} keep on: borders {kc[:1]} / {k["hostBorder"]} differ from Automatic {ac[:1]} / {a["hostBorder"]}')
-                    oc = [x['raw'] for x in o['cards'] if x['sign'] in (None, 'none', 'zero')]
+                    oc = edge(o)
                     if c == LOW_SEP[m] and oc == ac and o['hostBorder'] == a['hostBorder']:
                         bad += 1
                         lines.append(f'    {d} {m} {c} keep off: the low-separation colour was not replaced (the case cannot fail)')

@@ -347,7 +347,7 @@ export class Visual implements IVisual {
             const wallBorder = this.formattingSettings.visualBorder;
             if (codex.mode !== "auto" && !this.isHighContrast && wallBorder) {
                 const wallBorderHex = wallBorder.color.value?.value ?? "";
-                const wallChrome = forcedChrome(
+                const wallChrome = this.guardChrome(
                     wallBorderHex, surfaceTokens(theme).border, codex,
                     wallBorderHex.toLowerCase() === BORDER_DEFAULT_HEX);
                 // Transparency is the author's too: when their hex survives, repaint
@@ -729,7 +729,7 @@ export class Visual implements IVisual {
         // the user's in every mode. Card off → the theme token, as before.
         const cellBorder = this.cellBorderPaint;
         const cellBorderHex = this.formattingSettings.cellBorder?.color.value?.value ?? "";
-        const cellChrome = forcedChrome(
+        const cellChrome = this.guardChrome(
             cellBorderHex, surf.border, codex,
             cellBorderHex.toLowerCase() === BORDER_DEFAULT_HEX);
         const baseBorderColor = hc ? this.hcForeground
@@ -796,7 +796,7 @@ export class Visual implements IVisual {
         // the pane value verbatim, exactly as before.
         const labelInk = ls.color.value?.value ?? "";
         eye.style.color = hc ? this.hcForeground
-            : forcedInk(labelInk, surf.muted, codex, !labelInk);
+            : this.guardInk(labelInk, surf.muted, codex, !labelInk);
         const labelMargins = marginsFor(String(ls.labelAlign?.value ?? "left"));
         eye.style.marginLeft = labelMargins.left;
         eye.style.marginRight = labelMargins.right;
@@ -848,7 +848,7 @@ export class Visual implements IVisual {
         this.applyTypography(val, vs, { on: "700", off: "500" });
         const valueInk = vs.color.value?.value ?? "";
         val.style.color = hc ? this.hcForeground
-            : forcedInk(valueInk, surf.text, codex, !valueInk);
+            : this.guardInk(valueInk, surf.text, codex, !valueInk);
         // Neon: the headline flares in its own ink (or the flare colour when
         // scoped to it) — the pilot's rule. Nothing smaller than the headline
         // glows, and never under high contrast.
@@ -921,7 +921,7 @@ export class Visual implements IVisual {
                 sub.className = "kw-sub";
                 const subInk = ss.subtitleColor.value?.value ?? "";
                 sub.style.color = hc ? this.hcForeground
-                    : forcedInk(subInk, surf.muted, codex, !subInk);
+                    : this.guardInk(subInk, surf.muted, codex, !subInk);
                 this.applyTypography(sub, ss, { on: "700", off: "400" });
                 const subMargins = marginsFor(String(ss.subtitleAlign?.value ?? "left"));
                 sub.style.marginLeft = subMargins.left;
@@ -1332,7 +1332,7 @@ export class Visual implements IVisual {
         // The per-cell border, resolved exactly as renderCard resolves it.
         const cellBorder = this.cellBorderPaint;
         const cellBorderHex = this.formattingSettings.cellBorder?.color.value?.value ?? "";
-        const cellChrome = forcedChrome(cellBorderHex, surf.border, codex, cellBorderHex.toLowerCase() === BORDER_DEFAULT_HEX);
+        const cellChrome = this.guardChrome(cellBorderHex, surf.border, codex, cellBorderHex.toLowerCase() === BORDER_DEFAULT_HEX);
         const borderColor = hc ? this.hcForeground
             : !cellBorder ? surf.border
             : cellChrome === cellBorderHex ? cellBorder.colorCss
@@ -1345,6 +1345,7 @@ export class Visual implements IVisual {
             showTrend: t?.showTrend?.value !== false,
             direction: (dir === "upIsGood" || dir === "downIsGood" ? dir : "neutral") as TileDirection,
             highlightActive: this.highlightActive,
+            guardInk: (userHex, modeDefaultHex, isDefault) => this.guardInk(userHex, modeDefaultHex, codex, isDefault),
             wallInk: ink,
             wallMuted: mutedInk(ink, this.wallSurfaceHex),
             border: { width: cellBorder ? cellBorder.width : (hc ? 2 : 1), hcWidth: cellBorder ? cellBorder.width : 2, color: borderColor, radius: cellBorder ? cellBorder.radius : null },
@@ -1494,6 +1495,22 @@ export class Visual implements IVisual {
 
     // ─── Title / landing ───────────────────────────────────────
 
+    /** Keep report colours (suite roll 261116-fxb): the shared forcedInk guard, unless Codex Theme > Keep report
+     *  colours is on under a forced mode; then an explicitly set colour (static swatch or conditional-formatting
+     *  rule, hex or colour name: the two arrive on the same field) is painted as set. An untouched default still
+     *  takes the mode's ink. Callers keep high contrast ahead of this. */
+    private guardInk(userHex: string, modeDefaultHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string {
+        if (!isDefault && this.formattingSettings.codexTheme.keepsReportColours()) return userHex;
+        return forcedInk(userHex, modeDefaultHex, codex, isDefault);
+    }
+
+    /** The same opt-in through the chrome guard (forcedChrome): a set Card Border / Visual Border colour is kept
+     *  verbatim, exactly as Automatic paints it. */
+    private guardChrome(userHex: string, modeTokenHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string {
+        if (!isDefault && this.formattingSettings.codexTheme.keepsReportColours()) return userHex;
+        return forcedChrome(userHex, modeTokenHex, codex, isDefault);
+    }
+
     private wallInk(darkInk: string): string {
         const ink = contrastInk(this.wallSurfaceHex, darkInk, surfaceTokens("dark").text);
         return contrastRatio(ink, this.wallSurfaceHex) >= 4.5
@@ -1525,7 +1542,7 @@ export class Visual implements IVisual {
         // which IS this.wallSurfaceHex whenever a mode is forced.
         const set = t.titleColor?.value?.value;
         const titleIsDefault = !set || String(set).toLowerCase() === TITLE_DEFAULT_INK;
-        const c = forcedInk(String(set ?? ""), this.wallInk(TITLE_DEFAULT_INK), codex, titleIsDefault);
+        const c = this.guardInk(String(set ?? ""), this.wallInk(TITLE_DEFAULT_INK), codex, titleIsDefault);
         el.style.color = this.isHighContrast ? this.hcForeground : (c || "");
         this.rootDiv.appendChild(el);
     }

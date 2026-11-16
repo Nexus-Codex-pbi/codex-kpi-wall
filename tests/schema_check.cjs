@@ -88,7 +88,33 @@ const removed = ob.filter(k => !oa.includes(k));
 const changed = ob.filter(k => oa.includes(k) && !same(before.objects[k], after.objects[k]));
 check('objects 14 -> 16, +tileMap +contentPadding', ob.length === 14 && oa.length === 16 && added.length === 2 && added[0] === 'tileMap' && added[1] === 'contentPadding', `${ob.length} -> ${oa.length}; added [${added}]`);
 check('no object removed', removed.length === 0, `[${removed}]`);
-check('all 14 pre-existing objects deep-equal main', changed.length === 0, `changed [${changed}]`);
+// Suite roll 261116-fxb (Keep report colours / Show Background): properties added to pre-existing objects. Folded
+// into this one check so the count (19, read by tile_cases B03) does not move: each added property must be absent
+// on main and deep-equal its literal here, inserted at the listed position (after `after`, or first), and once
+// they are taken out every pre-existing object must deep-equal main WITH main's property order.
+const ADDED_PROPS = [
+    { obj: 'codexTheme', prop: 'keepReportColours', after: 'surfaceTransparency', want: { displayName: 'Keep report colours',
+        description: 'In Dark, Light and Neon modes, keep every colour set in this report (including conditional formatting) instead of replacing low-contrast ones',
+        type: { bool: true } } },
+];
+const stripAdded = (k, o) => {
+    if (!o || !o.properties) return o;
+    const props = {};
+    for (const [p, v] of Object.entries(o.properties)) if (!ADDED_PROPS.some(a => a.obj === k && a.prop === p)) props[p] = v;
+    return { ...o, properties: props };
+};
+const addedBad = ADDED_PROPS.filter(a => {
+    const was = ((before.objects[a.obj] || {}).properties || {})[a.prop];
+    const keys = Object.keys(((after.objects[a.obj] || {}).properties) || {});
+    const at = keys.indexOf(a.prop);
+    const pos = a.after ? keys[at - 1] === a.after : at === 0;
+    return was !== undefined || at < 0 || !pos || !same(after.objects[a.obj].properties[a.prop], a.want);
+}).map(a => `${a.obj}.${a.prop}`);
+const changedStrict = ob.filter(k => oa.includes(k) && (!same(before.objects[k], stripAdded(k, after.objects[k]))
+    || !same(Object.keys(before.objects[k].properties || {}), Object.keys(stripAdded(k, after.objects[k]).properties || {}))));
+check('all 14 pre-existing objects deep-equal main (order kept) once the fxb added properties are out; each added property absent on main, literal, in place',
+    changedStrict.length === 0 && addedBad.length === 0,
+    `changed [${changedStrict}] added-wrong [${addedBad}] added [${ADDED_PROPS.map(a => a.obj + '.' + a.prop)}]`);
 check('tileMap deep-equals the fragment (6 properties)', same(after.objects.tileMap, FRAGMENT.tileMap)
     && Object.keys(after.objects.tileMap.properties).length === 6, JSON.stringify(Object.keys((after.objects.tileMap || {}).properties || {})));
 check('contentPadding deep-equals its literal (5 properties)', same(after.objects.contentPadding, FRAGMENT.contentPadding),
