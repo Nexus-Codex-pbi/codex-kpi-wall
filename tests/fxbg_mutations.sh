@@ -98,6 +98,9 @@ while IFS=$'\x1f' read -r name file anchor replacement target; do
   esac
 done <<< "$MUTATIONS"
 
+# Leave the bundle built from the restored source (the last mutation's build would otherwise remain in $KW_OUT).
+node "$HERE/build.cjs" > "$KW_OUT/build.log" 2>&1 || { echo "final rebuild failed"; harness=1; }
+
 [ -z "$(git status --porcelain -- src)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }
 echo "FXBG_MUTATIONS: $caught/$total mutations caught by their named case"
 code=$fail
