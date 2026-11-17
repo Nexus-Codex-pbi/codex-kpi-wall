@@ -28,9 +28,11 @@ Prints one line per case and  FXBG_CASES: <n> registered, <p> passed, <f> failed
 Exit 0 all passed, 1 a case failed, 2 harness error (never reported as a pass).
 """
 import argparse
+import colorsys
 import hashlib
 import json
 import os
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -345,6 +347,7 @@ def case_g01():
 
     def judge(res):
         lines, bad = [], 0
+        hues_checked = [0]
         for d in ('grid', 'A', 'B', 'C', 'landing'):
             for m in MODES:
                 off, on = res[f'{d}/{m}/off'], res[f'{d}/{m}/on']
@@ -366,6 +369,16 @@ def case_g01():
                 if off['brackets'] != on['brackets'] or off['brackets'] == 0:
                     bad += 1
                     lines.append(f'    {d} {m}: corner brackets {off["brackets"]} {off["bracketColors"][:1]} off vs {on["brackets"]} {on["bracketColors"][:1]} on')
+                # A forced mode keeps its OWN mark colours off: the contrast hold moves lightness only, so every
+                # accent (bar) and corner keeps the hue it has with the fill on (8-bit rounding: within 6 degrees).
+                if m != 'auto':
+                    hs_off = [hue(c) for c in off['bars'] + off['sigColors']]
+                    hs_on = [hue(c) for c in on['bars'] + on['sigColors']]
+                    moved = [(a, b) for a, b in zip(hs_off, hs_on) if a is not None and b is not None and hue_gap(a, b) > 6]
+                    if len(hs_off) != len(hs_on) or moved:
+                        bad += 1
+                        lines.append(f'    {d} {m}: off, mark hues left the forced mode ({len(hs_off)} vs {len(hs_on)} marks; moved {moved[:3]})')
+                    hues_checked[0] += sum(1 for a in hs_off if a is not None)
                 if off['hostRect'] != on['hostRect'] or off['rootRect'] != on['rootRect']:
                     bad += 1
                     lines.append(f'    {d} {m}: root geometry moved {off["rootRect"]} vs {on["rootRect"]}')
@@ -377,11 +390,29 @@ def case_g01():
             if ho['dom'] != hn['dom']:
                 bad += 1
                 lines.append(f'    {d}: high contrast DOM differs off vs on')
+        if hues_checked[0] == 0:
+            bad += 1
+            lines.append('    no chromatic marks compared (the hue assertion cannot fail)')
+        lines.insert(0, f'    {hues_checked[0]} forced-mode mark hues compared off vs on')
         return bad == 0, lines
     return specs, judge
 
 
 PAGES = [('light', LIGHT_PAGE, LIGHT_FG), ('dark', DARK_PAGE, DARK_FG)]
+
+
+def hue(css):
+    """HSL hue in degrees of an rgb() string; None when achromatic (saturation < 0.15) or unparsable."""
+    m = re.match(r'rgba?\((\d+),\s*(\d+),\s*(\d+)', css or '')
+    if not m:
+        return None
+    h, l, s = colorsys.rgb_to_hls(*(int(v) / 255 for v in m.groups()))
+    return None if s < 0.15 else h * 360
+
+
+def hue_gap(a, b):
+    d = abs(a - b) % 360
+    return min(d, 360 - d)
 
 
 def case_g02():

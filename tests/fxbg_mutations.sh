@@ -37,6 +37,9 @@ MB6-off-overrides-high-contrast-backing @@ src/visual.ts @@ this.target.style.ba
 MB7-palette-fg-never-used @@ src/visual.ts @@ if (this.fillOff && !this.isHighContrast && /^#[0-9a-f]{6}$/i.test(this.paletteFg) @@ if (false && this.fillOff && !this.isHighContrast && /^#[0-9a-f]{6}$/i.test(this.paletteFg) @@ G03
 MB8-marks-lose-forced-mode @@ src/visual.ts @@ this.markTheme = codex.theme; @@ this.markTheme = theme; @@ G01
 MB9-edge-floor-stops-short @@ src/visual.ts @@ if (contrastRatio(edge, page) >= 1.35) break; @@ if (contrastRatio(edge, page) >= 1.0) break; @@ G02
+MB10-marks-not-adjusted @@ src/visual.ts @@ return holdMarkContrast(hex, behind); @@ return hex; @@ G02
+MB11-user-flare-adjusted @@ src/visual.ts @@ if (this.userFlareHex && hex.toLowerCase() === this.userFlareHex) return hex; @@ if (false && this.userFlareHex) return hex; @@ G04
+MB12-track-floor-removed @@ src/visual.ts @@ this.floorChrome(surf.track, surf.card) @@ surf.track @@ G02
 EOF
 )
 
