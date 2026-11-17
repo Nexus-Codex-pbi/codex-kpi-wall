@@ -13,7 +13,8 @@ half does run here).
 
   python3 tests/tile_cases.py [--only B12,X03] [--jobs N] [--list] [--perf-json FILE]
 Prints one line per case and
-  TILE_CASES: <n> registered, <p> passed, <f> failed, <e> harness errors, <d> desktop-only (G7)
+  TILE_CASES: <n> registered, <s> selected, <p> passed, <f> failed, <e> harness errors, <r> not run (Desktop-only: ...),
+              <d> desktop-only items (G7)          where s = p + f + e + r (exit 2 if it does not close)
 Exit 0 every harness-runnable case passed, 1 a case failed, 2 harness error (never reported as a pass).
 """
 import argparse
@@ -3934,8 +3935,15 @@ def main():
                   f"rows={p['rows']} tiles={p['tiles']} maxUpdateMs={p['maxMs']} maxNodesPerTile={p['maxNodesPerTile']}")
         if args.perf_json:
             Path(args.perf_json).write_text(json.dumps(rows, indent=1))
+    # A whole-case Desktop item (B01) is selected but never run here: it is neither passed nor failed. Name it in the
+    # line so selected = passed + failed + harness errors + not run, and refuse a count that does not close.
+    not_run = [cid for cid in wanted if CASES[cid]['desktop']]
     print(f'TILE_CASES: {len(CASES)} registered, {len(wanted)} selected, {passed} passed, {failed} failed, {errors} harness errors, '
+          f'{len(not_run)} not run (Desktop-only: {", ".join(not_run) or "none"}), '
           f'{len(desktop)} desktop-only items (G7: {", ".join(desktop)})')
+    if passed + failed + errors + len(not_run) != len(wanted):
+        print(f'TILE_CASES: COUNT DOES NOT CLOSE ({passed}+{failed}+{errors}+{len(not_run)} != {len(wanted)})')
+        sys.exit(2)
     sys.exit(2 if errors else 1 if failed else 0)
 
 
