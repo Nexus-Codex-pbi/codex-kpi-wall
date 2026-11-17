@@ -136,17 +136,29 @@ async (opt) => {
   const chips = Array.from(host.querySelectorAll('.kw-scroll-chip.kw-on')).filter(visible).map(el => {
     const bd = backdropOf(el); const seen = over(parse(getComputedStyle(el).borderTopColor), bd);
     return { color: hex(seen), on: hex(bd), ratio: Math.round(ratio(seen, bd) * 100) / 100 }; });
-  // Marks (data and accent colours): reported, not asserted.
-  const marks = [];
-  const mark = (kind, el, css) => { const c = parse(css); if (!c || c[3] === 0) return; const card = el.closest('.kw-card');
-    const bd = backdropOf(card || el); marks.push({ kind, color: hex(over(c, bd)), on: hex(bd), ratio: Math.round(ratio(over(c, bd), bd) * 100) / 100 }); };
-  host.querySelectorAll('.kw-bar').forEach(e => { if (getComputedStyle(e).borderTopStyle !== 'none') mark('accent', e, getComputedStyle(e).borderTopColor); });
-  host.querySelectorAll('.kw-strip > span').forEach(e => mark('strip', e, getComputedStyle(e).backgroundColor));
-  host.querySelectorAll('path.kw-col-latest, path.kw-col-history').forEach(e => mark('column', e, getComputedStyle(e).fill));
-  host.querySelectorAll('.kw-trend-line').forEach(e => mark('trend', e, getComputedStyle(e).stroke));
+  // Marks (data and accent colours, WCAG 1.4.11 graphical objects): G02 asserts >= 3:1 with the fill off.
+  // `track` (an unlit strip segment) is chrome, judged against the 1.3:1 chrome floor like an edge.
+  const marks = [], tracks = [];
+  const push = (arr, kind, css, bd) => { const c = parse(css); if (!c || c[3] === 0) return; const s = over(c, bd);
+    arr.push({ kind, color: hex(s), on: hex(bd), ratio: Math.round(ratio(s, bd) * 100) / 100 }); };
+  const side = e => { const cs = getComputedStyle(e);
+    for (const k of ['Top', 'Right', 'Bottom', 'Left']) if (cs['border' + k + 'Style'] !== 'none' && parseFloat(cs['border' + k + 'Width']) > 0) return cs['border' + k + 'Color'];
+    return null; };
+  const cardBd = e => backdropOf(e.closest('.kw-card') || e);
+  host.querySelectorAll('.kw-bar, .kw-corner2').forEach(e => { const c = side(e); if (c) push(marks, 'accent', c, cardBd(e)); });
+  host.querySelectorAll('.kw-strip').forEach(st => { const card = st.closest('.kw-card'); const bar = card && card.querySelector('.kw-bar');
+    const lit = bar ? side(bar) : null;
+    st.querySelectorAll(':scope > span').forEach(e => { const c = getComputedStyle(e).backgroundColor;
+      push(lit && c === lit ? marks : tracks, lit && c === lit ? 'strip' : 'track', c, cardBd(e)); }); });
+  // A history column is a tint inside a full-ink 1px edge (the edge carries 1.4.11); the latest column is solid.
+  host.querySelectorAll('path.kw-col-latest').forEach(e => push(marks, 'column', getComputedStyle(e).fill, cardBd(e)));
+  host.querySelectorAll('path.kw-col-history').forEach(e => push(marks, 'column-edge', getComputedStyle(e).stroke, cardBd(e)));
+  host.querySelectorAll('.kw-trend-line').forEach(e => push(marks, 'trend', getComputedStyle(e).stroke, cardBd(e)));
+  // A sign edge borders the page outside and the tile inside: both sides are judged.
   host.querySelectorAll('.kw-tile[data-sign="pos"], .kw-tile[data-sign="neg"]').forEach(e => {
-    const bd = backdropOf(e.parentElement); const c = parse(getComputedStyle(e).borderTopColor);
-    marks.push({ kind: 'sign-edge', color: hex(over(c, bd)), on: hex(bd), ratio: Math.round(ratio(over(c, bd), bd) * 100) / 100 }); });
+    push(marks, 'sign-edge', getComputedStyle(e).borderTopColor, backdropOf(e.parentElement));
+    push(marks, 'sign-edge-in', getComputedStyle(e).borderTopColor, backdropOf(e)); });
+  host.querySelectorAll('.codex-card-signature').forEach(e => { const c = side(e); if (c && getComputedStyle(e).display !== 'none') push(marks, 'signature', c, backdropOf(e.parentElement)); });
   const all = s => Array.from(host.querySelectorAll(s)).map(e => getComputedStyle(e).color);
   const hs = getComputedStyle(host); const hr = host.getBoundingClientRect();
   const root = host.querySelector('.codex-visual-root'); const rr = root ? root.getBoundingClientRect() : null;
@@ -158,7 +170,10 @@ async (opt) => {
     bracketColors: Array.from(host.querySelectorAll('.codex-card-signature')).map(e => getComputedStyle(e).borderTopColor),
     title: all('.codex-visual-title'), eye: all('.kw-eye'), val: all('.kw-val, .kw-tile-val'), sub: all('.kw-sub:not(.kw-tile-src)'),
     cellBg: Array.from(host.querySelectorAll('.kw-card')).map(e => getComputedStyle(e).backgroundColor),
-    texts, cards, chips, marks,
+    texts, cards, chips, marks, tracks,
+    bars: Array.from(host.querySelectorAll('.kw-bar')).map(side).filter(Boolean),
+    colFills: Array.from(host.querySelectorAll('path.kw-col-latest')).map(e => getComputedStyle(e).fill),
+    sigColors: Array.from(host.querySelectorAll('.codex-card-signature')).map(side).filter(Boolean),
   };
   if (opt.menu) {
     // A right-click on empty space (not on a card/tile): the menu opens with no identity.
@@ -346,9 +361,9 @@ def case_g01():
                 if off['hostBorderStyle'] != on['hostBorderStyle'] or off['hostBorderStyle'] == 'none':
                     bad += 1
                     lines.append(f'    {d} {m}: Visual Border {off["hostBorderStyle"]} off vs {on["hostBorderStyle"]} on')
-                # In Automatic the saved #123456 is no longer the backdrop when off, so the accent follows the page
-                # theme (as Automatic does); a forced mode keeps its accent, so the colour must match exactly.
-                if off['brackets'] != on['brackets'] or off['brackets'] == 0 or (m != 'auto' and off['bracketColors'] != on['bracketColors']):
+                # Presence and count only: off, a default bracket colour is held at >= 3:1 against the bare page
+                # (G02) and a user-set one is painted verbatim (G04), so its colour is judged there.
+                if off['brackets'] != on['brackets'] or off['brackets'] == 0:
                     bad += 1
                     lines.append(f'    {d} {m}: corner brackets {off["brackets"]} {off["bracketColors"][:1]} off vs {on["brackets"]} {on["bracketColors"][:1]} on')
                 if off['hostRect'] != on['hostRect'] or off['rootRect'] != on['rootRect']:
@@ -379,7 +394,7 @@ def case_g02():
 
     def judge(res):
         lines, bad = [], 0
-        tmin, cmin, mmin, n = 99, 99, {}, 0
+        tmin, cmin, mmin, n, nmarks = 99, 99, {}, 0, 0
         for key, r in res.items():
             n += 1
             if r['hostBg'] not in ('rgba(0, 0, 0, 0)', 'transparent'):
@@ -400,13 +415,26 @@ def case_g02():
                 if c['ratio'] < 1.3:
                     bad += 1
                     lines.append(f'    {key}: edge {c["color"]} on {c["on"]} = {c["ratio"]}:1 < 1.3')
+            page_mode = '/'.join(key.split('/')[1:3])
             for mk in r['marks']:
-                page_mode = '/'.join(key.split('/')[1:3])
                 k = f'{mk["kind"]}@{page_mode}'
                 mmin[k] = min(mmin.get(k, 99), mk['ratio'])
+                if mk['ratio'] < 3.0:
+                    bad += 1
+                    lines.append(f'    {key}: default mark {mk["kind"]} {mk["color"]} on {mk["on"]} = {mk["ratio"]}:1 < 3.0')
+            for tk in r['tracks']:
+                k = f'track@{page_mode}'
+                mmin[k] = min(mmin.get(k, 99), tk['ratio'])
+                if tk['ratio'] < 1.3:
+                    bad += 1
+                    lines.append(f'    {key}: strip track {tk["color"]} on {tk["on"]} = {tk["ratio"]}:1 < 1.3')
+            nmarks += len(r['marks'])
+        if nmarks == 0:
+            bad += 1
+            lines.append('    no marks measured (the mark assertion cannot fail)')
         lines = lines[:40] + ([f'    ... {len(lines) - 40} more'] if len(lines) > 40 else [])
-        lines.insert(0, f'    {n} renders; lowest text {tmin}:1, lowest edge {cmin}:1')
-        lines.insert(1, '    marks (reported, not asserted), lowest ratio against what they sit on: '
+        lines.insert(0, f'    {n} renders; lowest text {tmin}:1, lowest edge {cmin}:1; {nmarks} default marks asserted >= 3:1')
+        lines.insert(1, '    lowest ratio against what they sit on (marks >= 3.0, track >= 1.3): '
                      + ', '.join(f'{k} {v}' for k, v in sorted(mmin.items())))
         return bad == 0, lines
     return specs, judge
@@ -473,7 +501,44 @@ def case_g03():
     return specs, judge
 
 
-CASES = {'K01': case_k01, 'K02': case_k02, 'K03': case_k03, 'G01': case_g01, 'G02': case_g02, 'G03': case_g03}
+# User-set mark colours are painted verbatim with the fill off, even where they fail 3:1 (one each per page, chosen
+# to sit almost on the page): a Card Signature custom colour in Automatic/Light/Dark, and a set Flare Colour under
+# Neon (scope flare), which repaints the signature and every no-verdict accent (C columns: tiles default to Neutral).
+LOWSET = {'light': '#dde6d5', 'dark': '#1c1c34'}
+
+
+def case_g04():
+    specs = {}
+    for d in ('grid', 'C'):
+        for pname, page, fg in PAGES:
+            low = LOWSET[pname]
+            for m in ('auto', 'light', 'dark'):
+                sig = {'cardSignature': {'show': True, 'autoColor': False, 'color': solid(low)}}
+                specs[f'{d}/{pname}/{m}/sig'] = spec(d, merge(mode_obj(m), sig, OFF), page=page, fg=fg)
+            flare = merge(mode_obj('neon'), {'codexTheme': {'neonColor': solid(low)}}, {'cardSignature': {'show': True}}, OFF)
+            specs[f'{d}/{pname}/neon/flare'] = spec(d, flare, page=page, fg=fg)
+
+    def judge(res):
+        lines, bad, n = [], 0, 0
+        for key, r in res.items():
+            d, pname = key.split('/')[0], key.split('/')[1]
+            want = rgb(LOWSET[pname])
+            # The colour of the border side each bracket draws (the mirrored corner has no top border).
+            if len(r['sigColors']) != r['brackets'] or not r['sigColors'] or any(c != want for c in r['sigColors']):
+                bad += 1
+                lines.append(f'    {key}: user-set signature colour not verbatim: {r["sigColors"][:2]} of {r["brackets"]} want {want}')
+            n += len(r['sigColors'])
+            if key.endswith('/flare') and d == 'C':
+                if not r['colFills'] or any(c != want for c in r['colFills']):
+                    bad += 1
+                    lines.append(f'    {key}: user-set Flare Colour columns not verbatim: {sorted(set(r["colFills"]))[:3]} want {want}')
+                n += len(r['colFills'])
+        lines.insert(0, f'    {n} user-set mark paints checked verbatim across {len(res)} fill-off renders')
+        return bad == 0, lines
+    return specs, judge
+
+
+CASES = {'K01': case_k01, 'K02': case_k02, 'K03': case_k03, 'G01': case_g01, 'G02': case_g02, 'G03': case_g03, 'G04': case_g04}
 
 
 def main():
