@@ -31,6 +31,7 @@ import { VisualFormattingSettingsModel, KwBackgroundSettings, textAlignFor, marg
 import { toRgba, compositeOver, contrastInk, contrastRatio, mutedInk } from "./shared/colorHelpers";
 import { Band, Theme, band, bandColor, accentToken } from "./shared/bandEngine";
 import { surfaceTokens, mix } from "./shared/designTokens";
+import { holdMarkContrast } from "./markContrast";
 import { makeCornerBrackets, CardSignatureHandle } from "./shared/cardSignature";
 import {
     resolveCodexTheme, neonColorFor, neonShadow, ResolvedCodexTheme, flareHexFor, forcedInk, forcedChrome } from "./shared/codexThemeSettings";
@@ -63,6 +64,9 @@ const TITLE_DEFAULT_INK = "#1a1a2e";
 // forcedChrome's `isDefault` off it: an untouched swatch takes the forced mode's
 // border token, one the author actually picked survives while it still separates.
 const BORDER_DEFAULT_HEX = "#8f8ab8";
+// Must match the DECLARED default of codexTheme.neonColor (src/shared/codexThemeSettings.ts): a Flare Colour
+// left at it is the mode default (a default mark); any other value is the report's own colour.
+const FLARE_DEFAULT_HEX = "#ac74da";
 
 interface CardData {
     label: string;
@@ -160,6 +164,8 @@ export class Visual implements IVisual {
     private fillOff = false;
     private markTheme: Theme = "light";
     private paletteFg = "";
+    /** A Flare Colour the report set (Neon, scope flare): a user colour, so never contrast-adjusted. */
+    private userFlareHex = "";
 
     /** Geographic tiles (#1138). Reset to false at the START of every update,
      *  before dispatch, so a Card grid render can never take the tile ring. */
@@ -344,6 +350,8 @@ export class Visual implements IVisual {
                 : codex;
             const theme: Theme = inkCodex.theme;
             this.markTheme = codex.theme;
+            this.userFlareHex = codex.neon && codex.neonScope === "flare" && /^#[0-9a-f]{6}$/i.test(codex.neonColor)
+                && codex.neonColor.toLowerCase() !== FLARE_DEFAULT_HEX ? codex.neonColor.toLowerCase() : "";
             this.wallSurfaceHex = this.isHighContrast
                 ? this.hcBackground
                 : inkCodex.surfaceHex;
@@ -381,8 +389,10 @@ export class Visual implements IVisual {
                 hcColor: this.hcForeground,
             });
             applyCardSignature(this.cornerSignature, this.formattingSettings.cardSignature, {
-                autoHex: neonColorFor(accentToken(this.markTheme), codex),
-                flareHex: flareHexFor(codex),
+                // Fill off: the default corner colour holds 3:1 on the page; a custom colour (Auto Color off,
+                // resolved inside the shared card) and a set Flare Colour are painted verbatim.
+                autoHex: this.markInk(neonColorFor(accentToken(this.markTheme), codex), [this.wallSurfaceHex]),
+                flareHex: (() => { const f = flareHexFor(codex); return f ? this.markInk(f, [this.wallSurfaceHex]) : f; })(),
                 hcActive: this.isHighContrast,
                 hcColor: this.hcForeground,
                 mirror: true,
@@ -728,7 +738,7 @@ export class Visual implements IVisual {
         // no-data cell is the same case in reverse: its muted token says
         // "absent", which the flare would also overwrite. The delta pill was
         // already exempt for the same reason.
-        const accentHex = (verdict || isEmpty) ? bandHex : neonColorFor(bandHex, codex);
+        const accentHex = this.markInk((verdict || isEmpty) ? bandHex : neonColorFor(bandHex, codex), [surf.card]);
         // Keyboard focus ring colour — a painted surface, so it takes the
         // system foreground slot under high contrast (NEXUS cycle-08 §9).
         const focusRing = hc ? this.hcForeground : accentToken(this.markTheme);
@@ -961,7 +971,7 @@ export class Visual implements IVisual {
                     seg.style.background = accentHex;
                     if (glow) seg.style.boxShadow = `0 0 5px ${toRgba(accentHex, glowPct)}`;
                 } else {
-                    seg.style.background = hc ? "transparent" : surf.track;
+                    seg.style.background = hc ? "transparent" : this.floorChrome(surf.track, surf.card);
                     if (hc) seg.style.border = `1px solid ${this.hcForeground}`;
                 }
                 strip.appendChild(seg);
@@ -1366,6 +1376,9 @@ export class Visual implements IVisual {
             direction: (dir === "upIsGood" || dir === "downIsGood" ? dir : "neutral") as TileDirection,
             highlightActive: this.highlightActive,
             guardInk: (userHex, modeDefaultHex, isDefault) => this.guardInk(userHex, modeDefaultHex, codex, isDefault),
+            markInk: (hex, behind) => this.markInk(hex, behind),
+            floorChrome: (token, behind) => this.floorChrome(token, behind),
+            pageHex: this.wallSurfaceHex,
             wallInk: ink,
             wallMuted: mutedInk(ink, this.wallSurfaceHex),
             border: { width: cellBorder ? cellBorder.width : (hc ? 2 : 1), hcWidth: cellBorder ? cellBorder.width : 2, color: borderColor, radius: cellBorder ? cellBorder.radius : null },
@@ -1536,8 +1549,13 @@ export class Visual implements IVisual {
      *  the wash is judged as it composites over the page and, under the suite's 1.3:1 chrome floor, replaced by
      *  the page mixed toward the wall ink until it reaches 1.35:1. */
     private defaultCellEdge(token: string): string {
+        return this.floorChrome(token, this.wallSurfaceHex);
+    }
+
+    /** The same 1.3:1 chrome floor against any backdrop (`page`): the bare page for a cell edge, the cell for
+     *  an unlit strip segment. Fill on: the token, as before. */
+    private floorChrome(token: string, page: string): string {
         if (!this.fillOff || this.isHighContrast) return token;
-        const page = this.wallSurfaceHex;
         const wash = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(token);
         const seen = wash ? compositeOver("#" + [wash[1], wash[2], wash[3]].map(v => Number(v).toString(16).padStart(2, "0")).join(""),
             (1 - Number(wash[4])) * 100, page) : token;
@@ -1549,6 +1567,15 @@ export class Visual implements IVisual {
             if (contrastRatio(edge, page) >= 1.35) break;
         }
         return edge;
+    }
+
+    /** A DEFAULT mark colour (accent, band, direction, flare default) with the fill off: held at >= 3:1 against
+     *  everything in `behind`, same hue (src/markContrast.ts). Fill on, high contrast, or a user-set Flare Colour:
+     *  the colour as given. User-set colours never reach this (custom signature colour, fx rules). */
+    private markInk(hex: string, behind: string[]): string {
+        if (!this.fillOff || this.isHighContrast) return hex;
+        if (this.userFlareHex && hex.toLowerCase() === this.userFlareHex) return hex;
+        return holdMarkContrast(hex, behind);
     }
 
     private wallInk(darkInk: string): string {

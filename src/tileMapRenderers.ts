@@ -95,6 +95,12 @@ export interface TileCtx {
     highlightActive: boolean;
     /** The forced-mode ink guard (shared forcedInk against ctx.codex), honouring Codex Theme > Keep report colours. */
     guardInk(userHex: string, modeDefaultHex: string, isDefault: boolean): string;
+    /** A default mark colour, held at >= 3:1 against `behind` when Show Background is off (else as given). */
+    markInk(hex: string, behind: string[]): string;
+    /** The 1.3:1 chrome floor against `behind` when Show Background is off (else the token). */
+    floorChrome(token: string, behind: string): string;
+    /** What the wall shows behind the tiles (the page when Show Background is off). */
+    pageHex: string;
     /** Wall-level inks (notices, key lines, overflow caption). */
     wallInk: string;
     wallMuted: string;
@@ -763,8 +769,10 @@ function drawA(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     // A reading that rounds to zero at the displayed precision is zero (#1138 S11).
     const v = reading == null ? null : shownNonZero(headlineOf(ctx, reading, undefined, cols)) ? reading : 0;
     // Zero has no sign: a zero (or blank, or text) latest takes the muted token.
-    const signInk = v == null || v === 0 ? surf.muted : directionColor(v, ctx.markTheme);
-    el.style.background = hc ? ctx.bg : mix(surf.card, surf.track, 0.6);
+    const tileBg = mix(surf.card, surf.track, 0.6);
+    // The sign edge borders the page outside and the tile inside: held against both (fill off only).
+    const signInk = ctx.markInk(v == null || v === 0 ? surf.muted : directionColor(v, ctx.markTheme), [ctx.pageHex, tileBg]);
+    el.style.background = hc ? ctx.bg : tileBg;
     if (hc) {
         el.style.borderColor = ctx.fg;
         // Zero has neither sign cue: a 1px solid outline, no glyph.
@@ -821,7 +829,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     const bandHex = hc ? ctx.fg : isEmpty ? surf.muted : verdict ? bandColor(verdict, ctx.markTheme) : accentToken(ctx.markTheme);
     const glow = !hc && theme === "dark" && !isEmpty;
     const glowPct = codex.neon ? codex.glow : 40;
-    const accentHex = (verdict || isEmpty) ? bandHex : neonColorFor(bandHex, codex);
+    const accentHex = ctx.markInk((verdict || isEmpty) ? bandHex : neonColorFor(bandHex, codex), [surf.card]);
     if (glow && codex.neon) out.baseShadow = neonShadow(accentHex, codex.glow);
 
     // Corner marks sit in the padding box: their outer radius is the tile's
@@ -926,7 +934,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
             const seg = document.createElement("span");
             if (s < lit) seg.style.background = accentHex;
             else {
-                seg.style.background = hc ? "transparent" : surf.track;
+                seg.style.background = hc ? "transparent" : ctx.floorChrome(surf.track, surf.card);
                 if (hc) seg.style.border = `1px solid ${ctx.fg}`;
             }
             strip.appendChild(seg);
@@ -936,7 +944,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     }
     if (ctx.showTrend && r.obs.length > 1) {
         const svg = trendSvg("kw-trend kw-trend-b");
-        if (drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : neonColorFor(accentToken(ctx.markTheme), codex), hc ? ctx.fg : surf.muted, hc)) keyState.zero = true;
+        if (drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : ctx.markInk(neonColorFor(accentToken(ctx.markTheme), codex), [surf.card]), hc ? ctx.fg : surf.muted, hc)) keyState.zero = true;
         keyState.trend = true;
         el.appendChild(svg);
         out.trend = svg;
@@ -948,7 +956,8 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
     out: { baseShadow: string; baseBorder: string; trend: SVGSVGElement | null }): void {
     const hc = ctx.hc;
     const surf = surfaceTokens(ctx.theme);
-    el.style.background = hc ? ctx.bg : mix(surf.card, surf.track, 0.45);
+    const colBg = mix(surf.card, surf.track, 0.45);
+    el.style.background = hc ? ctx.bg : colBg;
     const head = div("kw-head kw-tile-head", el);
     eyebrow(ctx, r, head);
     headlineEl(ctx, headline, isEmpty, head, "kw-tile-val-c");
@@ -963,11 +972,11 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
     const bw = step * 0.78;
     const half = 46;
     const denom = model.cDomain.denom;
-    const accent = hc ? ctx.fg : neonColorFor(accentToken(ctx.markTheme), ctx.codex);
+    const accent = hc ? ctx.fg : ctx.markInk(neonColorFor(accentToken(ctx.markTheme), ctx.codex), [colBg]);
     const inkFor = (v: number): string => {
         if (hc || ctx.direction === "neutral") return accent;
         const good = ctx.direction === "upIsGood" ? v >= 0 : v < 0;
-        return bandColor(good ? "success" : "danger", ctx.markTheme);
+        return ctx.markInk(bandColor(good ? "success" : "danger", ctx.markTheme), [colBg]);
     };
     // Up to four batched paths: {history, latest} x {ink}. One subpath per column.
     const paths = new Map<string, string>();
