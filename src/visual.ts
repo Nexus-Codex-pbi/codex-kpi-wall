@@ -1530,19 +1530,18 @@ export class Visual implements IVisual {
 
     // ─── Title / landing ───────────────────────────────────────
 
-    /** Keep report colours (suite roll 261116-fxb): the shared forcedInk guard, unless Codex Theme > Keep report
-     *  colours is on under a forced mode; then an explicitly set colour (static swatch or conditional-formatting
-     *  rule, hex or colour name: the two arrive on the same field) is painted as set. An untouched default still
+    /** Owner ruling 2026-11-21 (Keep report colours withdrawn): an explicitly set colour (static swatch or
+     *  conditional-formatting rule, hex or colour name) is painted as set in every mode; only an untouched default
      *  takes the mode's ink. Callers keep high contrast ahead of this. */
     private guardInk(userHex: string, modeDefaultHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string {
-        if (!isDefault && this.formattingSettings.codexTheme.keepsReportColours()) return userHex;
+        if (!isDefault) return userHex;
         return forcedInk(userHex, modeDefaultHex, codex, isDefault);
     }
 
-    /** The same opt-in through the chrome guard (forcedChrome): a set Card Border / Visual Border colour is kept
-     *  verbatim, exactly as Automatic paints it. */
+    /** The same ruling through the chrome guard (forcedChrome): a set Card Border / Visual Border colour is kept
+     *  verbatim in every mode, exactly as Automatic paints it. */
     private guardChrome(userHex: string, modeTokenHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string {
-        if (!isDefault && this.formattingSettings.codexTheme.keepsReportColours()) return userHex;
+        if (!isDefault) return userHex;
         return forcedChrome(userHex, modeTokenHex, codex, isDefault);
     }
 

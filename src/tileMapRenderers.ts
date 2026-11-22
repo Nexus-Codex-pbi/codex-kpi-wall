@@ -93,7 +93,7 @@ export interface TileCtx {
     showTrend: boolean;
     direction: TileDirection;
     highlightActive: boolean;
-    /** The forced-mode ink guard (shared forcedInk against ctx.codex), honouring Codex Theme > Keep report colours. */
+    /** The forced-mode ink guard: an explicitly set colour is drawn as set; an untouched default takes the mode ink. */
     guardInk(userHex: string, modeDefaultHex: string, isDefault: boolean): string;
     /** A default mark colour, held at >= 3:1 against `behind` when Show Background is off (else as given). */
     markInk(hex: string, behind: string[]): string;

@@ -384,11 +384,6 @@ class SubtitleStyleCard extends FormattingSettingsCard {
 // paints EACH card. Same five properties, same shared resolver — only the
 // object name and the pane label differ. OFF by default, so an untouched
 // report keeps the theme-token cell border and the 10px stylesheet radius.
-/** Keep report colours (suite roll 261116-fxb): the shared Codex Theme card extended in this repo, not in
- *  src/shared. A conditional-formatting rule result and a static swatch arrive on the same metadata.objects field,
- *  so the forced-mode guards (forcedInk, forcedChrome) cannot exempt a rule on their own; this opt-in keeps every
- *  colour the report set. Shown only when a mode is forced (the guards do nothing in Automatic). Absent or false =
- *  today's guards. */
 /** Suite roll 261116-fxb: the shared Background card plus a top-level Show Background toggle (default on = today).
  *  Extended here so src/shared stays untouched. Off: no Background fill and no Codex surface in any mode; the
  *  wall inks against the host page the way Automatic does. */
@@ -401,33 +396,17 @@ export class KwBackgroundSettings extends BackgroundSettings {
     topLevelSlice = this.show;
 }
 
+/** The shared Codex Theme card. Owner ruling 2026-11-21: no Keep report colours; a colour the author set is drawn
+ *  verbatim in every mode outside high contrast. */
 export class KwCodexThemeSettings extends CodexThemeSettings {
-    keepReportColours = new formattingSettings.ToggleSwitch({
-        name: "keepReportColours",
-        displayName: "Keep report colours",
-        description: "In Dark, Light and Neon modes, keep every colour set in this report (including conditional formatting) instead of replacing low-contrast ones",
-        value: false,
-    });
-
     slices: FormattingSettingsSlice[] = [
         this.mode,
         this.surfaceTransparency,
-        this.keepReportColours,
         this.neon,
         this.neonColor,
         this.neonScope,
         this.glowStrength,
     ];
-
-    reveal(): void {
-        super.reveal();
-        this.keepReportColours.visible = this.currentMode() !== "auto";
-    }
-
-    /** True when an explicitly set colour must be kept under a forced mode. */
-    keepsReportColours(): boolean {
-        return this.currentMode() !== "auto" && this.keepReportColours.value === true;
-    }
 }
 
 class CellBorderSettings extends BorderSettings {

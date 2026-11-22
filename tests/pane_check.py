@@ -26,7 +26,7 @@ REPO = HERE.parent
 # descriptors) are removed from BOTH models before comparing (main has none, so only this branch's model changes;
 # a card's top-level toggle is an object slot, not an array entry); everything else must still be identical. How
 # many models held each one is printed, so the filter is never silently idle.
-ADDED = [['codexTheme', 'keepReportColours'], ['background', 'show']]
+ADDED = [['background', 'show']]  # Keep report colours removed (owner ruling 2026-11-21)
 MODEL_JS = """([keep, added]) => {
   const m = KW.instances.host.visual.getFormattingModel();
   if (!keep) m.cards = (m.cards || []).filter(c => !/^(tileMap|contentPadding)-/.test(String(c.uid || '')));

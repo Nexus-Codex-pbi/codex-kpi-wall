@@ -93,9 +93,6 @@ check('no object removed', removed.length === 0, `[${removed}]`);
 // on main and deep-equal its literal here, inserted at the listed position (after `after`, or first), and once
 // they are taken out every pre-existing object must deep-equal main WITH main's property order.
 const ADDED_PROPS = [
-    { obj: 'codexTheme', prop: 'keepReportColours', after: 'surfaceTransparency', want: { displayName: 'Keep report colours',
-        description: 'In Dark, Light and Neon modes, keep every colour set in this report (including conditional formatting) instead of replacing low-contrast ones',
-        type: { bool: true } } },
     { obj: 'background', prop: 'show', after: null, want: { displayName: 'Show Background', type: { bool: true } } },
 ];
 const stripAdded = (k, o) => {
