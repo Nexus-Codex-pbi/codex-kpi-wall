@@ -1012,7 +1012,7 @@ export class Visual implements IVisual {
             if (key === "Enter" || key === " " || key === "Spacebar") {
                 e.preventDefault();
                 e.stopPropagation();
-                this.selectionManager.select(card.selectionId, e.ctrlKey || e.metaKey)
+                this.selectionManager.select(card.selectionId, e.ctrlKey || e.metaKey || e.shiftKey)
                     .then(selectionComplete);
             } else if (key === "ContextMenu" || (e.shiftKey && key === "F10")) {
                 e.preventDefault();
@@ -1051,7 +1051,7 @@ export class Visual implements IVisual {
             this.tooltipService.hide({ isTouchEvent: false, immediately: false });
         }, { signal });
         el.addEventListener("click", (e: MouseEvent) => {
-            const multi = e.ctrlKey || e.metaKey;
+            const multi = e.ctrlKey || e.metaKey || e.shiftKey;
             // The selection manager's answer is authoritative — the old
             // index bookkeeping re-derived it and drifted as soon as the rows
             // were sorted (NEXUS cycle-08 §2).
@@ -1442,7 +1442,7 @@ export class Visual implements IVisual {
             if (key === "Enter" || key === " " || key === "Spacebar") {
                 e.preventDefault();
                 e.stopPropagation();
-                this.selectionManager.select(w.regionId, e.ctrlKey || e.metaKey).then(selectionComplete);
+                this.selectionManager.select(w.regionId, e.ctrlKey || e.metaKey || e.shiftKey).then(selectionComplete);
             } else if (key === "ContextMenu" || (e.shiftKey && key === "F10")) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1488,7 +1488,7 @@ export class Visual implements IVisual {
         }, { signal });
         el.addEventListener("mouseleave", hide, { signal });
         el.addEventListener("click", (e: MouseEvent) => {
-            this.selectionManager.select(w.regionId, e.ctrlKey || e.metaKey).then(selectionComplete);
+            this.selectionManager.select(w.regionId, e.ctrlKey || e.metaKey || e.shiftKey).then(selectionComplete);
             e.stopPropagation();
         }, { signal });
     }

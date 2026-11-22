@@ -54,6 +54,8 @@
     box-sizing: border-box;
     overflow: hidden;
     cursor: pointer;
+    /* Shift+click adds to the selection: it must not also select the cards' text. */
+    user-select: none;
 }
 
 /* Visible keyboard focus (NEXUS cycle-08 §9). outline-color is set inline per
