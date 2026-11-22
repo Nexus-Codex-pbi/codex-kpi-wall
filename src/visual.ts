@@ -632,7 +632,9 @@ export class Visual implements IVisual {
      *  defect and this review says not to copy it. */
     private formatChange(cv: number, format: string | null): string {
         const abs = Math.abs(cv);
-        if (format) return formatModelNumber(abs, format, this.host.locale);
+        // A format whose positive section prints a literal "+" ("+0.0%;-0.0%")
+        // would read "▼ +7.0%": the arrow already carries the sign.
+        if (format) return formatModelNumber(abs, format, this.host.locale).replace(/^\+/, "");
         return `${(abs * 100).toFixed(1)}%`;
     }
 
