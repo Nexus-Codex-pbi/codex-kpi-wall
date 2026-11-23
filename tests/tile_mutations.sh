@@ -157,6 +157,7 @@ MT131-exact-text-grouped @@ src/tileMapRenderers.ts @@ if (places <= 20 && Numbe
 MT132-text-mode-zero-line @@ src/tileMapRenderers.ts @@ const zeroIn = zeroLine && lo <= 0 && hi >= 0; @@ const zeroIn = lo <= 0 && hi >= 0; @@ K05
 MT133-text-mode-computed-change-tip @@ src/tileMapRenderers.ts @@ } else if (ch.kind === "computed" && ch.latest && ch.previous && !textMode) { @@ } else if (ch.kind === "computed" && ch.latest && ch.previous) { @@ K06
 MT134-caption-big-keeps-format @@ src/tileMapRenderers.ts @@ return Math.abs(n) >= 1e15 && PLAIN_DIGIT_FORMAT.test(format ?? "") ? null : format; @@ return format; @@ K07
+MT135-too-small-never-compacts @@ src/tileMapRenderers.ts @@ if (!overflows(box)) return; @@ return; @@ K08
 EOF
 )
 

@@ -1475,6 +1475,30 @@ function renderTooSmall(ctx: TileCtx, wrap: HTMLDivElement): void {
     const p = div("kw-map-state-body", box);
     p.style.color = ctx.hc ? ctx.fg : ctx.wallMuted;
     p.textContent = ctx.text("TileMap_State_TooSmall");
+    // Never clipped text: where the heading and message do not fit the box's content area (inside its padding,
+    // clear of the corner accents at the visual's edges), the heading goes and the message takes its short
+    // wording, stepping down from 12px to no less than 8px only if that still does not fit. Fewer lines at a
+    // readable size first: a smaller full message at 160x100 still needs six lines. The full text stays in the
+    // box's title and screen-reader name.
+    if (!overflows(box)) return;
+    const full = `${h.textContent}. ${p.textContent}`;
+    box.setAttribute("title", full);
+    box.setAttribute("aria-label", full);
+    h.remove();
+    p.textContent = ctx.text("TileMap_State_TooSmallShort");
+    for (let px = 12; px > 8 && overflows(box); px--) p.style.fontSize = `${px - 1}px`;
+}
+
+/** Whether a box's text runs outside its content area (inside its padding): a child past the top or bottom, or a
+ *  word wider than the box. */
+function overflows(box: HTMLElement): boolean {
+    const r = box.getBoundingClientRect(), cs = getComputedStyle(box);
+    const top = r.top + box.clientTop + parseFloat(cs.paddingTop);
+    const bottom = r.top + box.clientTop + box.clientHeight - parseFloat(cs.paddingBottom);
+    return Array.from(box.children).some(c => {
+        const cr = c.getBoundingClientRect();
+        return cr.top < top - 0.5 || cr.bottom > bottom + 0.5 || c.scrollWidth > c.clientWidth + 0.5;
+    });
 }
 
 /** A vertical scroll cue (#1138 V3): an edge fade on the side with hidden

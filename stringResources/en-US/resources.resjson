@@ -59,6 +59,7 @@
     "TileMap_Key_B_Trend": "Each trend has its own scale; dashed line is zero.",
     "TileMap_Key_B_TrendNoZero": "Each trend has its own scale.",
     "TileMap_State_TooSmall": "The visual is too small to show the tile map. Enlarge it to see the regions.",
+    "TileMap_State_TooSmallShort": "Too small. Enlarge to see the regions.",
     "TileMap_Key_A_Short": "Outline: latest sign, not performance.",
     "TileMap_Key_B_Short": "Change vs previous period; own-scale trends.",
     "TileMap_Key_C_Short": "Full column = {M}.",

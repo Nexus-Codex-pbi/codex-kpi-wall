@@ -2505,6 +2505,54 @@ def k07(s, c):
     c.clean(m, 'auto')
 
 
+# The too-small state's text lines, its content area (inside the padding) and the corner accents' drawn arms (each
+# bracket's two border strokes; the 56x56 bracket box itself cannot be avoided at 120x80, its free middle is 8px).
+SMALL_JS = r"""
+() => { const box = document.querySelector('.kw-map-state'); if (!box) return null;
+  const rr = r => [r.left, r.top, r.right, r.bottom].map(v => Math.round(v * 10) / 10);
+  const lines = [];
+  for (const el of box.children) { const rg = document.createRange(); rg.selectNodeContents(el);
+    for (const r of rg.getClientRects()) if (r.width > 0.5) lines.push({ r: rr(r), px: parseFloat(getComputedStyle(el).fontSize) }); }
+  const b = box.getBoundingClientRect(), cs = getComputedStyle(box);
+  const content = [b.left + parseFloat(cs.paddingLeft), b.top + parseFloat(cs.paddingTop), b.right - parseFloat(cs.paddingRight), b.bottom - parseFloat(cs.paddingBottom)];
+  const arms = [];
+  for (const e of document.querySelectorAll('.codex-card-signature')) { const s = getComputedStyle(e); if (s.display === 'none') continue;
+    const r = e.getBoundingClientRect(), bt = parseFloat(s.borderTopWidth), bl = parseFloat(s.borderLeftWidth), bb = parseFloat(s.borderBottomWidth), br = parseFloat(s.borderRightWidth);
+    if (bt) arms.push([r.left, r.top, r.right, r.top + bt]); if (bl) arms.push([r.left, r.top, r.left + bl, r.bottom]);
+    if (bb) arms.push([r.left, r.bottom - bb, r.right, r.bottom]); if (br) arms.push([r.right - br, r.top, r.right, r.bottom]); }
+  const inside = (r, q) => r[0] >= q[0] - 0.5 && r[1] >= q[1] - 0.5 && r[2] <= q[2] + 0.5 && r[3] <= q[3] + 0.5;
+  const near = (r, a) => r[0] < a[2] + 4 && a[0] - 4 < r[2] && r[1] < a[3] + 4 && a[1] - 4 < r[3];
+  return { texts: Array.from(box.children).map(e => e.textContent), lines: lines.length, minPx: Math.min(...lines.map(l => l.px)),
+           outside: lines.filter(l => !inside(l.r, content)).map(l => l.r), onArm: lines.filter(l => arms.some(a => near(l.r, a))).map(l => l.r),
+           arms: arms.length, scrolls: box.scrollHeight > box.clientHeight + 1, title: box.getAttribute('title'), aria: box.getAttribute('aria-label') }; }
+"""
+K08_ROWS = [{'cardLabel': c, 'timeAxis': t, 'value': v} for c in ('SA', 'VIC', 'NSW', 'QLD', 'WA', 'TAS', 'NT', 'ACT') for t, v in ((1, 10), (2, 14))]
+
+
+@case('K08', 'Too-small state, never clipped: at 160x100, 120x80 and 200x120 (every style, light/dark/hc) every line of the message sits inside the state box content area, at least 4px clear of the corner accents\' drawn arms, at 8px or larger, with nothing to scroll; where heading and message do not fit, the short wording from resources with the full text in the title and screen-reader name; at 300x100 the full heading and message as before')
+def k08(s, c):
+    full = [S('TileMap_State_Heading'), S('TileMap_State_TooSmall')]
+    compact = 0
+    for L in 'ABC':
+        for theme in ('light', 'dark', 'hc'):
+            for vp in ((160, 100), (120, 80), (200, 120), (300, 100)):
+                what = f'{L} {theme} {vp[0]}x{vp[1]}'
+                m = s.mount(K08_ROWS, tile(STYLE[L]), theme=theme, vp=vp, types=NUM)
+                g = m.js(SMALL_JS)
+                c.true(g is not None, f'{what}: the too-small state is shown')
+                if g is None:
+                    continue
+                c.eq((g['outside'], g['onArm'], g['scrolls']), ([], [], False), f'{what}: every line inside the content area, clear of the accent arms ({g["arms"]}), nothing to scroll')
+                c.true(g['minPx'] >= 8, f'{what}: text at 8px or larger ({g["minPx"]})')
+                if vp == (300, 100):
+                    c.eq((g['texts'], g['title']), (full, None), f'{what}: the full heading and message, as before')
+                elif g['texts'] != full:
+                    compact += 1
+                    c.eq((g['texts'], g['title'], g['aria']), ([S('TileMap_State_TooSmallShort')], f'{full[0]}. {full[1]}', f'{full[0]}. {full[1]}'),
+                         f'{what}: the short wording, the full text in title and aria-label')
+                c.clean(m, what)
+    c.true(compact >= 18, f'the short wording was used at 160x100 and 120x80 in every style and theme ({compact} renders)')
+
 GEOM_JS = r"""
 () => { const m = document.querySelector('.kw-map'), root = document.querySelector('.codex-visual-root');
   return { mapScroll: m.scrollWidth, rootOver: root.scrollWidth - root.clientWidth, scroll: m.classList.contains('kw-map-scroll'),
