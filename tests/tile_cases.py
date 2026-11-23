@@ -2581,6 +2581,47 @@ def k08(s, c):
                 c.clean(m, what)
     c.true(compact >= 18, f'the short wording was used at 160x100 and 120x80 in every style and theme ({compact} renders)')
 
+# K10/K11 (owner Desktop 2026-11-23, Dev 47a2dcb): the owner's report page, as the sample binds it: the Card grid (no
+# Tile map), title on, corner brackets, measure "KW Value $" in "$#,0.00" with Revenue = 1.5E+308 and Pipeline = 1,234.5.
+# Labels and the other values are the ones Desktop drew. K07 asserted the Card grid's text only; Desktop drew it cut.
+OWNER_OBJECTS = {'titleSettings': {'showTitle': True, 'titleText': 'CODEX KPI WALL', 'titleAlign': 'center'},
+                 'kpiWall': {'accentStyle': 'cornerBracket'}, 'cardSignature': {'show': False}}
+OWNER_ROWS = [{'cardLabel': k, 'value': v} for k, v in (('Revenue', 1.5e308), ('Pipeline', 1234.5), ('New Logos', 41),
+              ('Active Customers', 8342), ('On-Time Delivery', 94), ('Support Tickets Closed', 187))]
+VALS_JS = r"""
+() => Array.from(document.querySelectorAll('.kw-card .kw-val')).map(e => ({ text: e.textContent,
+  cut: e.scrollWidth > e.clientWidth + 0.5, px: parseFloat(getComputedStyle(e).fontSize) }))
+"""
+
+
+@case('K10', 'A Card grid number is never ellipsized: the owner\'s page (Card grid, "$#,0.00", 1.5E+308) at 600x500, 560x500, 760x400 and 400x250, Value Format Text and Model format, light/dark: every headline whole; 1.5E+308 prints "$1.50E+308" (Text) or its exponent form (Model format) with the exponent whole, at 16px or larger; "$1,234.50" and the other values keep their text and the stylesheet\'s 42px; the tooltip keeps the full value')
+def k10(s, c):
+    for mode in ('text', 'auto'):
+        for theme in ('light', 'dark'):
+            # 560x500: the harness's fallback face is narrower than Desktop's Segoe UI Bold, so the owner's 600x500 cut
+            # ($1.50E+3…) shows here a few pixels narrower (base: 224px of text in a 213px box).
+            for vp in ((600, 500), (560, 500), (760, 400), (400, 250)):
+                what = f'{mode} {theme} {vp[0]}x{vp[1]}'
+                m = s.mount(OWNER_ROWS, dict(OWNER_OBJECTS, valueFormat={'valueFormatType': mode}), theme=theme, vp=vp,
+                            formats={'value': '$#,0.00'})
+                vals = m.js(VALS_JS)
+                c.eq([v['text'] for v in vals[1:]], ['$1,234.50', '$41.00', '$8,342.00', '$94.00', '$187.00'], f'{what}: the values that fit keep their text')
+                c.eq([v['px'] for v in vals[1:]], [42.0] * 5, f'{what}: the values that fit keep 42px')
+                c.eq([v['text'] for v in vals if v['cut']], [], f'{what}: no headline ellipsized')
+                c.true(vals and vals[0]['text'].endswith('E+308') and vals[0]['text'].startswith('$') and vals[0]['px'] >= 16,
+                       f'{what}: Revenue prints a whole exponent at 16px or larger ({vals[0] if vals else None})')
+                if mode == 'text':
+                    c.eq(vals[0]['text'], '$1.50E+308', f'{what}: Revenue text')
+                m.act('.kw-card', 0, 'focus')
+                items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items'])) if m.rx()['tooltipShows'] else {}
+                # The tooltip prints the headline's format (certified rule): the exponent under Text, every digit under
+                # Model format ($150,000,... 309 digits .00); either way the whole value, never an ellipsis.
+                c.true(any('E+308' in str(v) or (str(v).startswith('$150,000,000') and len(re.sub(r'[^0-9]', '', str(v))) >= 309
+                                                 and '…' not in str(v)) for v in items.values()),
+                       f'{what}: the tooltip carries the full value ({str(items)[:120]})')
+                c.clean(m, what)
+
+
 GEOM_JS = r"""
 () => { const m = document.querySelector('.kw-map'), root = document.querySelector('.codex-visual-root');
   return { mapScroll: m.scrollWidth, rootOver: root.scrollWidth - root.clientWidth, scroll: m.classList.contains('kw-map-scroll'),

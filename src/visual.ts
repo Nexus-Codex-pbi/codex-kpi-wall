@@ -38,10 +38,10 @@ import {
 import { applyCardSignature } from "./shared/cardSignatureSettings";
 import { applyBorder, resolveBorder, ResolvedBorder } from "./shared/borderSettings";
 import { LicenseGate } from "./shared/licensing";
-import { formatModelNumber } from "./shared/numberFormat";
+import { formatModelNumber, formatModelNumberInUnitsCompact } from "./shared/numberFormat";
 import { buildTileModel, TileModel, ChangeSource } from "./tileMap";
 import { TILE_LAYOUTS, AU_LAYOUT } from "./tileLayouts";
-import { renderTileMap, TileCtx, TileWire, TileDirection, tileStateOf, TILE_STATE_FULL, FALLBACK_PERCENT_FORMAT, fitNumberText, captionFormat } from "./tileMapRenderers";
+import { renderTileMap, TileCtx, TileWire, TileDirection, tileStateOf, TILE_STATE_FULL, FALLBACK_PERCENT_FORMAT, fitNumberText, captionFormat, currencyExponentFormat } from "./tileMapRenderers";
 
 /** Luminance theme pick off the shared Background card (suite idiom). */
 function themeFor(hex: string): Theme {
@@ -99,6 +99,20 @@ interface CardData {
     tooltipItems: VisualTooltipDataItem[];
 }
 
+/** K09: the smallest headline size a Card grid value steps down to before it changes its text. */
+const VALUE_MIN_PX = 16;
+
+/** An exponent-form number with one fraction digit fewer in its mantissa ("$1.50E+308" -> "$1.5E+308" ->
+ *  "$2E+308"), or null when it has none to drop or is not in exponent form. The exponent is kept whole. */
+function shorterMantissa(text: string): string | null {
+    const m = /^([^0-9]*)(\d)([.,])(\d+)(E[+-]?\d+.*)$/.exec(text);
+    if (!m) return null;
+    const keep = m[4].length - 1;
+    const v = Number(`${m[2]}.${m[4]}`).toFixed(keep);
+    if (Number(v) >= 10) return null;
+    return `${m[1]}${v.replace(".", m[3])}${m[5]}`;
+}
+
 export class Visual implements IVisual {
     private host: IVisualHost;
     private target: HTMLElement;
@@ -126,6 +140,8 @@ export class Visual implements IVisual {
     private selectedKeys = new Set<string>();
     /** The selection key of each rendered cell, in render order. */
     private cardKeys: string[] = [];
+    /** Card grid headlines that print a number: fitted after the grid is laid out (fitCardValues). */
+    private valueFits: Array<{ el: HTMLDivElement; n: number; format: string | null }> = [];
     /** Each rendered cell's OWN border colour, so deselecting can put it back
      *  instead of leaving the selection accent behind (NEXUS cycle-08 §3). */
     private cardBaseBorder: string[] = [];
@@ -442,8 +458,10 @@ export class Visual implements IVisual {
                 return;
             }
 
+            this.valueFits = [];
             this.renderGrid(cards, theme, inkCodex);
             if (this.padHost) this.fitGridInset(this.padHost);
+            this.fitCardValues();
             this.syncSelectionFromHost();
             if (focusedKey != null) {
                 const focusedCard = this.cardKeys.indexOf(focusedKey);
@@ -727,6 +745,53 @@ export class Visual implements IVisual {
         host.appendChild(grid);
     }
 
+    /** K09 (owner Desktop 2026-11-23): a Card grid headline that prints a number is never ellipsized ("$1.50E+3…" at
+     *  600x500). When it does not fit its card: the font steps down to VALUE_MIN_PX; then the number prints in compact
+     *  units ("$12.5K", or the exponent form from 1e15 up) at the card's size again, stepping down as before; then an
+     *  exponent's mantissa drops fraction digits, and only then the font goes below the minimum. The exponent is never
+     *  cut; the tooltip keeps the full text. A headline that fits is untouched. */
+    private fitCardValues(): void {
+        const fits = (el: HTMLElement): boolean => el.scrollWidth <= el.clientWidth + 0.5;
+        for (const { el, n, format } of this.valueFits) {
+            if (!el.isConnected || el.clientWidth <= 0 || fits(el)) continue;
+            const inline = el.style.fontSize;
+            const base = parseFloat(getComputedStyle(el).fontSize);
+            // From the card's own size (the Value font size the report set, or the stylesheet's), down to `floor`.
+            const step = (floor: number): void => {
+                el.style.fontSize = inline;
+                if (fits(el)) return;
+                const size = Math.max(floor, Math.min(base - 1, Math.floor(base * el.clientWidth / el.scrollWidth)));
+                el.style.fontSize = `${size}px`;
+                for (let px = size - 1; px >= floor && !fits(el); px--) el.style.fontSize = `${px}px`;
+            };
+            step(VALUE_MIN_PX);
+            if (fits(el)) continue;
+            const compact = this.compactValueText(n, format);
+            if (compact && compact !== el.textContent) { el.textContent = compact; step(VALUE_MIN_PX); }
+            for (let text = shorterMantissa(el.textContent || ""); !fits(el) && text; text = shorterMantissa(text)) {
+                el.textContent = text;
+                step(VALUE_MIN_PX);
+            }
+            if (!fits(el) && /E[+-]?\d/.test(el.textContent || "")) step(1);
+        }
+    }
+
+    /** The compact form of a headline number: display units by magnitude (K/M/B/T) through the shared formatter's
+     *  in-chart form, or from 1e15 up the exponent form (a currency format keeps its symbol and decimals). */
+    private compactValueText(n: number, format: string | null): string | null {
+        const type = this.valueFormatType();
+        if (type !== "auto" && type !== "text") return null;
+        const locale = this.host?.locale;
+        const abs = Math.abs(n);
+        if (abs >= 1e15) {
+            const cap = captionFormat(n, format);
+            const expFmt = cap !== format ? cap : (format ? currencyExponentFormat(format) : null) ?? "0.##E+0";
+            return formatModelNumber(n, expFmt, locale);
+        }
+        const unit = abs >= 1e12 ? [1e12, "T"] : abs >= 1e9 ? [1e9, "B"] : abs >= 1e6 ? [1e6, "M"] : abs >= 1e3 ? [1e3, "K"] : null;
+        return unit ? formatModelNumberInUnitsCompact(n, format, unit[0] as number, unit[1] as string, locale) : null;
+    }
+
     private renderCard(card: CardData, index: number, theme: Theme, codex: ResolvedCodexTheme): HTMLDivElement {
         const kw = this.formattingSettings.kpiWall;
         const vs = this.formattingSettings.valueStyle;
@@ -935,6 +1000,8 @@ export class Visual implements IVisual {
         // content and defeat the stylesheet's ellipsis on a narrow cell.
         val.style.textAlign = textAlignFor(String(this.formattingSettings.valueFormat.valueAlign?.value ?? "left"));
         el.appendChild(val);
+        const rawNumber = textMode ? (this.highlightActive && card.highlight != null ? card.highlight : card.rawValue) : reading;
+        if (typeof rawNumber === "number" && isFinite(rawNumber)) this.valueFits.push({ el: val, n: rawNumber, format: card.valueFormat });
 
         // Foot: the comparison pill + target line + quantised strip.
         //
