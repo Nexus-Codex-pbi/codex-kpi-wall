@@ -165,6 +165,7 @@ MT139-grid-never-too-small @@ src/visual.ts @@ return r.right > right + 0.5 || h
 MT140-grid-too-small-padding-never-gives-way @@ src/visual.ts @@ if (overflows(box)) box.style.padding = "4px 6px"; @@ /* MT140 removed */ @@ K11
 MT141-bookmark-restore-matched-by-getKey @@ src/visual.ts @@ return !!id && this.selectedIds.some(s => id.equals(s)); @@ return !!id && this.selectedIds.some(s => id.getKey() === s.getKey()); @@ BK1
 MT142-grid-too-small-content-padding-never-yields @@ src/visual.ts @@ for (const k of [0.75, 0.5, 0.25, 0]) { @@ for (const k of [] as number[]) { @@ K11
+MT143-tile-too-small-content-padding-never-yields @@ src/visual.ts @@ for (const q of [0.75, 0.5, 0.25]) { draw( @@ for (const q of [] as number[]) { draw( @@ K08
 EOF
 )
 

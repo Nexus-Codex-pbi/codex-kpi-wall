@@ -91,3 +91,9 @@ about the product, not about the baseline.
   inside its box and nothing scrolls: the padding gives way (proportionally, rounded down) before the wording or the
   text size does. After 0bec609 put the message inside the padding, 160x100 cut its first line at the top of the box.
   Mutant MT142 (`tile_mutations.sh`) stops the padding yielding.
+- **K08 with Content padding 32.** At 160x100, 120x80 and 200x120 (A/B/C, light/dark/hc, title on and off) the tile
+  map's too-small message is whole inside its box, clear of the accent arms, at 8px or larger: the padding gives way
+  (24, 16, 8) before the wording or the text size does, and where none holds it the state draws as with Content padding
+  off (under `.kw-pad` the box has no clearance of its own, so padding 0 ran the text under the corner accents). At
+  e25070f 27 renders fail (title on at 160x100: the first line cut at the top of the box; 120x80 everywhere). At
+  200x120 A and C lay out a map row once the padding yields, so there the map draws. Mutant MT143 stops the yield.

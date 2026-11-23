@@ -1459,17 +1459,32 @@ export class Visual implements IVisual {
         const full = draw(F, F);
         if (full === TILE_STATE_FULL) return;
         const zero = draw(0, 0);
-        if (full === zero) { draw(F, F); return; }
         let v = F, h = F;
-        let lo = 0, hi = F;
-        const vertical = draw(0, F) === zero;
-        if (!vertical) v = 0;
-        while (hi - lo > 1) {
-            const mid = (lo + hi) >> 1;
-            if ((vertical ? draw(mid, F) : draw(0, mid)) === zero) lo = mid; else hi = mid;
+        if (full !== zero) {
+            let lo = 0, hi = F;
+            const vertical = draw(0, F) === zero;
+            if (!vertical) v = 0;
+            while (hi - lo > 1) {
+                const mid = (lo + hi) >> 1;
+                if ((vertical ? draw(mid, F) : draw(0, mid)) === zero) lo = mid; else hi = mid;
+            }
+            if (vertical) v = lo; else h = lo;
         }
-        if (vertical) v = lo; else h = lo;
         draw(v, h);
+        // desk9: the too-small state box, as the Card grid's (e25070f): the padding gives way (each side
+        // proportionally, rounded down) before the wording or the text size does; at 160x100 with padding 32 its first
+        // line was cut at the top of the box. A box that took the short wording (title set) or still overflows yields.
+        // Where none of the steps holds it, the state draws as with Content padding off (the box and title keep their
+        // own clearance from the edges and corner accents; under .kw-pad they have none).
+        const cut = (): boolean => {
+            const box = wrap.querySelector<HTMLElement>(".kw-map-state");
+            return !!box && (box.hasAttribute("title") || overflows(box));
+        };
+        if (!cut()) return;
+        for (const q of [0.75, 0.5, 0.25]) { draw(Math.floor(v * q), Math.floor(h * q)); if (!cut()) return; }
+        wrap.classList.remove("kw-pad");
+        draw(0, 0);
+        wrap.style.padding = "";
     }
 
     /** A stated configuration problem: resource-backed text, never an accidental

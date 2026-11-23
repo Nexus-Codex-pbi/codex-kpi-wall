@@ -2589,7 +2589,7 @@ SMALL_JS = r"""
 K08_ROWS = [{'cardLabel': c, 'timeAxis': t, 'value': v} for c in ('SA', 'VIC', 'NSW', 'QLD', 'WA', 'TAS', 'NT', 'ACT') for t, v in ((1, 10), (2, 14))]
 
 
-@case('K08', 'Too-small state, never clipped: at 160x100, 120x80 and 200x120 (every style, light/dark/hc) every line of the message sits inside the state box content area, at least 4px clear of the corner accents\' drawn arms, at 8px or larger, with nothing to scroll; where heading and message do not fit, the short wording from resources with the full text in the title and screen-reader name; at 300x100 the full heading and message as before')
+@case('K08', 'Too-small state, never clipped: at 160x100, 120x80 and 200x120 (every style, light/dark/hc) every line of the message sits inside the state box content area, at least 4px clear of the corner accents\' drawn arms, at 8px or larger, with nothing to scroll; where heading and message do not fit, the short wording from resources with the full text in the title and screen-reader name; at 300x100 the full heading and message as before; with Content padding 32 at 160x100, 120x80 and 200x120 the padding gives way before the message is cut')
 def k08(s, c):
     full = [S('TileMap_State_Heading'), S('TileMap_State_TooSmall')]
     compact = 0
@@ -2612,6 +2612,34 @@ def k08(s, c):
                          f'{what}: the short wording, the full text in title and aria-label')
                 c.clean(m, what)
     c.true(compact >= 18, f'the short wording was used at 160x100 and 120x80 in every style and theme ({compact} renders)')
+    # desk9: Content padding 32 at the too-small sizes (the Card grid's e25070f rule): the padding gives way before the
+    # message is cut (at 160x100 its first line was cut at the top of the box); every line inside the content area,
+    # clear of the accent arms, at 8px or larger, nothing to scroll; the short wording keeps the full text in title/aria.
+    # Title on and off (the owner's shot had the title on). At 200x120 A and C lay out a map row once the padding
+    # yields (the starvation rule), so there the map may draw instead.
+    for title in (False, True):
+        for L in 'ABC':
+            for theme in ('light', 'dark', 'hc'):
+                for vp in ((160, 100), (120, 80), (200, 120)):
+                    what = f'padding 32 title={int(title)} {L} {theme} {vp[0]}x{vp[1]}'
+                    objects = dict(tile(STYLE[L]), **pad(32, 32, 32, 32))
+                    if title:
+                        objects['titleSettings'] = {'showTitle': True, 'titleText': 'Regional KPIs'}
+                    m = s.mount(K08_ROWS, objects, theme=theme, vp=vp, types=NUM)
+                    g = m.js(SMALL_JS)
+                    if g is None and vp == (200, 120):
+                        c.true(len(m.tiles()) > 0, f'{what}: no state box, so the map draws')
+                        c.clean(m, what)
+                        continue
+                    c.true(g is not None, f'{what}: the too-small state is shown')
+                    if g is None:
+                        continue
+                    c.eq((g['outside'], g['onArm'], g['scrolls']), ([], [], False), f'{what}: every line inside the content area, clear of the accent arms ({g["arms"]}), nothing to scroll')
+                    c.true(g['minPx'] >= 8, f'{what}: text at 8px or larger ({g["minPx"]})')
+                    if g['texts'] != full:
+                        c.eq((g['texts'], g['title'], g['aria']), ([S('TileMap_State_TooSmallShort')], f'{full[0]}. {full[1]}', f'{full[0]}. {full[1]}'),
+                             f'{what}: the short wording, the full text in title and aria-label')
+                    c.clean(m, what)
 
 # K10/K11 (owner Desktop 2026-11-23, Dev 47a2dcb): the owner's report page, as the sample binds it: the Card grid (no
 # Tile map), title on, corner brackets, measure "KW Value $" in "$#,0.00" with Revenue = 1.5E+308 and Pipeline = 1,234.5.
