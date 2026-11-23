@@ -11,11 +11,15 @@
 # Prints "CONTROL <variant>: N/M identical" and, on the default run, the pane check (tests/pane_check.py:
 # formatting models vs main's, Tile map card excluded). Exit 0 identical, 1 differs, 2 build or harness error
 # (a harness error is never reported as "identical").
-# Usage: bash tests/control.sh [variant ...]   (default: absent grid bogus hidden)
+#   --expected FILE   (tests/control_register.json) the cases FILE lists under "cases" must differ, every other
+#                     case must stay identical (registered changes, each with its commit and release note)
+# Usage: bash tests/control.sh [--expected FILE] [variant ...]   (default: absent grid bogus hidden)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export KW_OUT="${KW_OUT:-/tmp/kw-tilemap-harness}"
 mkdir -p "$KW_OUT"
+EXPECTED=()
+if [ "${1:-}" = "--expected" ]; then EXPECTED=(--expected "$2"); shift 2; fi
 VARIANTS=("$@"); [ ${#VARIANTS[@]} -eq 0 ] && VARIANTS=(absent grid bogus hidden)
 node "$HERE/build.cjs" > "$KW_OUT/build.log" 2>&1 || { cat "$KW_OUT/build.log"; echo "CONTROL: build failed"; exit 2; }
 echo "CONTROL source: $(git -C "$HERE/.." rev-parse --short HEAD) worktree-dirty-src=$( [ -n "$(git -C "$HERE/.." status --porcelain -- src capabilities.json style stringResources)" ] && echo yes || echo no)"
@@ -35,7 +39,7 @@ for v in "${VARIANTS[@]}"; do
   rm -rf "$KW_OUT/control-$v"
   python3 "$HERE/render.py" --out "$KW_OUT/control-$v" --overlay "$overlay" > "$KW_OUT/control-$v.log" 2>&1 \
     || { cat "$KW_OUT/control-$v.log"; echo "CONTROL $v: render harness failed"; exit 2; }
-  python3 "$HERE/compare.py" "$HERE/baselines" "$KW_OUT/control-$v" "CONTROL $v"
+  python3 "$HERE/compare.py" "$HERE/baselines" "$KW_OUT/control-$v" "CONTROL $v" "${EXPECTED[@]}"
   rc=$?
   [ $rc -eq 2 ] && exit 2
   [ $rc -ne 0 ] && status=1

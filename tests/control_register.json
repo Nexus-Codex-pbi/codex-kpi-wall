@@ -1,0 +1,245 @@
+{
+ "_about": "KPI Wall legacy-control register: every case listed must DIFFER from baselines/ (main 857262a) and every other case must stay identical (bash tests/control.sh --expected tests/control_register.json). Each entry names its class (browser = not a defect; owner-ruled / registered = a deliberate change with its release note), the commit that moved it, and the note. Never re-record baselines/ to clear one.",
+ "cases": {
+  "bg-transparency__dark__narrow": {
+   "class": "browser",
+   "commit": "none (Chrome 152 baseline vs current Chrome)",
+   "note": "color-mix() serialisation only (\"transparent\" now prints \"transparent 45%\"): DOM text, PNG identical; not a defect, no release note"
+  },
+  "bg-transparency__dark__wide": {
+   "class": "browser",
+   "commit": "none (Chrome 152 baseline vs current Chrome)",
+   "note": "color-mix() serialisation only (\"transparent\" now prints \"transparent 45%\"): DOM text, PNG identical; not a defect, no release note"
+  },
+  "bg-transparency__light__narrow": {
+   "class": "browser",
+   "commit": "none (Chrome 152 baseline vs current Chrome)",
+   "note": "color-mix() serialisation only (\"transparent\" now prints \"transparent 45%\"): DOM text, PNG identical; not a defect, no release note"
+  },
+  "bg-transparency__light__wide": {
+   "class": "browser",
+   "commit": "none (Chrome 152 baseline vs current Chrome)",
+   "note": "color-mix() serialisation only (\"transparent\" now prints \"transparent 45%\"): DOM text, PNG identical; not a defect, no release note"
+  },
+  "change-fmt__dark__narrow": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e); pill restored by 6b9706b",
+   "note": "tooltip prints the change format's own literal \"+\" (\"+18.0%\" under \"+0.0%;-0.0%;0.0%\"), as Power BI prints it (every number through the shared formatter)"
+  },
+  "change-fmt__dark__wide": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e); pill restored by 6b9706b",
+   "note": "tooltip prints the change format's own literal \"+\" (\"+18.0%\" under \"+0.0%;-0.0%;0.0%\"), as Power BI prints it (every number through the shared formatter)"
+  },
+  "change-fmt__hc__narrow": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e); pill restored by 6b9706b",
+   "note": "tooltip prints the change format's own literal \"+\" (\"+18.0%\" under \"+0.0%;-0.0%;0.0%\"), as Power BI prints it (every number through the shared formatter)"
+  },
+  "change-fmt__hc__wide": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e); pill restored by 6b9706b",
+   "note": "tooltip prints the change format's own literal \"+\" (\"+18.0%\" under \"+0.0%;-0.0%;0.0%\"), as Power BI prints it (every number through the shared formatter)"
+  },
+  "change-fmt__light__narrow": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e); pill restored by 6b9706b",
+   "note": "tooltip prints the change format's own literal \"+\" (\"+18.0%\" under \"+0.0%;-0.0%;0.0%\"), as Power BI prints it (every number through the shared formatter)"
+  },
+  "change-fmt__light__wide": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e); pill restored by 6b9706b",
+   "note": "tooltip prints the change format's own literal \"+\" (\"+18.0%\" under \"+0.0%;-0.0%;0.0%\"), as Power BI prints it (every number through the shared formatter)"
+  },
+  "fmt-currency-eur-2dp__dark__narrow": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-currency-eur-2dp__dark__wide": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-currency-eur-2dp__hc__narrow": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-currency-eur-2dp__hc__wide": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-currency-eur-2dp__light__narrow": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-currency-eur-2dp__light__wide": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-currency-negative__dark__narrow": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e); moved again by 2569fbc",
+   "note": "tooltip: no format string prints a plain ungrouped number (\"-1234.5\", owner: no comma by default); after 2569fbc the tooltip prints the drawn headline \"-$1,234.50\" (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-currency-negative__dark__wide": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e); moved again by 2569fbc",
+   "note": "tooltip: no format string prints a plain ungrouped number (\"-1234.5\", owner: no comma by default); after 2569fbc the tooltip prints the drawn headline \"-$1,234.50\" (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-currency-negative__hc__narrow": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e); moved again by 2569fbc",
+   "note": "tooltip: no format string prints a plain ungrouped number (\"-1234.5\", owner: no comma by default); after 2569fbc the tooltip prints the drawn headline \"-$1,234.50\" (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-currency-negative__hc__wide": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e); moved again by 2569fbc",
+   "note": "tooltip: no format string prints a plain ungrouped number (\"-1234.5\", owner: no comma by default); after 2569fbc the tooltip prints the drawn headline \"-$1,234.50\" (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-currency-negative__light__narrow": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e); moved again by 2569fbc",
+   "note": "tooltip: no format string prints a plain ungrouped number (\"-1234.5\", owner: no comma by default); after 2569fbc the tooltip prints the drawn headline \"-$1,234.50\" (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-currency-negative__light__wide": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e); moved again by 2569fbc",
+   "note": "tooltip: no format string prints a plain ungrouped number (\"-1234.5\", owner: no comma by default); after 2569fbc the tooltip prints the drawn headline \"-$1,234.50\" (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-number-2dp__dark__narrow": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-number-2dp__dark__wide": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-number-2dp__hc__narrow": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-number-2dp__hc__wide": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-number-2dp__light__narrow": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-number-2dp__light__wide": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-percent-1dp__dark__narrow": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-percent-1dp__dark__wide": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-percent-1dp__hc__narrow": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-percent-1dp__hc__wide": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-percent-1dp__light__narrow": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "fmt-percent-1dp__light__wide": {
+   "class": "registered",
+   "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
+   "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "parser-battery__dark__narrow": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e) + f03ad82 (pill)",
+   "note": "no format prints a plain ungrouped number (\"1000000000000\"); a huge value prints \"1.798E+308\" as Power BI does; the pill reads \"1.79E309%\" (was \"Infinity%\"; CHANGELOG fallback-percentage line)"
+  },
+  "parser-battery__dark__wide": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e) + f03ad82 (pill)",
+   "note": "no format prints a plain ungrouped number (\"1000000000000\"); a huge value prints \"1.798E+308\" as Power BI does; the pill reads \"1.79E309%\" (was \"Infinity%\"; CHANGELOG fallback-percentage line)"
+  },
+  "parser-battery__hc__narrow": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e) + f03ad82 (pill)",
+   "note": "no format prints a plain ungrouped number (\"1000000000000\"); a huge value prints \"1.798E+308\" as Power BI does; the pill reads \"1.79E309%\" (was \"Infinity%\"; CHANGELOG fallback-percentage line)"
+  },
+  "parser-battery__hc__wide": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e) + f03ad82 (pill)",
+   "note": "no format prints a plain ungrouped number (\"1000000000000\"); a huge value prints \"1.798E+308\" as Power BI does; the pill reads \"1.79E309%\" (was \"Infinity%\"; CHANGELOG fallback-percentage line)"
+  },
+  "parser-battery__light__narrow": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e) + f03ad82 (pill)",
+   "note": "no format prints a plain ungrouped number (\"1000000000000\"); a huge value prints \"1.798E+308\" as Power BI does; the pill reads \"1.79E309%\" (was \"Infinity%\"; CHANGELOG fallback-percentage line)"
+  },
+  "parser-battery__light__wide": {
+   "class": "owner-ruled",
+   "commit": "ffcec04 (shared e17dc45e) + f03ad82 (pill)",
+   "note": "no format prints a plain ungrouped number (\"1000000000000\"); a huge value prints \"1.798E+308\" as Power BI does; the pill reads \"1.79E309%\" (was \"Infinity%\"; CHANGELOG fallback-percentage line)"
+  },
+  "theme-dark__dark__narrow": {
+   "class": "browser",
+   "commit": "none (Chrome 152 baseline vs current Chrome)",
+   "note": "color-mix() serialisation only (\"transparent\" now prints \"transparent 45%\"): DOM text, PNG identical; not a defect, no release note"
+  },
+  "theme-dark__dark__wide": {
+   "class": "browser",
+   "commit": "none (Chrome 152 baseline vs current Chrome)",
+   "note": "color-mix() serialisation only (\"transparent\" now prints \"transparent 45%\"): DOM text, PNG identical; not a defect, no release note"
+  },
+  "theme-dark__light__narrow": {
+   "class": "browser",
+   "commit": "none (Chrome 152 baseline vs current Chrome)",
+   "note": "color-mix() serialisation only (\"transparent\" now prints \"transparent 45%\"): DOM text, PNG identical; not a defect, no release note"
+  },
+  "theme-dark__light__wide": {
+   "class": "browser",
+   "commit": "none (Chrome 152 baseline vs current Chrome)",
+   "note": "color-mix() serialisation only (\"transparent\" now prints \"transparent 45%\"): DOM text, PNG identical; not a defect, no release note"
+  },
+  "theme-neon__dark__narrow": {
+   "class": "browser",
+   "commit": "none (Chrome 152 baseline vs current Chrome)",
+   "note": "color-mix() serialisation only (\"transparent\" now prints \"transparent 45%\"): DOM text, PNG identical; not a defect, no release note"
+  },
+  "theme-neon__dark__wide": {
+   "class": "browser",
+   "commit": "none (Chrome 152 baseline vs current Chrome)",
+   "note": "color-mix() serialisation only (\"transparent\" now prints \"transparent 45%\"): DOM text, PNG identical; not a defect, no release note"
+  },
+  "theme-neon__light__narrow": {
+   "class": "browser",
+   "commit": "none (Chrome 152 baseline vs current Chrome)",
+   "note": "color-mix() serialisation only (\"transparent\" now prints \"transparent 45%\"): DOM text, PNG identical; not a defect, no release note"
+  },
+  "theme-neon__light__wide": {
+   "class": "browser",
+   "commit": "none (Chrome 152 baseline vs current Chrome)",
+   "note": "color-mix() serialisation only (\"transparent\" now prints \"transparent 45%\"): DOM text, PNG identical; not a defect, no release note"
+  }
+ }
+}
