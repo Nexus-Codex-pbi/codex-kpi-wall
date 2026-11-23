@@ -78,3 +78,12 @@ about the product, not about the baseline.
   and flipped to a mode ink that reads otherwise; the case also requires texts where the tile and the card surface
   give different verdicts (it fails at 6adcbe6). The Card grid is rendered and its wrong texts counted, not judged
   (its cards share the defect; needs a ruling). Mutant MK6 (`fxbg_mutations.sh`) puts the card-surface judge back.
+
+
+## desk8 (2026-11-24)
+
+- **K04 judges the Card grid too.** The card label, headline and subtitle are judged against the card's own fill
+  (surf.card), as the tiles are against theirs: kept as set exactly when the set colour reads >= 4.5:1 there, else
+  flipped to a mode ink that reads. At 91b1521 the grid texts were judged against the wall surface (the page showing
+  through under Surface transparency), so a #101018 headline stayed on a dark card; K04 fails there. Mutant MK7
+  (`fxbg_mutations.sh`) puts the wall-surface judge back on the grid headline.

@@ -394,11 +394,12 @@ MODES = ['auto', 'light', 'dark', 'neon']
 # part ways when the forced surface is see-through (Surface transparency 100 shows the page behind) while the tile
 # keeps its opaque mode fill: forced Dark over a light page paints dark tiles on a light surface, forced Light over a
 # dark page light tiles on a dark surface. Tile texts whose set colour reads >= 4.5:1 on the tile are kept as set,
-# the others flipped to a mode ink that reads; the opaque surface (transparency 0) is the in-between control. The
-# Card grid is rendered and reported (its cards share the defect, recorded under "needs a ruling"), not judged.
+# the others flipped to a mode ink that reads; the opaque surface (transparency 0) is the in-between control.
+# desk8: the Card grid is judged the same way against the card's own fill (label, headline, subtitle); it was only
+# reported (66 texts wrong at 91b1521).
 K04_SCENES = [('dark', LIGHT_PAGE, None), ('light', DARK_PAGE, DARK_FG)]
 K04_INKS = ['#101018', '#f4f4f4', '#ff8c00']
-TILE_TEXT = ('kw-eye', 'kw-tile-val', 'kw-sub')
+TILE_TEXT = ('kw-eye', 'kw-tile-val', 'kw-val', 'kw-sub')
 
 
 def case_k04():
@@ -411,7 +412,7 @@ def case_k04():
                                                      page=page, fg=fg)
 
     def judge(res):
-        lines, bad, kept, flipped, apart, grid_wrong = [], 0, 0, 0, 0, 0
+        lines, bad, kept, flipped, apart, grid_wrong, grid_judged = [], 0, 0, 0, 0, 0, 0
         for d in ('grid', 'A', 'B', 'C'):
             for m, page, fg in K04_SCENES:
                 for t in (100, 0):
@@ -431,7 +432,7 @@ def case_k04():
                             wrong = should_keep != is_kept or (not is_kept and x['ratio'] < 4.5)
                             if d == 'grid':
                                 grid_wrong += int(wrong)
-                                continue
+                                grid_judged += 1
                             if should_keep != is_kept:
                                 bad += 1
                                 lines.append(f'    {d} {m} t{t} {c}: "{x["text"]}" ({x["cls"]}) painted {x["color"]} on {x["on"]}; '
@@ -441,12 +442,13 @@ def case_k04():
                                 lines.append(f'    {d} {m} t{t} {c}: "{x["text"]}" flipped to {x["color"]} at {x["ratio"]}:1 < 4.5')
                             kept += int(is_kept)
                             flipped += int(not is_kept)
-        if kept == 0 or flipped == 0 or apart == 0:
+        if kept == 0 or flipped == 0 or apart == 0 or grid_judged == 0:
             bad += 1
-            lines.append(f'    sensitivity: kept {kept}, flipped {flipped}, tile-vs-surface verdicts apart {apart}; all must be non-zero')
+            lines.append(f'    sensitivity: kept {kept}, flipped {flipped}, tile-vs-surface verdicts apart {apart}, Card grid texts '
+                         f'judged {grid_judged}; all must be non-zero')
         lines = lines[:30] + ([f'    ... {len(lines) - 30} more'] if len(lines) > 30 else [])
-        lines.insert(0, f'    tiles: {kept} author text paints kept as set, {flipped} flipped; {apart} texts (all displays) where the '
-                        f'tile and the card surface give different verdicts; Card grid (reported, not judged): {grid_wrong} texts wrong')
+        lines.insert(0, f'    tiles and cards: {kept} author text paints kept as set, {flipped} flipped; {apart} texts (all displays) where the '
+                        f'tile/card fill and the card surface give different verdicts; Card grid: {grid_judged} texts judged, {grid_wrong} wrong')
         return bad == 0, lines
     return specs, judge
 

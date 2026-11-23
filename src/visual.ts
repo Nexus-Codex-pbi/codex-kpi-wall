@@ -1009,9 +1009,12 @@ export class Visual implements IVisual {
         // while it still reads on that mode's surface; a blank swatch (the
         // declared default, "automatic") always takes the mode token. Auto is
         // the pane value verbatim, exactly as before.
+        // desk8: "that mode's surface" is the card's own fill (surf.card), as
+        // 0a46531 did for tiles; codex.surfaceHex is the page showing through
+        // under Surface transparency, so #101018 stayed on a dark card.
         const labelInk = ls.color.value?.value ?? "";
         eye.style.color = hc ? this.hcForeground
-            : this.guardInk(labelInk, surf.muted, codex, !labelInk);
+            : this.guardInk(labelInk, surf.muted, codex, !labelInk, surf.card);
         const labelMargins = marginsFor(String(ls.labelAlign?.value ?? "left"));
         eye.style.marginLeft = labelMargins.left;
         eye.style.marginRight = labelMargins.right;
@@ -1061,7 +1064,7 @@ export class Visual implements IVisual {
         this.applyTypography(val, vs, { on: "700", off: "500" });
         const valueInk = vs.color.value?.value ?? "";
         val.style.color = hc ? this.hcForeground
-            : this.guardInk(valueInk, surf.text, codex, !valueInk);
+            : this.guardInk(valueInk, surf.text, codex, !valueInk, surf.card);
         // Neon: the headline flares in its own ink (or the flare colour when
         // scoped to it) — the pilot's rule. Nothing smaller than the headline
         // glows, and never under high contrast.
@@ -1140,7 +1143,7 @@ export class Visual implements IVisual {
                 sub.className = "kw-sub";
                 const subInk = ss.subtitleColor.value?.value ?? "";
                 sub.style.color = hc ? this.hcForeground
-                    : this.guardInk(subInk, surf.muted, codex, !subInk);
+                    : this.guardInk(subInk, surf.muted, codex, !subInk, surf.card);
                 this.applyTypography(sub, ss, { on: "700", off: "400" });
                 const subMargins = marginsFor(String(ss.subtitleAlign?.value ?? "left"));
                 sub.style.marginLeft = subMargins.left;
