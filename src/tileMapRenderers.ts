@@ -26,6 +26,10 @@ import { neonColorFor, neonShadow, ResolvedCodexTheme } from "./shared/codexThem
 import { statusGlyph } from "./shared/highContrast";
 import { VisualFormattingSettingsModel, TileStyle, marginsFor } from "./settings";
 
+/** A change or target ratio with no format of its own prints as a percentage to one decimal, through the shared
+ *  formatter so the decimal point is the report locale's (it was toFixed(1): "18.0%" in de-DE too). */
+export const FALLBACK_PERCENT_FORMAT = "0.0%";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** Minimum tile size per style, from the approved drawing (px). */
@@ -561,7 +565,7 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
         const ch = r.change;
         if (ch.kind === "bound" && ch.value != null && cols.change) {
             const name = cols.change.source.displayName;
-            const fmt = (x: number): string => cols.changeFmt ? ctx.formatModel(x, cols.changeFmt) : `${(x * 100).toFixed(1)}%`;
+            const fmt = (x: number): string => ctx.formatModel(x, cols.changeFmt ?? FALLBACK_PERCENT_FORMAT);
             const t = fmt(ch.value);
             if (ch.label == null && ch.value !== 0 && !shownNonZero(t)) {
                 items.push({ displayName: name, value: fmt(0) });

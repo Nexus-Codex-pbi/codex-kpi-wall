@@ -41,7 +41,7 @@ import { LicenseGate } from "./shared/licensing";
 import { formatModelNumber } from "./shared/numberFormat";
 import { buildTileModel, TileModel, ChangeSource } from "./tileMap";
 import { TILE_LAYOUTS, AU_LAYOUT } from "./tileLayouts";
-import { renderTileMap, TileCtx, TileWire, TileDirection, tileStateOf, TILE_STATE_FULL } from "./tileMapRenderers";
+import { renderTileMap, TileCtx, TileWire, TileDirection, tileStateOf, TILE_STATE_FULL, FALLBACK_PERCENT_FORMAT } from "./tileMapRenderers";
 
 /** Luminance theme pick off the shared Background card (suite idiom). */
 function themeFor(hex: string): Theme {
@@ -530,7 +530,7 @@ export class Visual implements IVisual {
                     displayName: changeCol!.source.displayName,
                     value: changeLabel ?? (changeFormat
                         ? this.formatValue(changeReading, changeFormat)
-                        : `${(changeReading * 100).toFixed(1)}%`),
+                        : this.formatValue(changeReading, FALLBACK_PERCENT_FORMAT)),
                 });
             }
             for (const tc of tooltipCols) {
@@ -645,7 +645,7 @@ export class Visual implements IVisual {
         // A format whose positive section prints a literal "+" ("+0.0%;-0.0%")
         // would read "▼ +7.0%": the arrow already carries the sign.
         if (format) return formatModelNumber(abs, format, this.host.locale).replace(/^\+/, "");
-        return `${(abs * 100).toFixed(1)}%`;
+        return formatModelNumber(abs, FALLBACK_PERCENT_FORMAT, this.host?.locale);
     }
 
     // ─── Render ────────────────────────────────────────────────
@@ -945,7 +945,7 @@ export class Visual implements IVisual {
                         ? `${arrow} ${card.changeLabel}`
                         : `${arrow} ${this.formatChange(cv, card.changeFormat)}`;
                 } else {
-                    pillText = `${delta >= 0 ? "▲" : "▼"} ${(Math.abs(delta) * 100).toFixed(1)}%`;
+                    pillText = `${delta >= 0 ? "▲" : "▼"} ${formatModelNumber(Math.abs(delta), FALLBACK_PERCENT_FORMAT, this.host?.locale)}`;
                 }
                 const pillSurface = compositeOver(pillHex, 85, surf.card);
                 pill.style.color = hc ? this.hcForeground : contrastInk(pillSurface, pillHex, surf.text);
