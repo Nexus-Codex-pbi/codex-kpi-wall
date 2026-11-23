@@ -156,8 +156,9 @@ MT130-text-mode-target-model-format @@ src/tileMapRenderers.ts @@ return type ==
 MT131-exact-text-grouped @@ src/tileMapRenderers.ts @@ if (places <= 20 && Number(formatModelNumber(r, plain(places), "en-US")) === r) return ctx.formatModel(r, plain(places)); @@ if (places <= 20) return v.toLocaleString(ctx.locale, { maximumSignificantDigits: 15 }); @@ K04
 MT132-text-mode-zero-line @@ src/tileMapRenderers.ts @@ const zeroIn = zeroLine && lo <= 0 && hi >= 0; @@ const zeroIn = lo <= 0 && hi >= 0; @@ K05
 MT133-text-mode-computed-change-tip @@ src/tileMapRenderers.ts @@ } else if (ch.kind === "computed" && ch.latest && ch.previous && !textMode) { @@ } else if (ch.kind === "computed" && ch.latest && ch.previous) { @@ K06
-MT134-caption-big-keeps-format @@ src/tileMapRenderers.ts @@ return Math.abs(n) >= 1e15 && PLAIN_DIGIT_FORMAT.test(format ?? "") ? null : format; @@ return format; @@ K07
+MT134-caption-big-keeps-format @@ src/tileMapRenderers.ts @@ if (Math.abs(n) >= 1e15 && PLAIN_DIGIT_FORMAT.test(format ?? "")) return null; @@ /* MT134 removed */ @@ K07
 MT135-too-small-never-compacts @@ src/tileMapRenderers.ts @@ if (!overflows(box)) return; @@ return; @@ K08
+MT136-currency-big-keeps-format @@ src/tileMapRenderers.ts @@ if (Math.abs(n) >= 1e21 && format) return currencyExponentFormat(format) ?? format; @@ /* MT136 removed */ @@ K07
 EOF
 )
 

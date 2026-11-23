@@ -2469,9 +2469,12 @@ K07_ROWS = [{'cardLabel': 'SA', 'timeAxis': 1, 'value': 5}, {'cardLabel': 'SA', 
             {'cardLabel': 'QLD', 'timeAxis': 1, 'value': 2}, {'cardLabel': 'QLD', 'timeAxis': 2, 'value': 1e15},
             {'cardLabel': 'NSW', 'timeAxis': 1, 'value': 1}, {'cardLabel': 'NSW', 'timeAxis': 2, 'value': 1234.5}]
 K07_SMALL = {None: '1234.5', 'General': '1234.5', '0': '1235', '#,0': '1,235', '0.00': '1234.50'}
+# Currency: exponent from 1e21 at the format's decimals; 1e15 (under 1e21) and 1234.5 keep the format's digits.
+K07_CURRENCY = {'$#,0.00': {'SA': '$1.50E+308', 'VIC': '-$1.80E+308', 'QLD': '$1,000,000,000,000,000.00', 'NSW': '$1,234.50'},
+                '#,0.00 €': {'SA': '1.50E+308 €', 'VIC': '-1.80E+308 €', 'NSW': '1,234.50 €'}}
 
 
-@case('K07', 'Value Format Text: a number from 1e15 up under no model format, General or a plain digit pattern prints in exponent notation through the shared formatter ("1.5E+308", "-1.798E+308", "1E+15") in the tile, its screen-reader name and its tooltip, in every style (it printed 309 digits); smaller values keep their format')
+@case('K07', 'Value Format Text: a number from 1e15 up under no model format, General or a plain digit pattern prints in exponent notation through the shared formatter ("1.5E+308", "-1.798E+308", "1E+15") in the tile, its screen-reader name and its tooltip, in every style (it printed 309 digits); a custom currency format from 1e21 up prints an exponent at its own decimals ("$1.50E+308", it printed 415 characters), tiles and Card grid; smaller values keep their format')
 def k07(s, c):
     want = {'SA': '1.5E+308', 'VIC': '-1.798E+308', 'QLD': '1E+15'}
     for L in 'ABC':
@@ -2499,6 +2502,31 @@ def k07(s, c):
     vals = m.js("() => Array.from(document.querySelectorAll('.kw-card .kw-val')).map(e => e.textContent)")
     c.eq(vals, ['1.5E+308', '1235'], 'Card grid, Text mode, format "0": the value in exponent notation, the small value in its format')
     c.clean(m, 'grid')
+    # Currency from 1e21 (coordinator ruling 2026-11-23, as Now vs Then 919926c): an exponent at the format's own
+    # decimals, symbol and literals kept ("$#,0.00" printed 415 characters for 1.5e308). Below 1e21 unchanged.
+    for fmt, want_c in K07_CURRENCY.items():
+        for L in 'ABC':
+            m = s.mount(K07_ROWS, dict(tile(STYLE[L]), valueFormat={'valueFormatType': 'text'}), types=NUM, formats={'value': fmt})
+            tiles = m.tiles()
+            what = f'{L} {fmt!r}'
+            for code, w in want_c.items():
+                t = by_aria(tiles, code)
+                c.true(bool(t), f'{what}: {code} tile drawn')
+                if not t:
+                    continue
+                if L != 'C':
+                    c.eq(t['val'], w, f'{what}: {code} tile text')
+                c.true(w in (t['aria'] or '') and len(t['aria'] or '') < 200, f'{what}: {code} screen-reader name carries {w!r} ({(t["aria"] or "")[:120]!r}, {len(t["aria"] or "")} chars)')
+            i = next(i for i, t in enumerate(tiles) if by_aria([t], 'SA'))
+            m.act('.kw-tile', i, 'focus')
+            items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+            c.eq(items.get('Value'), want_c['SA'], f'{what}: SA tooltip value')
+            c.clean(m, what)
+    m = s.mount([{'cardLabel': 'SA', 'value': 1.5e308}, {'cardLabel': 'NSW', 'value': 1234.5}], dict(tile('wallCards'), tileMap={'mode': 'grid'}, valueFormat={'valueFormatType': 'text'}),
+                formats={'value': '$#,0.00'})
+    vals = m.js("() => Array.from(document.querySelectorAll('.kw-card .kw-val')).map(e => e.textContent)")
+    c.eq(vals, ['$1.50E+308', '$1,234.50'], 'Card grid, Text mode, format "$#,0.00": 1.5e308 in exponent form at 2 decimals, the small value in its format')
+    c.clean(m, 'grid currency')
     # Model format (Auto) is not this rule: the headline keeps its abbreviation and the tooltip its full text (S12).
     m = s.mount(K07_ROWS, tile('wallCards'), types=NUM, formats={'value': '0'})
     c.true(len(by_aria(m.tiles(), 'SA')['val']) < 20, 'Auto: the headline stays abbreviated (control)')

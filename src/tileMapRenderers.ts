@@ -513,8 +513,9 @@ const PLAIN_DIGIT_FORMAT = /^\s*(?:general\s*|[0#,.]+)?$/i;
 
 /** A Text-mode number through the column's format. From 1e15 up a plain digit pattern printed every digit of the
  *  double (309 for 1e308, past the 15th invented); it prints in exponent notation through the shared formatter's
- *  no-format rule instead ("1.5E+308"), as the KPI Sparkline Card does. Other formats (currency, percent,
- *  literals, sections, an exponent of their own) print as before. */
+ *  no-format rule instead ("1.5E+308"), as the KPI Sparkline Card does. A custom currency format from 1e21 up prints
+ *  an exponent at its own decimals ("$1.50E+308", currencyExponentFormat). Other formats (percent, literals, an
+ *  exponent of their own) print as before. */
 function textModeNumber(ctx: TileCtx, n: number, format: string | null): string {
     return ctx.formatModel(n, captionFormat(n, format));
 }
@@ -522,7 +523,45 @@ function textModeNumber(ctx: TileCtx, n: number, format: string | null): string 
 /** The format a caption number prints through: none (the shared exponent rule) for a plain digit pattern from
  *  1e15 up, else the column's own. Shared with the Card grid's captions (visual.ts captionOf). */
 export function captionFormat(n: number, format: string | null): string | null {
-    return Math.abs(n) >= 1e15 && PLAIN_DIGIT_FORMAT.test(format ?? "") ? null : format;
+    if (Math.abs(n) >= 1e15 && PLAIN_DIGIT_FORMAT.test(format ?? "")) return null;
+    if (Math.abs(n) >= 1e21 && format) return currencyExponentFormat(format) ?? format;
+    return format;
+}
+
+/** A currency sign in a custom section ($, the cent/pound/currency/yen signs, the Unicode currency block) or a
+ *  locale tag ("[$€-407]"). */
+const CURRENCY_SIGN = /[$¢-¥₠-⃏]/;
+
+/** K07 (coordinator ruling 2026-11-23): from 1e21 a custom currency format printed every digit of the double
+ *  ("$#,0.00" gave 415 characters for 1e308). As Now vs Then 919926c ("$0.00E+0" from 1e21) the format's digit body
+ *  in each section becomes an exponent at the format's own decimals, keeping its symbol, literals and sections:
+ *  "$#,0.00" -> "$0.00E+0" ("$1.50E+308"), "#,0.00 €" -> "0.00E+0 €". null when the format is not a custom
+ *  currency format or already carries an exponent. */
+export function currencyExponentFormat(format: string): string | null {
+    if (/e[+-]*[0#]+/i.test(format.replace(/"[^"]*"|\\./g, "")) || !CURRENCY_SIGN.test(format.replace(/\[\$-[^\]]*\]/g, ""))) return null;
+    let out = "", quote = "", bracket = false, done = false;
+    for (let i = 0; i < format.length; i++) {
+        const c = format[i];
+        if (quote) { out += c; if (c === quote) quote = ""; continue; }
+        if (bracket) { out += c; if (c === "]") bracket = false; continue; }
+        if (c === "\\") { out += c + (format[i + 1] ?? ""); i++; continue; }
+        if (c === '"' || c === "'") { quote = c; out += c; continue; }
+        if (c === "[") { bracket = true; out += c; continue; }
+        if (c === ";") { done = false; out += c; continue; }
+        if (!done && /[0#]/.test(c)) {
+            let j = i;
+            while (j < format.length && /[0#,.]/.test(format[j])) j++;
+            const run = format.slice(i, j);
+            const dot = run.indexOf(".");
+            const frac = dot >= 0 ? run.slice(dot + 1).replace(/,/g, "") : "";
+            out += "0" + (frac ? "." + frac : "") + "E+0";
+            done = true;
+            i = j - 1;
+            continue;
+        }
+        out += c;
+    }
+    return out;
 }
 
 function periodText(ctx: TileCtx, cols: Cols, p: TileObservation): string {
