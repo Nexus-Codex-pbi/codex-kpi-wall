@@ -2376,6 +2376,28 @@ def k02(s, c):
     c.true('25.0%' in (m.tiles()[0].get('pill') or ''), f"B: numeric change label in its format ({m.tiles()[0].get('pill')!r})")
     c.clean(m, 'B caption')
 
+
+@case('K03', 'Text mode: the target prints in the same text on tiles as on cards (the explicit Value Format, as the Card grid prints it); neither draws a target line in Text mode')
+def k03(s, c):
+    vf = {'valueFormatType': 'text', 'decimalPlaces': 2}
+    fm = {'value': '0', 'target': '0'}
+    m = s.mount([{'cardLabel': 'SA', 'value': 1234.567, 'target': 1000.4}], {'tileMap': {'mode': 'grid'}, 'valueFormat': vf}, formats=fm)
+    m.act('.kw-card', 0, 'focus')
+    card = dict(map(tuple, m.rx()['tooltipShows'][-1]['items'])).get('Target')
+    c.eq(card, '1,000.40', 'Card grid Text mode: tooltip target in the Value Format')
+    c.eq(m.js("() => document.querySelectorAll('.kw-card .kw-sub').length"), 0, 'Card grid Text mode: no target line drawn')
+    c.clean(m, 'grid')
+    rows = [{'cardLabel': 'SA', 'timeAxis': 1, 'value': 1000, 'target': 900}, {'cardLabel': 'SA', 'timeAxis': 2, 'value': 1234.567, 'target': 1000.4}]
+    for L in 'ABC':
+        m = s.mount(rows, dict(tile(STYLE[L]), valueFormat=vf), types=NUM, formats=fm)
+        t = m.tiles()[0]
+        c.true('1,000.40' not in (t['aria'] or '') and '1000' not in (t['aria'] or ''), f'{L}: Text mode names no target in aria ({t["aria"]!r})')
+        m.act('.kw-tile', 0, 'focus')
+        items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+        c.eq(items.get('Target'), card, f'{L} Text mode: tooltip target as the Card grid prints it (was "1000")')
+        c.clean(m, L)
+
+
 GEOM_JS = r"""
 () => { const m = document.querySelector('.kw-map'), root = document.querySelector('.codex-visual-root');
   return { mapScroll: m.scrollWidth, rootOver: root.scrollWidth - root.clientWidth, scroll: m.classList.contains('kw-map-scroll'),

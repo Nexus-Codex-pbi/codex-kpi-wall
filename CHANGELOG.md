@@ -8,3 +8,4 @@
 - A tooltip is never coarser than the card: under an explicit Value Format (Currency, Number, Percent) the value and target tooltips print the same text as the drawn headline and target line ("1,234.57", not "1235"), on cards and on every tile style.
 - Value Format Number, Percent and Currency print through the same number formatter as Model format. Output is unchanged except that a value which rounds to zero prints "0.0" (it printed "-0.0") and a value exactly half-way at the chosen decimals rounds as Power BI does (1.005 at 2 decimals prints "1.00").
 - A numeric card label, change label or Text-mode value prints through its column format ("1,234.5", "25.0%"; it printed the raw "1234.5", "0.25"), on cards and tiles; with no column format it prints a plain number. Text stays text.
+- Under Value Format "Text" the target in a tile tooltip prints as it does on a card (the Value Format's decimals and grouping, "1,000.40"; it printed the model format, "1000").

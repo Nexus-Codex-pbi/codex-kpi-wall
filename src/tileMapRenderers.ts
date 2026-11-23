@@ -440,10 +440,12 @@ function headlineFull(ctx: TileCtx, n: number, raw: powerbi.PrimitiveValue | nul
 
 /** The target as the tile's target line and screen-reader name print it: through the headline's format.
  *  An explicit Value Format (Currency: "$" and its decimals) applies to the target too (coordinator ruling
- *  2026-11-23); Model format keeps the Target's own model format (NEXUS cycle-08 §6). */
+ *  2026-11-23); Model format keeps the Target's own model format (NEXUS cycle-08 §6). Text mode prints the
+ *  target as the Card grid does (visual.ts targetLineText): it used the model format here and the Value Format
+ *  there, so one report's tooltip read "1000" on a tile and "1,000.40" on a card. */
 function targetFull(ctx: TileCtx, n: number, cols: Cols): string {
     const type = ctx.valueFormatType();
-    return type === "auto" || type === "text" ? ctx.formatModel(n, cols.targetFmt ?? cols.valueFmt) : ctx.formatExplicit(n, type);
+    return type === "auto" ? ctx.formatModel(n, cols.targetFmt ?? cols.valueFmt) : ctx.formatExplicit(n, type);
 }
 
 /** A printed number with 16 or more integer digits (1e308 prints 309) is
