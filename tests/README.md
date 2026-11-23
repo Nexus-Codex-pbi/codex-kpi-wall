@@ -58,3 +58,14 @@ Exit codes: 0 pass, 1 a check failed, 2 a build or harness error (never treated 
 
 Never re-record `baselines/` or `defect_baseline/` to make a run pass: a difference there is a finding
 about the product, not about the baseline.
+
+## desk5 (2026-11-24)
+
+- Coordinator ruling: the Keep report colours toggle is withdrawn; fxbg K01/K02 assert the forcedInk rule and K03 the
+  forcedChrome rule (see the fxbg row above). The chrome guard (`guardChrome`) goes through the shared forcedChrome.
+- **BK1 (tile_cases.py), bookmark restore.** Selection is held as ids and matched with `equals()` (as Variance
+  Waterfall 25aa359 / Annotated Trend 8fb45c8): a Desktop restore hands back ids rebuilt from the saved selectors,
+  equal to the cards' ids with a different `getKey()` text, so the getKey match held nothing. `host.js` identities
+  carry `canon` (equals compares it) and `receipts.hostRestore(keys)` plays the Desktop form through the registered
+  callback; BK1 checks Card grid and Wall cards after the callback and after an update with no click. Mutant MT141.
+

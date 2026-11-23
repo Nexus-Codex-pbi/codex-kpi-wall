@@ -153,8 +153,10 @@ export class Visual implements IVisual {
     /** Selection state is held by IDENTITY. Grid indices are re-keyed by every
      *  sort, so a Set of indices made the ring follow a POSITION: select Alpha,
      *  reorder to Bravo/Charlie/Alpha, and Bravo lit up while the host's
-     *  selection was still Alpha (NEXUS cycle-08 §2). */
-    private selectedKeys = new Set<string>();
+     *  selection was still Alpha (NEXUS cycle-08 §2). Held as the ids themselves and matched with equals(): a bookmark
+     *  restore hands back ids rebuilt from the saved selectors, EQUAL to the cards' own ids but with a different
+     *  getKey() text, so a getKey() match held nothing (the Desktop class fixed in Variance Waterfall 25aa359). */
+    private selectedIds: ISelectionId[] = [];
     /** The selection key of each rendered cell, in render order. */
     private cardKeys: string[] = [];
     /** Card grid headlines that print a number: fitted after the grid is laid out (fitCardValues). */
@@ -166,7 +168,7 @@ export class Visual implements IVisual {
      *  The selection ring is drawn into the same slot, so it composes with this
      *  instead of wiping it — a deselect used to leave the cell with no halo. */
     private cardBaseShadow: string[] = [];
-    /** DERIVED from selectedKeys against the current render order — never the
+    /** DERIVED from selectedIds against the current render order — never the
      *  store. Kept as a field because it is the thing the ring is drawn from. */
     private selectedIdx = new Set<number>();
 
@@ -280,14 +282,16 @@ export class Visual implements IVisual {
         // page filter) used to CLEAR the local set, so an externally-selected
         // card ended up with no ring at all. Rebuild from the identities the
         // host is actually holding (NEXUS cycle-08 §2).
-        this.selectionManager.registerOnSelectCallback(() => {
-            this.syncSelectionFromHost();
+        // The ids the callback hands over are applied directly (a bookmark restore); the next update re-reads
+        // getSelectionIds() (syncSelectionFromHost).
+        this.selectionManager.registerOnSelectCallback((ids: ISelectionId[]) => {
+            this.setSelectedKeys(ids);
         });
 
         this.onRootClick = () => {
-            if (this.selectedKeys.size) {
+            if (this.selectedIds.length) {
                 this.selectionManager.clear();
-                this.selectedKeys.clear();
+                this.selectedIds = [];
                 this.applySelectionRing();
             }
         };
@@ -1258,8 +1262,14 @@ export class Visual implements IVisual {
 
     private setSelectedKeys(ids: ISelectionId[] | null | undefined): void {
         if (this.disposed) return;
-        this.selectedKeys = new Set((ids || []).map(id => this.keyOf(id)).filter(k => k !== ""));
+        this.selectedIds = (ids || []).filter(id => !!id);
         this.applySelectionRing();
+    }
+
+    /** Whether the rendered cell at `i` is selected: one held id EQUALS its id (Power BI's own comparison). */
+    private heldAt(i: number): boolean {
+        const id = this.cardIds[i];
+        return !!id && this.selectedIds.some(s => id.equals(s));
     }
 
     /** Rebuild local selection from whatever the host currently holds. */
@@ -1292,8 +1302,8 @@ export class Visual implements IVisual {
         // Re-derive positions from identities EVERY time the ring is drawn —
         // this is what survives a sort (NEXUS cycle-08 §2).
         this.selectedIdx = new Set<number>();
-        this.cardKeys.forEach((key, i) => {
-            if (key !== "" && this.selectedKeys.has(key)) this.selectedIdx.add(i);
+        this.cardEls.forEach((_el, i) => {
+            if (this.heldAt(i)) this.selectedIdx.add(i);
         });
         const any = this.selectedIdx.size > 0;
         this.cardEls.forEach((el, i) => {
@@ -1517,13 +1527,13 @@ export class Visual implements IVisual {
         // Card grid installs no such listener (unchanged).
         this.rootDiv.ownerDocument.addEventListener("keydown", (e: KeyboardEvent) => {
             if (e.key !== "Escape" || e.defaultPrevented) return;
-            if (!this.tileTipOpen && !this.selectedKeys.size) return;
+            if (!this.tileTipOpen && !this.selectedIds.length) return;
             if (this.tileTipOpen) {
                 this.tooltipService.hide({ isTouchEvent: false, immediately: true });
                 this.tileTipOpen = false;
             } else {
                 this.selectionManager.clear();
-                this.selectedKeys.clear();
+                this.selectedIds = [];
                 this.applySelectionRing();
             }
             e.preventDefault();
@@ -1688,7 +1698,7 @@ export class Visual implements IVisual {
         const accToken = accentToken(theme);
         const acc = hc ? this.hcForeground : codex ? neonColorFor(accToken, codex) : accToken;
         const ringGlow = codex?.neon ? codex.glow : 70;
-        const sel = this.cardKeys.map(k => k !== "" && this.selectedKeys.has(k));
+        const sel = this.cardEls.map((_el, i) => this.heldAt(i));
         const any = sel.some(x => x);
         this.cardEls.forEach((el, i) => {
             if (!el) return;
@@ -1904,7 +1914,7 @@ export class Visual implements IVisual {
         this.cardIds = [];
         this.cardKeys = [];
         this.cardBaseBorder = [];
-        this.selectedKeys.clear();
+        this.selectedIds = [];
         this.selectedIdx.clear();
         try {
             this.tooltipService?.hide({ isTouchEvent: false, immediately: true });

@@ -163,6 +163,7 @@ MT137-card-value-never-fitted @@ src/visual.ts @@ if (!el.isConnected || el.clie
 MT138-card-value-no-compact-stage @@ src/visual.ts @@ if (compact && compact !== el.textContent) { el.textContent = compact; step(VALUE_MIN_PX); } @@ /* MT138 removed */ @@ K10
 MT139-grid-never-too-small @@ src/visual.ts @@ return r.right > right + 0.5 || head.bottom > bottom + 0.5; @@ return false; @@ K11
 MT140-grid-too-small-padding-never-gives-way @@ src/visual.ts @@ if (overflows(box)) box.style.padding = "4px 6px"; @@ /* MT140 removed */ @@ K11
+MT141-bookmark-restore-matched-by-getKey @@ src/visual.ts @@ return !!id && this.selectedIds.some(s => id.equals(s)); @@ return !!id && this.selectedIds.some(s => id.getKey() === s.getKey()); @@ BK1
 EOF
 )
 

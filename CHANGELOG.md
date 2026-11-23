@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Bookmarks: restoring a bookmark with selected cards or tiles selects them again (ring, the others dim); it showed nothing selected.
 - In Codex Theme Dark, Light and Neon, a Card Border or Visual Border colour you set that would vanish into the card surface now switches to the mode's border colour (it was drawn as set and could not be seen); a border colour that still shows is kept as set.
 - In Codex Theme Dark, Light and Neon, a title, card label, headline or subtitle colour you set that would be dark on a dark card or light on a light card now switches to the mode's readable ink (it was drawn as set and could not be read); a colour that still reads is kept as set, and card fills, accents, status dots and data colours are unchanged.
 - Value Format "Currency" with Decimal Places never set now prints 2 decimals (it printed none), and the format pane shows that 2; a Decimal Places count you set, 0 included, is kept.

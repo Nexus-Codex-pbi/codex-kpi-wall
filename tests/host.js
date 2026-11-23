@@ -102,10 +102,13 @@ const KW_HARNESS_SENTINEL = "KW_HARNESS_SENTINEL_4e7a";
         // constantIdentity makes every identity the same key (negative control).
         const makeIdentity = (parts) => {
             const key = constant ? 'row0' : parts.map(p => p.key).sort().join('&');
+            // `canon` is the identity; getKey() is only its serialised text. equals() compares identities, so a
+            // restored id (receipts.hostRestore, below) whose getKey() text differs still equals the card's own id,
+            // as in Desktop (Variance Waterfall 25aa359 / Annotated Trend 8fb45c8).
             return {
-                parts, getKey: () => key,
-                equals: o => !!o && o.getKey() === key,
-                includes: o => !!o && o.getKey() === key,
+                parts, canon: key, getKey: () => key,
+                equals: o => !!o && (o.canon !== undefined ? o.canon : o.getKey()) === key,
+                includes: o => !!o && (o.canon !== undefined ? o.canon : o.getKey()) === key,
                 hasIdentity: () => true,
                 getSelector: () => ({ data: parts.map(p => ({ key: p.key })) }),
                 getSelectorsByColumn: () => ({}),
@@ -129,6 +132,13 @@ const KW_HARNESS_SENTINEL = "KW_HARNESS_SENTINEL_4e7a";
         // The host's selection store: starts at config.hostSelection (identity keys), select() replaces or
         // toggles it the way Power BI's selection manager does, and answers with the held identities.
         let held = (config.hostSelection || []).map(key => makeIdentity([{ key, index: -1 }]));
+        let onSelect = null;
+        // A bookmark restore in Desktop: ids REBUILT from the saved selectors, equal to the cards' ids with a different
+        // getKey() text. They go to the registered callback and stay for getSelectionIds() on the next update.
+        receipts.hostRestore = keys => {
+            held = keys.map(key => Object.assign(makeIdentity([{ key, index: -1 }]), { getKey: () => `restored|${key}` }));
+            if (onSelect) onSelect(held.slice());
+        };
         const selection = {
             select: (id, multi) => {
                 receipts.selectCalls.push({ keys: keysOf(id), isArray: Array.isArray(id), multi: !!multi });
@@ -146,7 +156,7 @@ const KW_HARNESS_SENTINEL = "KW_HARNESS_SENTINEL_4e7a";
             clear: () => { receipts.clearCalls++; held = []; return Promise.resolve([]); },
             getSelectionIds: () => held.slice(),
             showContextMenu: (id, pos) => { receipts.contextMenus.push({ keys: id && id.getKey ? [id.getKey()] : [], empty: !(id && id.getKey), pos: { x: Math.round(pos.x * 100) / 100, y: Math.round(pos.y * 100) / 100 } }); return Promise.resolve(); },
-            registerOnSelectCallback: () => {}, hasSelection: () => held.length > 0,
+            registerOnSelectCallback: cb => { onSelect = cb; }, hasSelection: () => held.length > 0,
         };
         const hc = !!config.highContrast;
         const page = config.pageBackground || '#ffffff';

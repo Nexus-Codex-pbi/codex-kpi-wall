@@ -682,6 +682,38 @@ def b16(s, c):
     c.clean(m)
 
 
+@case('BK1', 'A bookmark restore (the Desktop class of Variance Waterfall 25aa359): ids rebuilt from saved selectors, equal to the cards\' ids but with another getKey() text, hold exactly those cards (Card grid) and tiles (Wall cards), from the callback and after an update with no click; the others dim')
+def bk1(s, c):
+    state_js = """() => Array.from(document.querySelectorAll('.kw-card')).map(e =>
+        [(e.getAttribute('aria-label') || '').split(':')[0].split(',')[0], e.getAttribute('aria-pressed'), e.style.opacity])"""
+    grid_rows = [{'cardLabel': r, 'value': i + 1} for i, r in enumerate(['NSW', 'VIC', 'QLD'])]
+    mounts = (('Card grid', lambda: s.mount(grid_rows, formats=FMT)),
+              ('Wall cards', lambda: s.mount(series({'NSW': [1, 2, 3, 4], 'VIC': [5, 6, 7, 8], 'QLD': [1, 1, 1, 1]}),
+                                             tile('wallCards'), types=DATE, formats=FMT)))
+    for label, mount in mounts:
+        m = mount()
+        names = [x[0] for x in m.js(state_js)]
+        c.true('VIC' in names and len(names) == 3, f'{label}: cards {names}')
+        if 'VIC' not in names:
+            continue
+        # The card's own identity key, read from a real click, then cleared from the background.
+        m.act('.kw-card', names.index('VIC'), 'click')
+        key = m.rx()['selectCalls'][-1]['keys'][0]
+        m.act('root', 0, 'click')
+        c.eq([x[1] for x in m.js(state_js)], ['false'] * 3, f'{label}: cleared before the restore')
+        m.js(f"() => KW.instances.host.receipts.hostRestore([{key!r}])")
+        m.js('KW.settle()')
+        for when in ('after the restore callback', 'after an update with no click'):
+            st = m.js(state_js)
+            pressed = {n: p for n, p, _ in st}
+            c.eq(pressed, {n: 'true' if n == 'VIC' else 'false' for n in names}, f'{label} {when}: aria-pressed')
+            dim = {n: o for n, _, o in st}
+            c.true(all(dim[n] not in ('', '1') for n in names if n != 'VIC') and dim['VIC'] in ('', '1'),
+                   f'{label} {when}: the unheld cards dim, the held one does not ({dim})')
+            m.update({})
+        c.clean(m)
+
+
 @case('B17', 'Focus restoration, keyboard activation, HC palettes, narrow viewport, long names, no overlap')
 def b17(s, c):
     rows = series({'NSW': [1, 2, 3, 4], 'VIC': [5, 6, 7, 8]})
