@@ -96,4 +96,6 @@ about the product, not about the baseline.
   (24, 16, 8) before the wording or the text size does, and where none holds it the state draws as with Content padding
   off (under `.kw-pad` the box has no clearance of its own, so padding 0 ran the text under the corner accents). At
   e25070f 27 renders fail (title on at 160x100: the first line cut at the top of the box; 120x80 everywhere). At
-  200x120 A and C lay out a map row once the padding yields, so there the map draws. Mutant MT143 stops the yield.
+  200x120 A and C lay out a map row once the padding yields, so there the map draws. Mutant MT143 (the box never
+  counts as cut) stops the yield. A first MT143 that emptied only the 24/16/8 steps was NOT caught: the padding-off
+  fallback alone passes K08, so no case tells the steps from the fallback.
