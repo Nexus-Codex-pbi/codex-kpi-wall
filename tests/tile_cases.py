@@ -2895,7 +2895,7 @@ ESC_AT_JS = r"""
   const el = where === 'body' ? document.body : document.querySelector(where);
   const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }); el.dispatchEvent(e);
   return { consumed: e.defaultPrevented, focusInRoot: document.querySelector('.codex-visual-root').contains(document.activeElement),
-           selected: KW.instances.host.visual.selectedKeys.size }; }
+           selected: KW.instances.host.visual.selectedIds.length }; }
 """
 
 
@@ -3992,7 +3992,7 @@ async ([side, w]) => {
   el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
   await new Promise(r => setTimeout(r, 30));
   hit.cleared = rc.clearCalls - before;
-  hit.selected = KW.instances.host.visual.selectedKeys.size;
+  hit.selected = KW.instances.host.visual.selectedIds.length;
   hit.x = Math.round(x * 100) / 100; hit.y = Math.round(y * 100) / 100;
   return hit;
 }
@@ -4236,7 +4236,7 @@ def cp07(s, c):
 
 
 def KW_SEL(m):
-    return m.js('() => KW.instances.host.visual.selectedKeys.size')
+    return m.js('() => KW.instances.host.visual.selectedIds.length')
 
 
 # ─── runner ─────────────────────────────────────────────────────────────────────────────────────────
