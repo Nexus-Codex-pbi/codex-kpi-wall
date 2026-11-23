@@ -67,12 +67,12 @@ MT41-hc-fades @@ style/visual.less @@ .kw-map-hc.kw-map-scroll.kw-fade-l, .kw-ma
 MT42-overlap-skips-240 @@ tests/tile_overlap_check.py @@ for vp in ('narrow', 'wide', 'w300', 'w240'): @@ for vp in ('narrow', 'wide', 'w300'): @@ S05
 MT43-no-scroll-edge-check @@ tests/tile_overlap_check.py @@ if (sm) { @@ if (sm && sm.x) { @@ S05
 MT44-matrix-skips-240 @@ tests/render.py @@ for vp in ('w300', 'w240'): @@ for vp in ('w300',): @@ S05
-MT45-integer-period-grouped @@ src/tileMapRenderers.ts @@ return !format && Number.isInteger(raw) ? String(raw) : ctx.formatModel(raw, format); @@ return ctx.formatModel(raw, format); @@ S06
+MT45-integer-period-grouped @@ src/tileMapRenderers.ts @@ return ctx.formatModel(raw, cols.time?.source?.format ?? null); @@ return ctx.formatModel(raw, cols.time?.source?.format ?? "#,0"); @@ S06
 MT46-c-pointer-nearest @@ src/tileMapRenderers.ts @@ tipSlots: ctx.style === "sharedColumns" && cols.time ? Math.max(1, model.slots.length) : 0, @@ tipSlots: 0, @@ S07
 MT47-c-null-slot-unpickable @@ src/tileMapRenderers.ts @@ return i === undefined ? -1 : (i + 0.5) / n; @@ return i === undefined || p.reading == null ? -1 : (i + 0.5) / n; @@ S07
 MT48-cap-delivered-order-only @@ src/tileMap.ts @@ order = all.filter(key => first.has(key) || room-- > 0); @@ order = all.slice(0, TILE_REGION_CAP + 0 * room); @@ S08
 MT49-no-match-ignores-row-cap @@ src/tileMapRenderers.ts @@ if (model.noMatch) out.push(n.droppedRows > 0 @@ if (model.noMatch) out.push(n.droppedRows < 0 @@ S08
-MT50-c-tooltip-model-format @@ src/tileMapRenderers.ts @@ const valueText = (v: number): string => ctx.style === "sharedColumns" ? headlineFull @@ const valueText = (v: number): string => ctx.style === "sharedColumnsX" ? headlineFull @@ S09
+MT50-c-tooltip-model-format @@ src/tileMapRenderers.ts @@ const valueText = (v: number): string => headlineFull(ctx, v, undefined, cols); @@ const valueText = (v: number): string => ctx.style === "sharedColumns" ? ctx.formatModel(v, cols.valueFmt) : headlineFull(ctx, v, undefined, cols); @@ S09
 MT51-c-text-key-zero-claim @@ src/tileMapRenderers.ts @@ const text = ctx.valueFormatType() === "text", M = @@ const text = ctx.valueFormatType() === "textX", M = @@ S09
 MT52-blank-label-empty @@ src/tileMapRenderers.ts @@ if (raw == null || String(raw).trim() === "") return ctx.text("TileMap_Label_Blank"); @@ if (raw == null) return r.label; @@ S10
 MT53-rounded-zero-keeps-minus @@ src/tileMapRenderers.ts @@ return n !== 0 && !shownNonZero(text) ? fmt(0) : text; @@ return text; @@ S11
@@ -152,6 +152,8 @@ MT126-clamp-has-no-upper-bound @@ src/settings.ts @@ return Math.min(CONTENT_PAD
 MT127-show-any-truthy @@ src/settings.ts @@ if (!card || card.show?.value !== true) return null; @@ if (!card || !card.show?.value) return null; @@ CP06
 MT128-inset-while-off @@ src/settings.ts @@ if (!card || card.show?.value !== true) return null; @@ if (!card) return null; @@ CP01
 MT129-pane-names-not-from-resources @@ src/visual.ts @@ card.top.displayName = name("ContentPadding_Top", "Top"); @@ card.top.displayName = "Top"; @@ CP07
+MT130-text-mode-target-model-format @@ src/tileMapRenderers.ts @@ return type === "auto" ? ctx.formatModel(n, cols.targetFmt ?? cols.valueFmt) : ctx.formatExplicit(n, type); @@ return type === "auto" || type === "text" ? ctx.formatModel(n, cols.targetFmt ?? cols.valueFmt) : ctx.formatExplicit(n, type); @@ K03
+MT131-exact-text-grouped @@ src/tileMapRenderers.ts @@ if (places <= 20 && Number(formatModelNumber(r, plain(places), "en-US")) === r) return ctx.formatModel(r, plain(places)); @@ if (places <= 20) return v.toLocaleString(ctx.locale, { maximumSignificantDigits: 15 }); @@ K04
 EOF
 )
 
