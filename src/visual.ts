@@ -51,6 +51,23 @@ function themeFor(hex: string): Theme {
     return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5 ? "dark" : "light";
 }
 
+/** Any CSS colour (a name such as "Orange", #rgb, rgb(), hsl()) as #rrggbb, read back through a 2D context's
+ *  fillStyle; null when the browser does not parse it. Used only to JUDGE an author ink's contrast. */
+let colourProbe: CanvasRenderingContext2D | null | undefined;
+function cssColourHex(css: string): string | null {
+    if (!css) return null;
+    if (/^#[0-9a-f]{6}$/i.test(css)) return css.toLowerCase();
+    if (colourProbe === undefined) colourProbe = document.createElement("canvas").getContext("2d");
+    if (!colourProbe) return null;
+    colourProbe.fillStyle = "#010203";
+    colourProbe.fillStyle = css;
+    const seen = String(colourProbe.fillStyle);
+    if (seen === "#010203" && css.trim().toLowerCase() !== "#010203") return null;
+    if (/^#[0-9a-f]{6}$/i.test(seen)) return seen.toLowerCase();
+    const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(seen);
+    return m ? "#" + [m[1], m[2], m[3]].map(v => Number(v).toString(16).padStart(2, "0")).join("") : null;
+}
+
 const STRIP_SEGMENTS = 10;
 /** Value Format "Currency" with Decimal Places never saved prints this many decimals (owner rule 2026-11-22). */
 const CURRENCY_DEFAULT_DECIMALS = 2;
@@ -1697,12 +1714,18 @@ export class Visual implements IVisual {
 
     // ─── Title / landing ───────────────────────────────────────
 
-    /** Owner ruling 2026-11-21 (Keep report colours withdrawn): an explicitly set colour (static swatch or
-     *  conditional-formatting rule, hex or colour name) is painted as set in every mode; only an untouched default
-     *  takes the mode's ink. Callers keep high contrast ahead of this. */
+    /** Every author TEXT ink (title, card label, headline, subtitle; Card grid and Geographic tiles) goes through
+     *  the shared forcedInk (owner rule 2026-11-23, registered SW-forced-text-ink): Automatic paints it as set; a
+     *  forced Light / Dark / Neon keeps it while it reads at 4.5:1 on the mode surface, else the mode ink. 6b39904
+     *  returned a set colour verbatim, so #101018 on forced Dark stayed dark on dark. A colour name or any CSS form
+     *  is judged by its #rrggbb (the guard reads hex only and took a name for black); when it is kept it is painted
+     *  exactly as set. Card fills, accents, status dots and borders do not come through here. Callers keep high
+     *  contrast ahead of this. */
     private guardInk(userHex: string, modeDefaultHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string {
-        if (!isDefault) return userHex;
-        return forcedInk(userHex, modeDefaultHex, codex, isDefault);
+        if (isDefault) return forcedInk(userHex, modeDefaultHex, codex, true);
+        const judged = cssColourHex(userHex) ?? userHex;
+        const ink = forcedInk(judged, modeDefaultHex, codex, false);
+        return ink === judged ? userHex : ink;
     }
 
     /** The same ruling through the chrome guard (forcedChrome): a set Card Border / Visual Border colour is kept
