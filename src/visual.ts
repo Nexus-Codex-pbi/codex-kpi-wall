@@ -52,6 +52,8 @@ function themeFor(hex: string): Theme {
 }
 
 const STRIP_SEGMENTS = 10;
+/** Value Format "Currency" with Decimal Places never saved prints this many decimals (owner rule 2026-11-22). */
+const CURRENCY_DEFAULT_DECIMALS = 2;
 const GRID_CARD_CAP = 100;   // scope §4: Card grid draws at most 100 cards, with a notice   // board: 10-segment quantised target strip
 
 // Must match the DECLARED default of titleSettings.titleColor in settings.ts.
@@ -288,6 +290,14 @@ export class Visual implements IVisual {
             const dv: DataView | undefined = options.dataViews?.[0];
             this.formattingSettings = this.formattingSettingsService
                 .populateFormattingSettingsModel(VisualFormattingSettingsModel, dv);
+            // Owner rule (2026-11-22, "Currency should always be 2 decimal"): Format "Currency" with Decimal Places
+            // never saved prints 2 decimals, and the pane shows that 2; a saved count, 0 included, is the author's
+            // and is kept (the shared formatter's KEEP_AUTHOR_CURRENCY_DECIMALS). The pane default 0 is told apart
+            // from a saved 0 by the property's presence in the saved objects.
+            const vfSaved = dv?.metadata?.objects?.valueFormat as powerbi.DataViewObject | undefined;
+            if (this.valueFormatType() === "currency" && vfSaved?.decimalPlaces === undefined) {
+                this.formattingSettings.valueFormat.decimalPlaces.value = CURRENCY_DEFAULT_DECIMALS;
+            }
 
             const focusedIndex = this.cardEls.indexOf(this.target.ownerDocument.activeElement as HTMLDivElement);
             const focusedKey = focusedIndex >= 0 ? this.cardKeys[focusedIndex] : null;
