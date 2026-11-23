@@ -2398,6 +2398,28 @@ def k03(s, c):
         c.clean(m, L)
 
 
+@case('K04', 'The exact value under a reading or computed change shown as zero prints through the shared formatter (no grouping comma); the computed-change operands print through it with the Value format; neither reaches the tile text or aria')
+def k04(s, c):
+    # '#,0,,' prints in millions, so 400,100.5 shows as "0" and the tooltip adds the exact value.
+    rows = [{'cardLabel': 'SA', 'timeAxis': 1, 'value': 100}, {'cardLabel': 'SA', 'timeAxis': 2, 'value': 400100.5}]
+    m = s.mount(rows, tile('wallCards', directionLogic='upIsGood'), types=NUM, formats={'value': '#,0,,'})
+    t = m.tiles()[0]
+    m.act('.kw-tile', 0, 'focus')
+    items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+    ch = S('TileMap_Tip_ChangeComputed')
+    c.eq((items.get('Value'), items.get(S('TileMap_Tip_Exact', name='Value'))), ('0', '400100.5'), 'exact value through the shared formatter (was "400,100.5")')
+    c.eq((items.get(ch), items.get(S('TileMap_Tip_Exact', name=ch))), ('0', '400000.5'), 'exact computed change through the shared formatter (was "400,000.5")')
+    c.eq(items.get(S('TileMap_Tip_Operands')), S('TileMap_Tip_OperandsValue', latest='0', previous='0', period='1'), 'operands in the Value format')
+    shown = m.js("() => { const t = document.querySelector('.kw-tile'); return [t.textContent, t.getAttribute('aria-label'), Array.from(t.querySelectorAll('[title],[aria-label]')).map(e => (e.title || '') + '|' + (e.getAttribute('aria-label') || '')).join(' ')]; }")
+    c.true(all('400' not in x for x in shown), f'exact value and operands stay out of the tile text, aria and titles ({shown!r})')
+    c.clean(m, 'B')
+    # Past what the plain digits can hold, the exponent form keeps the digits (toLocaleString wrote 20 places).
+    m = s.mount([{'cardLabel': 'SA', 'timeAxis': 1, 'value': 1e-20}], tile('wallCards'), types=NUM, formats={'value': '0'})
+    m.act('.kw-tile', 0, 'focus')
+    items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+    c.eq((items.get('Value'), items.get(S('TileMap_Tip_Exact', name='Value'))), ('0', '1E-20'), 'a tiny exact value in exponent form (was "0.00000000000000000001")')
+    c.clean(m, 'B tiny')
+
 GEOM_JS = r"""
 () => { const m = document.querySelector('.kw-map'), root = document.querySelector('.codex-visual-root');
   return { mapScroll: m.scrollWidth, rootOver: root.scrollWidth - root.clientWidth, scroll: m.classList.contains('kw-map-scroll'),

@@ -24,6 +24,7 @@ import { surfaceTokens, mix } from "./shared/designTokens";
 import { toRgba, compositeOver, contrastInk } from "./shared/colorHelpers";
 import { neonColorFor, neonShadow, ResolvedCodexTheme } from "./shared/codexThemeSettings";
 import { statusGlyph } from "./shared/highContrast";
+import { formatModelNumber } from "./shared/numberFormat";
 import { VisualFormattingSettingsModel, TileStyle, marginsFor } from "./settings";
 
 /** A change or target ratio with no format of its own prints as a percentage to one decimal, through the shared
@@ -477,9 +478,21 @@ function shownNonZero(text: string): boolean {
     return /[1-9]/.test(text);
 }
 
-/** The full-precision value for the tooltip when the shown text rounded it to zero. */
+/** The full-precision value for the tooltip when the shown text rounded it to zero: 15 significant digits, as
+ *  before, printed through the shared formatter with a plain pattern of exactly the places that rounding needs
+ *  (no grouping comma, the host locale's decimal point); exponent form past 20 places. It was toLocaleString,
+ *  which grouped ("400,100.5") outside the shared formatter. */
 function exactText(ctx: TileCtx, v: number): string {
-    return v.toLocaleString(ctx.locale, { maximumSignificantDigits: 15 });
+    const r = Number(v.toPrecision(15));
+    const shortest = String(r);
+    const m = /^-?(\d)(?:\.(\d+))?e([+-]\d+)$/i.exec(shortest);
+    const mantissa = m ? (m[2] || "").length : Math.max(0, shortest.replace(/^-?0*\.?0*/, "").replace(".", "").length - 1);
+    const places = m ? Math.max(0, mantissa - Number(m[3])) : (shortest.split(".")[1] || "").length;
+    const plain = (d: number): string => d > 0 ? `0.${"0".repeat(d)}` : "0";
+    // Plain only where the formatter's plain digits read back as the same number (1e-20 at 20 places printed
+    // all zeros); otherwise the exponent form keeps every digit ("1E-20", "3.33333333333333E-5").
+    if (places <= 20 && Number(formatModelNumber(r, plain(places), "en-US")) === r) return ctx.formatModel(r, plain(places));
+    return ctx.formatModel(r, `${plain(mantissa)}E+0`);
 }
 
 function textReading(ctx: TileCtx, cols: Cols, p: TileObservation | null): string | null {
