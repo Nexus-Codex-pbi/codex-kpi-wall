@@ -111,6 +111,21 @@
    "commit": "ffcec04 (shared e17dc45e); moved again by 2569fbc",
    "note": "tooltip: no format string prints a plain ungrouped number (\"-1234.5\", owner: no comma by default); after 2569fbc the tooltip prints the drawn headline \"-$1,234.50\" (CHANGELOG: tooltip never coarser than the card)"
   },
+  "fmt-model__dark__wide": {
+   "class": "owner-ruled",
+   "commit": "2347fb8 (K10; bisected desk8: identical at 47a2dcb, moved at 2347fb8)",
+   "note": "a Card grid headline that did not fit its card was ellipsized; it now steps its font down (inline font-size) so the whole number shows (owner Desktop 2026-11-23, K10; release note \"Card grid: a number that does not fit its card is never cut off\")"
+  },
+  "fmt-model__hc__wide": {
+   "class": "owner-ruled",
+   "commit": "2347fb8 (K10; bisected desk8: identical at 47a2dcb, moved at 2347fb8)",
+   "note": "a Card grid headline that did not fit its card was ellipsized; it now steps its font down (inline font-size) so the whole number shows (owner Desktop 2026-11-23, K10; release note \"Card grid: a number that does not fit its card is never cut off\")"
+  },
+  "fmt-model__light__wide": {
+   "class": "owner-ruled",
+   "commit": "2347fb8 (K10; bisected desk8: identical at 47a2dcb, moved at 2347fb8)",
+   "note": "a Card grid headline that did not fit its card was ellipsized; it now steps its font down (inline font-size) so the whole number shows (owner Desktop 2026-11-23, K10; release note \"Card grid: a number that does not fit its card is never cut off\")"
+  },
   "fmt-number-2dp__dark__narrow": {
    "class": "registered",
    "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
@@ -170,6 +185,51 @@
    "class": "registered",
    "commit": "91cc0fa (+218a22f); tooltips moved again by 2569fbc",
    "note": "target line and screen-reader name print the target in the explicit Value Format (CHANGELOG: \"vs target\" line in that same format); the value and target tooltips print the drawn text (CHANGELOG: tooltip never coarser than the card)"
+  },
+  "minwidth-120__dark__narrow": {
+   "class": "owner-ruled",
+   "commit": "2347fb8 (K10; bisected desk8: identical at 47a2dcb, moved at 2347fb8)",
+   "note": "a Card grid headline that did not fit its card was ellipsized; it now steps its font down (inline font-size) so the whole number shows (owner Desktop 2026-11-23, K10; release note \"Card grid: a number that does not fit its card is never cut off\")"
+  },
+  "minwidth-120__dark__wide": {
+   "class": "owner-ruled",
+   "commit": "2347fb8 (K10; bisected desk8: identical at 47a2dcb, moved at 2347fb8)",
+   "note": "a Card grid headline that did not fit its card was ellipsized; it now steps its font down (inline font-size) so the whole number shows (owner Desktop 2026-11-23, K10; release note \"Card grid: a number that does not fit its card is never cut off\")"
+  },
+  "minwidth-120__hc__narrow": {
+   "class": "owner-ruled",
+   "commit": "2347fb8 (K10; bisected desk8: identical at 47a2dcb, moved at 2347fb8)",
+   "note": "a Card grid headline that did not fit its card was ellipsized; it now steps its font down (inline font-size) so the whole number shows (owner Desktop 2026-11-23, K10; release note \"Card grid: a number that does not fit its card is never cut off\")"
+  },
+  "minwidth-120__hc__wide": {
+   "class": "owner-ruled",
+   "commit": "2347fb8 (K10; bisected desk8: identical at 47a2dcb, moved at 2347fb8)",
+   "note": "a Card grid headline that did not fit its card was ellipsized; it now steps its font down (inline font-size) so the whole number shows (owner Desktop 2026-11-23, K10; release note \"Card grid: a number that does not fit its card is never cut off\")"
+  },
+  "minwidth-120__light__narrow": {
+   "class": "owner-ruled",
+   "commit": "2347fb8 (K10; bisected desk8: identical at 47a2dcb, moved at 2347fb8)",
+   "note": "a Card grid headline that did not fit its card was ellipsized; it now steps its font down (inline font-size) so the whole number shows (owner Desktop 2026-11-23, K10; release note \"Card grid: a number that does not fit its card is never cut off\")"
+  },
+  "minwidth-120__light__wide": {
+   "class": "owner-ruled",
+   "commit": "2347fb8 (K10; bisected desk8: identical at 47a2dcb, moved at 2347fb8)",
+   "note": "a Card grid headline that did not fit its card was ellipsized; it now steps its font down (inline font-size) so the whole number shows (owner Desktop 2026-11-23, K10; release note \"Card grid: a number that does not fit its card is never cut off\")"
+  },
+  "minwidth-600__dark__narrow": {
+   "class": "owner-ruled",
+   "commit": "9d4aa71 (K11; bisected desk8: identical at 2347fb8, moved at 9d4aa71)",
+   "note": "a 600px card minimum on a narrow wall cannot show one card; the wall states it is too small (no card, so the call log has no card click or menu) instead of scrolling sideways (owner Desktop 2026-11-23, K11; release note \"Card grid: when a card cannot show ... the wall says Too small\")"
+  },
+  "minwidth-600__hc__narrow": {
+   "class": "owner-ruled",
+   "commit": "9d4aa71 (K11; bisected desk8: identical at 2347fb8, moved at 9d4aa71)",
+   "note": "a 600px card minimum on a narrow wall cannot show one card; the wall states it is too small (no card, so the call log has no card click or menu) instead of scrolling sideways (owner Desktop 2026-11-23, K11; release note \"Card grid: when a card cannot show ... the wall says Too small\")"
+  },
+  "minwidth-600__light__narrow": {
+   "class": "owner-ruled",
+   "commit": "9d4aa71 (K11; bisected desk8: identical at 2347fb8, moved at 9d4aa71)",
+   "note": "a 600px card minimum on a narrow wall cannot show one card; the wall states it is too small (no card, so the call log has no card click or menu) instead of scrolling sideways (owner Desktop 2026-11-23, K11; release note \"Card grid: when a card cannot show ... the wall says Too small\")"
   },
   "parser-battery__dark__narrow": {
    "class": "owner-ruled",
