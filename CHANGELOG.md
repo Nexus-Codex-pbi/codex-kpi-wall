@@ -11,3 +11,4 @@
 - Under Value Format "Text" the target in a tile tooltip prints as it does on a card (the Value Format's decimals and grouping, "1,000.40"; it printed the model format, "1000").
 - The "(exact)" line a tile tooltip adds under a value or computed change that shows as zero prints through the same number formatter as every other number: no thousands separator ("400100.5"; it printed "400,100.5"), and a value too small for plain digits in exponent form ("1E-20").
 - Tile map under Value Format "Text": no tile draws a dashed zero line and the key line no longer explains one (a Text tile shows no number to measure against zero).
+- Tile map under Value Format "Text": a Wall cards tile tooltip no longer lists a computed change or its "Calculated as" operands (the tile shows no number and no change pill).

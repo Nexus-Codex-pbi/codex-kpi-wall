@@ -587,6 +587,7 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
         pushValue(ctx.text("TileMap_Tip_Unfiltered", { name: vName }), p.value);
     }
     if (p.target != null && cols.target) items.push({ displayName: cols.target.source.displayName, value: targetFull(ctx, p.target, cols) });
+    // Value Format Text draws no number and no change pill, so the tooltip states no computed change or operands.
     if (ctx.style === "wallCards" && isEnd) {
         const ch = r.change;
         if (ch.kind === "bound" && ch.value != null && cols.change) {
@@ -599,7 +600,7 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
             } else {
                 items.push({ displayName: name, value: ch.label ?? (ch.value === 0 ? fmt(0) : t) });
             }
-        } else if (ch.kind === "computed" && ch.latest && ch.previous) {
+        } else if (ch.kind === "computed" && ch.latest && ch.previous && !textMode) {
             items.push({ displayName: ctx.text("TileMap_Tip_ChangeComputed"), value: signed(ctx, ch.value as number, cols) });
             if (ch.value !== 0 && !shownNonZero(ctx.formatModel(ch.value as number, cols.valueFmt))) {
                 items.push({ displayName: ctx.text("TileMap_Tip_Exact", { name: ctx.text("TileMap_Tip_ChangeComputed") }), value: exactText(ctx, ch.value as number) });
@@ -608,7 +609,7 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
                 latest: ctx.formatModel(ch.latest.reading as number, cols.valueFmt),
                 previous: ctx.formatModel(ch.previous.reading as number, cols.valueFmt),
                 period: periodText(ctx, cols, ch.previous) }) });
-        } else if (ch.kind === "outOfRange") {
+        } else if (ch.kind === "outOfRange" && !textMode) {
             items.push({ displayName: ctx.text("TileMap_Tip_ChangeComputed"), value: ctx.text("TileMap_OutOfRange") });
         }
     }

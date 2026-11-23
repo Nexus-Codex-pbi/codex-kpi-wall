@@ -155,6 +155,7 @@ MT129-pane-names-not-from-resources @@ src/visual.ts @@ card.top.displayName = n
 MT130-text-mode-target-model-format @@ src/tileMapRenderers.ts @@ return type === "auto" ? ctx.formatModel(n, cols.targetFmt ?? cols.valueFmt) : ctx.formatExplicit(n, type); @@ return type === "auto" || type === "text" ? ctx.formatModel(n, cols.targetFmt ?? cols.valueFmt) : ctx.formatExplicit(n, type); @@ K03
 MT131-exact-text-grouped @@ src/tileMapRenderers.ts @@ if (places <= 20 && Number(formatModelNumber(r, plain(places), "en-US")) === r) return ctx.formatModel(r, plain(places)); @@ if (places <= 20) return v.toLocaleString(ctx.locale, { maximumSignificantDigits: 15 }); @@ K04
 MT132-text-mode-zero-line @@ src/tileMapRenderers.ts @@ const zeroIn = zeroLine && lo <= 0 && hi >= 0; @@ const zeroIn = lo <= 0 && hi >= 0; @@ K05
+MT133-text-mode-computed-change-tip @@ src/tileMapRenderers.ts @@ } else if (ch.kind === "computed" && ch.latest && ch.previous && !textMode) { @@ } else if (ch.kind === "computed" && ch.latest && ch.previous) { @@ K06
 EOF
 )
 

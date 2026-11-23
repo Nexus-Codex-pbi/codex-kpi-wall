@@ -2443,6 +2443,25 @@ def k05(s, c):
         c.clean(m, f'{L} auto')
 
 
+@case('K06', 'Value Format Text: the Wall cards tile tooltip states no computed change and no operands (the tile draws no number and no pill); the value prints as text; under Auto the same tile keeps both')
+def k06(s, c):
+    rows = [{'cardLabel': 'SA', 'timeAxis': 1, 'value': 100}, {'cardLabel': 'SA', 'timeAxis': 2, 'value': 250}]
+    ch, op = S('TileMap_Tip_ChangeComputed'), S('TileMap_Tip_Operands')
+    big = [{'cardLabel': 'SA', 'timeAxis': 1, 'value': -1.5e308}, {'cardLabel': 'SA', 'timeAxis': 2, 'value': 1.5e308}]
+    for name, r in (('numbers', rows), ('out of range', big)):
+        m = s.mount(r, dict(tile('wallCards'), valueFormat={'valueFormatType': 'text'}), types=NUM, formats={'value': '0'})
+        m.act('.kw-tile', 0, 'focus')
+        items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+        c.eq([k for k in items if k.startswith(ch) or k == op], [], f'Text mode ({name}): no computed change, exact change or operands in the tooltip ({items!r})')
+        if name == 'numbers':
+            c.eq(items.get('Value'), '250', 'Text mode: the tooltip value is the text the tile shows')
+        c.clean(m, f'text {name}')
+    m = s.mount(rows, tile('wallCards'), types=NUM, formats={'value': '0'})
+    m.act('.kw-tile', 0, 'focus')
+    items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+    c.eq((items.get(ch), op in items), ('+150', True), 'Auto: the computed change and operands stay (control)')
+    c.clean(m, 'auto')
+
 GEOM_JS = r"""
 () => { const m = document.querySelector('.kw-map'), root = document.querySelector('.codex-visual-root');
   return { mapScroll: m.scrollWidth, rootOver: root.scrollWidth - root.clientWidth, scroll: m.classList.contains('kw-map-scroll'),
