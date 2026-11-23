@@ -1728,11 +1728,16 @@ export class Visual implements IVisual {
         return ink === judged ? userHex : ink;
     }
 
-    /** The same ruling through the chrome guard (forcedChrome): a set Card Border / Visual Border colour is kept
-     *  verbatim in every mode, exactly as Automatic paints it. */
+    /** A set Card Border / Visual Border colour goes through the shared forcedChrome (owner rule 2026-11-23, the
+     *  chrome half of SW-forced-text-ink): Automatic paints it as set; a forced Light / Dark / Neon keeps it while it
+     *  separates from the mode surface at 1.3:1, else the mode's border token. 6b39904 returned a set colour
+     *  verbatim, so #14142e on forced Dark drew a border that vanished into the surface. A colour name is judged by
+     *  its #rrggbb and, when kept, painted exactly as set. */
     private guardChrome(userHex: string, modeTokenHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string {
-        if (!isDefault) return userHex;
-        return forcedChrome(userHex, modeTokenHex, codex, isDefault);
+        if (isDefault) return forcedChrome(userHex, modeTokenHex, codex, true);
+        const judged = cssColourHex(userHex) ?? userHex;
+        const chrome = forcedChrome(judged, modeTokenHex, codex, false);
+        return chrome === judged ? userHex : chrome;
     }
 
     /** The default cell / tile edge (no Card Border set). Fill on: the theme's rgba wash, as before. Fill off the

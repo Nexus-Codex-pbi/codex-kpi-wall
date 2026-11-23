@@ -6,6 +6,9 @@
 # (An earlier MB6 dropped `&& !this.isHighContrast` from fillOff and survived: every high-contrast paint path checks
 # isHighContrast before fillOff, so that guard is defence in depth and the mutant is equivalent. This MB6 lets
 # Show Background off override the high-contrast backing, which G01's HC DOM identity must catch.)
+# desk5 (2026-11-24): MK1/MK2 were Keep report colours mutants; the toggle is withdrawn, so they now put back the
+# verbatim author colour that 6b39904 introduced (guardInk -> K01, guardChrome -> K03). MK3 (keep overrides untouched
+# defaults) is retired with the toggle: no keep reader remains to mutate.
 # Each file is restored with `git checkout -- <file>`; src must be clean before and after.
 #   bash tests/fxbg_mutations.sh                 prints FXBG_MUTATIONS_EXIT 0 when every mutation was caught
 #   KW_MUT_ONLY=MK1,MB2 bash tests/fxbg_mutations.sh   a subset (never the final evidence)
@@ -23,10 +26,9 @@ total=0
 
 # name @@ file @@ anchor @@ replacement @@ target case   (' @@ ' separates)
 MUTATIONS=$(sed 's/ @@ /\x1f/g' <<'EOF'
-MK1-guardInk-ignores-keep @@ src/visual.ts @@ private guardInk(userHex: string, modeDefaultHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string { @@ private guardInk(userHex: string, modeDefaultHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string { return forcedInk(userHex, modeDefaultHex, codex, isDefault); @@ K01
-MK2-guardChrome-ignores-keep @@ src/visual.ts @@ private guardChrome(userHex: string, modeTokenHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string { @@ private guardChrome(userHex: string, modeTokenHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string { return forcedChrome(userHex, modeTokenHex, codex, isDefault); @@ K03
-MK3-keep-overrides-untouched-defaults @@ src/visual.ts @@ private guardInk(userHex: string, modeDefaultHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string { @@ private guardInk(userHex: string, modeDefaultHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string { if (this.formattingSettings.codexTheme.keepsReportColours()) return userHex; @@ K01
-MK4-tile-eyebrow-skips-keep @@ src/tileMapRenderers.ts @@ ctx.guardInk(labelInk, surfaceTokens(ctx.theme).muted, !labelInk) @@ ctx.guardInk(labelInk, surfaceTokens(ctx.theme).muted, true) @@ K02
+MK1-guardInk-verbatim @@ src/visual.ts @@ if (isDefault) return forcedInk(userHex, modeDefaultHex, codex, true); @@ if (!isDefault) return userHex; @@ K01
+MK2-guardChrome-verbatim @@ src/visual.ts @@ if (isDefault) return forcedChrome(userHex, modeTokenHex, codex, true); @@ if (!isDefault) return userHex; @@ K03
+MK4-tile-eyebrow-never-kept @@ src/tileMapRenderers.ts @@ ctx.guardInk(labelInk, surfaceTokens(ctx.theme).muted, !labelInk) @@ ctx.guardInk(labelInk, surfaceTokens(ctx.theme).muted, true) @@ K02
 MK5-title-loses-high-contrast @@ src/visual.ts @@ el.style.color = this.isHighContrast ? this.hcForeground : (c || ""); @@ el.style.color = (c || ""); @@ K01
 MB1-off-still-paints-fill @@ src/visual.ts @@ ? this.hcBackground : fillOff ? "transparent" : toRgba(codex.bgHex, codex.transparencyPct); @@ ? this.hcBackground : toRgba(codex.bgHex, codex.transparencyPct); @@ G01
 MB2-saved-colour-steers-ink @@ src/visual.ts @@ const autoBgHex = fillOff ? behindHex : bgHex; @@ const autoBgHex = bgHex; @@ G03

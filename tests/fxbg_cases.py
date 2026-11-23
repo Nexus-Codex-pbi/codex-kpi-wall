@@ -4,14 +4,16 @@ Geographic tiles. Ports the case shape of KPI Sparkline R51/R56/R61/R62 (pbiKpiS
 4b4b048, 47e52e2); no numbers copied. Every case mounts the BUILT bundle ($KW_OUT/bundle/visual.js) through the
 mock host in headless Chromium.
 
-  K01  Keep report colours, Card grid: with Dark, Neon or Light forced and the toggle on, the title, every label,
-       headline and target line set to Green / Orange / Red / #008000 / #D13438 / #FFA500 paint that colour
-       verbatim (and equal Automatic); with it off the guard still replaces at least one (the case can fail);
-       untouched defaults with it on equal it off; high contrast still wins.
-  K02  The same for Geographic tiles A (signed trend), B (wall cards, with its target line) and C (columns).
-  K03  Keep report colours through the chrome guards (forcedChrome): a Card Border and a Visual Border colour
-       the guard replaces (one that does not separate from the forced surface, and the six colours above) are
-       painted exactly as Automatic paints them when the toggle is on; off, the low-separation one is replaced.
+  K01  Forced-mode author text ink, Card grid (coordinator ruling desk5: the Keep report colours toggle is withdrawn,
+       so K01 asserts the standing forcedInk rule): with Dark, Neon or Light forced, the title, every label, headline
+       and subtitle set to Green / Orange / Red / #008000 / #D13438 / #FFA500 / #101018 / #f4f4f4 are painted as set
+       exactly when that colour reads >= 4.5:1 on what the text sits on, and flipped to a mode ink that reads >= 4.5:1
+       otherwise (both outcomes must occur); Automatic paints every one as set; untouched defaults read >= 4.5:1; a
+       report saved with the withdrawn toggle renders as one without it; high contrast still wins.
+  K02  The same for Geographic tiles A (signed trend), B (wall cards) and C (columns).
+  K03  Chrome guard (shared forcedChrome): a Card Border and a Visual Border colour that separates from the forced
+       surface (the six colours above) is painted exactly as Automatic paints it; one that does not (#14142e on Dark
+       and Neon, #f6f6f6 on Light) is replaced by the mode's border token, at >= 1.3:1.
   G01  Show Background off, every mode (Automatic/Light/Dark/Neon) and display mode (grid, A, B, C, landing):
        no fill on the root; Visual Border, corner brackets, edge-to-edge root and a right-click on empty space
        (context menu with no identity) unchanged; high contrast DOM identical off vs on.
@@ -226,70 +228,116 @@ def _run(batch):
 
 
 # ─── cases: each returns (specs: {key: spec}, judge(results) -> (ok, lines)) ─────────────────────────────
+# K01-K03 were written for the Keep report colours toggle (f9ad9b6), withdrawn by the owner (6b39904). Coordinator
+# ruling desk5 (2026-11-24): they now assert the standing rule instead. A forced Light / Dark / Neon keeps an explicit
+# author TEXT ink while it reads at >= 4.5:1 on what it sits on and flips it to the mode ink otherwise (shared
+# forcedInk); an explicit Card Border / Visual Border colour is kept while it separates at >= 1.3:1 and replaced by
+# the mode's border token otherwise (shared forcedChrome). A report saved with the withdrawn toggle renders as one
+# without it.
+AUTHOR_TEXT = ('codex-visual-title', 'kw-eye', 'kw-val', 'kw-tile-val', 'kw-sub')
+INK_COLOURS = COLOURS + ['#101018', '#f4f4f4']
+
+
+def hex_of(c):
+    if c in NAMES:
+        return '#' + ''.join(f'{v:02x}' for v in NAMES[c])
+    return c.lower()
+
+
+def _lum(h):
+    h = h.lstrip('#')
+    def lin(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+
+def contrast(a, b):
+    x, y = _lum(a), _lum(b)
+    return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+
+
 def case_k01():
-    return keep_case(['grid'])
+    return ink_case(['grid'])
 
 
 def case_k02():
-    return keep_case(['A', 'B', 'C'])
+    return ink_case(['A', 'B', 'C'])
 
 
-def keep_case(displays):
+def ink_case(displays):
     specs = {}
     for d in displays:
-        for c in COLOURS:
+        for c in INK_COLOURS:
             specs[f'{d}/auto/{c}'] = spec(d, merge(TITLE, inks(c)))
             for m in FORCED:
-                specs[f'{d}/{m}/{c}/keep'] = spec(d, merge(TITLE, inks(c), mode_obj(m), KEEP))
-                specs[f'{d}/{m}/{c}/off'] = spec(d, merge(TITLE, inks(c), mode_obj(m)))
+                specs[f'{d}/{m}/{c}'] = spec(d, merge(TITLE, inks(c), mode_obj(m)))
         for m in FORCED:
-            specs[f'{d}/{m}/default/keep'] = spec(d, merge(TITLE, mode_obj(m), KEEP))
-            specs[f'{d}/{m}/default/off'] = spec(d, merge(TITLE, mode_obj(m)))
-        specs[f'{d}/hc/Green/keep'] = spec(d, merge(TITLE, inks('Green'), mode_obj('dark'), KEEP), hc=True)
+            specs[f'{d}/{m}/default'] = spec(d, merge(TITLE, mode_obj(m)))
+        # A report saved with the withdrawn toggle (true) renders as one without it.
+        specs[f'{d}/dark/#101018/saved-keep'] = spec(d, merge(TITLE, inks('#101018'), mode_obj('dark'), KEEP))
+        specs[f'{d}/hc/Green'] = spec(d, merge(TITLE, inks('Green'), mode_obj('dark')), hc=True)
 
     def judge(res):
-        lines, bad, replaced, kept = [], 0, 0, 0
+        lines, bad, kept, flipped = [], 0, 0, 0
+        sites = ('title', 'eye', 'val', 'sub')
         for d in displays:
-            for c in COLOURS:
-                want = rgb(c)
+            for c in INK_COLOURS:
+                want, h = rgb(c), hex_of(c)
                 auto = res[f'{d}/auto/{c}']
+                for site in sites:
+                    if site == 'sub' and d in ('A', 'C'):
+                        continue
+                    wrong = [v for v in auto[site] if v != want]
+                    if not auto[site] or wrong:
+                        bad += 1
+                        lines.append(f'    {d} auto {c}: {site} {wrong[:1] or "absent"}, want {want} as set')
                 for m in FORCED:
-                    k = res[f'{d}/{m}/{c}/keep']
-                    got = {'title': k['title'], 'eye': k['eye'], 'val': k['val'], 'sub': k['sub']}
-                    for site, vals in got.items():
+                    r = res[f'{d}/{m}/{c}']
+                    for site in sites:
                         if site == 'sub' and d in ('A', 'C'):
                             continue
-                        if not vals:
+                        if not r[site]:
                             bad += 1
                             lines.append(f'    {d} {m} {c}: no {site} element')
-                            continue
-                        wrong = [v for v in vals if v != want]
-                        if wrong:
-                            bad += 1
-                            lines.append(f'    {d} {m} {c} keep on: {site} painted {wrong[0]} ({len(wrong)}/{len(vals)}), want {want}')
-                        else:
-                            kept += len(vals)
-                        if vals != auto[site]:
-                            bad += 1
-                            lines.append(f'    {d} {m} {c} keep on: {site} differs from Automatic')
-                    o = res[f'{d}/{m}/{c}/off']
-                    replaced += sum(1 for site in ('title', 'eye', 'val', 'sub') for v in o[site] if v != want)
-                kd, od = res[f'{d}/{FORCED[0]}/default/keep'], None
-            for m in FORCED:
-                kd, od = res[f'{d}/{m}/default/keep'], res[f'{d}/{m}/default/off']
-                for site in ('title', 'eye', 'val', 'sub', 'cards'):
-                    if kd[site] != od[site]:
+                    judged = [t for t in r['texts'] if any(k in t['cls'].split() for k in AUTHOR_TEXT)
+                              and 'kw-tile-src' not in t['cls'].split()]
+                    if not judged:
                         bad += 1
-                        lines.append(f'    {d} {m}: untouched default with keep on differs from off ({site})')
-            h = res[f'{d}/hc/Green/keep']
-            nonfg = [v for site in ('title', 'eye', 'val') for v in h[site] if v != 'rgb(255, 255, 255)']
+                        lines.append(f'    {d} {m} {c}: no author text measured')
+                    for t in judged:
+                        should_keep = contrast(h, t['on']) >= 4.5
+                        is_kept = t['color'] == h
+                        if should_keep != is_kept:
+                            bad += 1
+                            lines.append(f'    {d} {m} {c}: "{t["text"]}" ({t["cls"]}) painted {t["color"]} on {t["on"]}; '
+                                         f'{h} reads {contrast(h, t["on"]):.2f}:1 there, want {"kept" if should_keep else "flipped"}')
+                        elif not is_kept and t['ratio'] < 4.5:
+                            bad += 1
+                            lines.append(f'    {d} {m} {c}: "{t["text"]}" flipped to {t["color"]} at {t["ratio"]}:1 < 4.5')
+                        kept += int(is_kept)
+                        flipped += int(not is_kept)
+            for m in FORCED:
+                low = [t for t in res[f'{d}/{m}/default']['texts']
+                       if any(k in t['cls'].split() for k in AUTHOR_TEXT) and t['ratio'] < 4.5]
+                if low:
+                    bad += 1
+                    lines.append(f'    {d} {m} default inks: {len(low)} texts under 4.5:1, e.g. {low[0]}')
+            a, b = res[f'{d}/dark/#101018/saved-keep'], res[f'{d}/dark/#101018']
+            if any(a[s] != b[s] for s in sites):
+                bad += 1
+                lines.append(f'    {d}: a report saved with Keep report colours renders differently from one without it')
+            hc = res[f'{d}/hc/Green']
+            nonfg = [v for site in ('title', 'eye', 'val') for v in hc[site] if v != 'rgb(255, 255, 255)']
             if nonfg:
                 bad += 1
-                lines.append(f'    {d} high contrast with keep on painted {nonfg[0]}, want the HC foreground')
-        if replaced == 0:
+                lines.append(f'    {d} high contrast painted {nonfg[0]}, want the HC foreground')
+        if kept == 0 or flipped == 0:
             bad += 1
-            lines.append('    sensitivity: with keep off the guard replaced nothing, so the case cannot fail')
-        lines.insert(0, f'    kept {kept} painted inks; with keep off the guard replaced {replaced}')
+            lines.append(f'    sensitivity: kept {kept}, flipped {flipped}; both must be non-zero or the case cannot fail')
+        lines = lines[:30] + ([f'    ... {len(lines) - 30} more'] if len(lines) > 30 else [])
+        lines.insert(0, f'    forced modes: {kept} author text paints kept as set, {flipped} flipped to the mode ink')
         return bad == 0, lines
     return specs, judge
 
@@ -304,29 +352,37 @@ def case_k03():
             for c in COLOURS + [LOW_SEP[m]]:
                 b = {'cellBorder': {'show': True, 'width': 2, 'color': solid(c)},
                      'visualBorder': {'show': True, 'width': 2, 'color': solid(c)}}
-                specs[f'{d}/{m}/{c}/keep'] = spec(d, merge(b, mode_obj(m), KEEP))
-                specs[f'{d}/{m}/{c}/off'] = spec(d, merge(b, mode_obj(m)))
+                specs[f'{d}/{m}/{c}'] = spec(d, merge(b, mode_obj(m)))
                 specs[f'{d}/{m}/{c}/auto'] = spec(d, merge(b, {'codexTheme': {'neon': True}} if m == 'neon' else {}))
 
     def judge(res):
-        lines, bad, replaced = [], 0, 0
+        lines, bad, kept, replaced = [], 0, 0, 0
         for d in ('grid', 'A', 'B', 'C'):
             for m in FORCED:
                 for c in COLOURS + [LOW_SEP[m]]:
-                    k, o, a = res[f'{d}/{m}/{c}/keep'], res[f'{d}/{m}/{c}/off'], res[f'{d}/{m}/{c}/auto']
+                    f, a = res[f'{d}/{m}/{c}'], res[f'{d}/{m}/{c}/auto']
                     # A's tile edge is always its sign mark (muted for zero/blank), never the Card Border colour:
                     # in A only the Visual Border carries the picked colour.
                     edge = (lambda r: []) if d == 'A' else (lambda r: [x['raw'] for x in r['cards']])
-                    kc, ac = edge(k), edge(a)
-                    if kc != ac or k['hostBorder'] != a['hostBorder']:
-                        bad += 1
-                        lines.append(f'    {d} {m} {c} keep on: borders {kc[:1]} / {k["hostBorder"]} differ from Automatic {ac[:1]} / {a["hostBorder"]}')
-                    oc = edge(o)
-                    if c == LOW_SEP[m] and oc == ac and o['hostBorder'] == a['hostBorder']:
-                        bad += 1
-                        lines.append(f'    {d} {m} {c} keep off: the low-separation colour was not replaced (the case cannot fail)')
-                    replaced += int(oc != ac) + int(o['hostBorder'] != a['hostBorder'])
-        lines.insert(0, f'    with keep off the chrome guard replaced {replaced} border paints')
+                    same = edge(f) == edge(a) and f['hostBorder'] == a['hostBorder']
+                    if c == LOW_SEP[m]:
+                        if same:
+                            bad += 1
+                            lines.append(f'    {d} {m} {c}: a border that does not separate from the forced surface was '
+                                         f'painted as set ({f["hostBorder"]}), want the mode border token')
+                        # The replacement is the mode's border token (forcedChrome's contract), the same paint an
+                        # untouched Card Border gets; its own separation is the token's, not judged here.
+                        replaced += int(edge(f) != edge(a)) + int(f['hostBorder'] != a['hostBorder'])
+                    else:
+                        if not same:
+                            bad += 1
+                            lines.append(f'    {d} {m} {c}: borders {edge(f)[:1]} / {f["hostBorder"]} differ from Automatic '
+                                         f'{edge(a)[:1]} / {a["hostBorder"]} (a separating colour is kept as set)')
+                        kept += 1
+        if replaced == 0 or kept == 0:
+            bad += 1
+            lines.append(f'    sensitivity: kept {kept}, replaced {replaced}; both must be non-zero')
+        lines.insert(0, f'    forced modes: {kept} separating border colours kept as Automatic paints them, {replaced} low-separation paints replaced')
         return bad == 0, lines
     return specs, judge
 
