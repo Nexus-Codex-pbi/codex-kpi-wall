@@ -433,7 +433,8 @@ function headlineOf(ctx: TileCtx, n: number, raw: powerbi.PrimitiveValue | null 
 function headlineFull(ctx: TileCtx, n: number, raw: powerbi.PrimitiveValue | null | undefined, cols: Cols): string {
     const type = ctx.valueFormatType();
     if (type === "text" && raw !== undefined) return raw == null ? "" : captionText(ctx, raw, cols.valueFmt);
-    const fmt = (x: number): string => type === "auto" || type === "text" ? ctx.formatModel(x, cols.valueFmt) : ctx.formatExplicit(x, type);
+    const fmt = (x: number): string => type === "text" ? textModeNumber(ctx, x, cols.valueFmt)
+        : type === "auto" ? ctx.formatModel(x, cols.valueFmt) : ctx.formatExplicit(x, type);
     const text = fmt(n);
     // A reading that rounds to zero at the displayed precision prints as the
     // format's own zero: never "-0" or "-0.0%" (#1138 S11).
@@ -504,7 +505,24 @@ function textReading(ctx: TileCtx, cols: Cols, p: TileObservation | null): strin
 
 /** A Text-mode reading: a real string stays text; a number prints through the column's format. */
 function captionText(ctx: TileCtx, raw: powerbi.PrimitiveValue, format: string | null): string {
-    return typeof raw === "number" && isFinite(raw) ? ctx.formatModel(raw, format) : String(raw);
+    return typeof raw === "number" && isFinite(raw) ? textModeNumber(ctx, raw, format) : String(raw);
+}
+
+/** A plain digit pattern: no format, General, or only 0 # , . ("0", "#,0", "0.00"). */
+const PLAIN_DIGIT_FORMAT = /^\s*(?:general\s*|[0#,.]+)?$/i;
+
+/** A Text-mode number through the column's format. From 1e15 up a plain digit pattern printed every digit of the
+ *  double (309 for 1e308, past the 15th invented); it prints in exponent notation through the shared formatter's
+ *  no-format rule instead ("1.5E+308"), as the KPI Sparkline Card does. Other formats (currency, percent,
+ *  literals, sections, an exponent of their own) print as before. */
+function textModeNumber(ctx: TileCtx, n: number, format: string | null): string {
+    return ctx.formatModel(n, captionFormat(n, format));
+}
+
+/** The format a caption number prints through: none (the shared exponent rule) for a plain digit pattern from
+ *  1e15 up, else the column's own. Shared with the Card grid's captions (visual.ts captionOf). */
+export function captionFormat(n: number, format: string | null): string | null {
+    return Math.abs(n) >= 1e15 && PLAIN_DIGIT_FORMAT.test(format ?? "") ? null : format;
 }
 
 function periodText(ctx: TileCtx, cols: Cols, p: TileObservation): string {

@@ -2462,6 +2462,49 @@ def k06(s, c):
     c.eq((items.get(ch), op in items), ('+150', True), 'Auto: the computed change and operands stay (control)')
     c.clean(m, 'auto')
 
+
+# Text mode over values past the digits a double holds (1e15 up), and a small value as the control.
+K07_ROWS = [{'cardLabel': 'SA', 'timeAxis': 1, 'value': 5}, {'cardLabel': 'SA', 'timeAxis': 2, 'value': 1.5e308},
+            {'cardLabel': 'VIC', 'timeAxis': 1, 'value': 3}, {'cardLabel': 'VIC', 'timeAxis': 2, 'value': -1.7976931348623157e308},
+            {'cardLabel': 'QLD', 'timeAxis': 1, 'value': 2}, {'cardLabel': 'QLD', 'timeAxis': 2, 'value': 1e15},
+            {'cardLabel': 'NSW', 'timeAxis': 1, 'value': 1}, {'cardLabel': 'NSW', 'timeAxis': 2, 'value': 1234.5}]
+K07_SMALL = {None: '1234.5', 'General': '1234.5', '0': '1235', '#,0': '1,235', '0.00': '1234.50'}
+
+
+@case('K07', 'Value Format Text: a number from 1e15 up under no model format, General or a plain digit pattern prints in exponent notation through the shared formatter ("1.5E+308", "-1.798E+308", "1E+15") in the tile, its screen-reader name and its tooltip, in every style (it printed 309 digits); smaller values keep their format')
+def k07(s, c):
+    want = {'SA': '1.5E+308', 'VIC': '-1.798E+308', 'QLD': '1E+15'}
+    for L in 'ABC':
+        for fmt, small in K07_SMALL.items():
+            m = s.mount(K07_ROWS, dict(tile(STYLE[L]), valueFormat={'valueFormatType': 'text'}), types=NUM,
+                        formats={} if fmt is None else {'value': fmt})
+            tiles = m.tiles()
+            what = f'{L} {fmt!r}'
+            for code, w in list(want.items()) + [('NSW', small)]:
+                t = by_aria(tiles, code)
+                c.true(bool(t), f'{what}: {code} tile drawn')
+                if not t:
+                    continue
+                if L != 'C':
+                    c.eq(t['val'], w, f'{what}: {code} tile text')
+                c.true(w in (t['aria'] or '') and len(t['aria'] or '') < 200, f'{what}: {code} screen-reader name carries {w!r} ({(t["aria"] or "")[:120]!r}, {len(t["aria"] or "")} chars)')
+            i = next(i for i, t in enumerate(tiles) if by_aria([t], 'SA'))
+            m.act('.kw-tile', i, 'focus')
+            items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+            c.eq(items.get('Value'), want['SA'], f'{what}: SA tooltip value')
+            c.clean(m, what)
+    # The Card grid's Text-mode value prints through the same rule (main printed the raw "1.5e+308").
+    m = s.mount([{'cardLabel': 'SA', 'value': 1.5e308}, {'cardLabel': 'NSW', 'value': 1234.5}], dict(tile('wallCards'), tileMap={'mode': 'grid'}, valueFormat={'valueFormatType': 'text'}),
+                formats={'value': '0'})
+    vals = m.js("() => Array.from(document.querySelectorAll('.kw-card .kw-val')).map(e => e.textContent)")
+    c.eq(vals, ['1.5E+308', '1235'], 'Card grid, Text mode, format "0": the value in exponent notation, the small value in its format')
+    c.clean(m, 'grid')
+    # Model format (Auto) is not this rule: the headline keeps its abbreviation and the tooltip its full text (S12).
+    m = s.mount(K07_ROWS, tile('wallCards'), types=NUM, formats={'value': '0'})
+    c.true(len(by_aria(m.tiles(), 'SA')['val']) < 20, 'Auto: the headline stays abbreviated (control)')
+    c.clean(m, 'auto')
+
+
 GEOM_JS = r"""
 () => { const m = document.querySelector('.kw-map'), root = document.querySelector('.codex-visual-root');
   return { mapScroll: m.scrollWidth, rootOver: root.scrollWidth - root.clientWidth, scroll: m.classList.contains('kw-map-scroll'),

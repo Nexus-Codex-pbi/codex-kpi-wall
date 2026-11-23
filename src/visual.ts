@@ -41,7 +41,7 @@ import { LicenseGate } from "./shared/licensing";
 import { formatModelNumber } from "./shared/numberFormat";
 import { buildTileModel, TileModel, ChangeSource } from "./tileMap";
 import { TILE_LAYOUTS, AU_LAYOUT } from "./tileLayouts";
-import { renderTileMap, TileCtx, TileWire, TileDirection, tileStateOf, TILE_STATE_FULL, FALLBACK_PERCENT_FORMAT, fitNumberText } from "./tileMapRenderers";
+import { renderTileMap, TileCtx, TileWire, TileDirection, tileStateOf, TILE_STATE_FULL, FALLBACK_PERCENT_FORMAT, fitNumberText, captionFormat } from "./tileMapRenderers";
 
 /** Luminance theme pick off the shared Background card (suite idiom). */
 function themeFor(hex: string): Theme {
@@ -581,7 +581,8 @@ export class Visual implements IVisual {
     /** A caption, label or Text-mode headline: a number prints through the shared formatter with its column
      *  format (with none, a plain ungrouped number); anything else prints as itself. Identity keys stay raw. */
     private captionOf(raw: powerbi.PrimitiveValue | undefined, format: string | null | undefined): string {
-        if (typeof raw === "number" && isFinite(raw)) return formatModelNumber(raw, format ?? null, this.host?.locale);
+        // From 1e15 up a plain digit pattern prints in exponent notation ("1.5E+308"), not 309 digits (tile captions alike).
+        if (typeof raw === "number" && isFinite(raw)) return formatModelNumber(raw, captionFormat(raw, format ?? null), this.host?.locale);
         return String(raw ?? "");
     }
 
