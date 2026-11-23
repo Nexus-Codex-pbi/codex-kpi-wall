@@ -98,8 +98,10 @@ export interface TileCtx {
     showTrend: boolean;
     direction: TileDirection;
     highlightActive: boolean;
-    /** The forced-mode ink guard: an explicitly set colour is drawn as set; an untouched default takes the mode ink. */
-    guardInk(userHex: string, modeDefaultHex: string, isDefault: boolean): string;
+    /** The forced-mode ink guard (shared forcedInk): an untouched default takes the mode ink; a set colour is kept
+     *  while it reads at 4.5:1 on `surfaceHex`, the tile's own fill (desk7: judged against the card surface, a set
+     *  #101018 stayed dark on a dark tile when Surface transparency showed a light page), else the mode ink. */
+    guardInk(userHex: string, modeDefaultHex: string, isDefault: boolean, surfaceHex: string): string;
     /** A default mark colour, held at >= 3:1 against `behind` when Show Background is off (else as given). */
     markInk(hex: string, behind: string[]): string;
     /** The 1.3:1 chrome floor against `behind` when Show Background is off (else the token). */
@@ -821,7 +823,7 @@ function signedHeadline(ctx: TileCtx, v: number, cols: Cols): string {
 
 /** The eyebrow: the canonical code on the map; the delivered label (wrapping
  *  to two lines) in the overflow row. Label ink as visual.ts:757-759. */
-function eyebrow(ctx: TileCtx, r: TileRegionModel, parent: HTMLElement): HTMLSpanElement {
+function eyebrow(ctx: TileCtx, r: TileRegionModel, parent: HTMLElement, fill: string): HTMLSpanElement {
     const ls = ctx.s.labelStyle;
     const eye = document.createElement("span");
     eye.className = r.overflow ? "kw-eye kw-tile-eye kw-tile-eye-wrap" : "kw-eye kw-tile-eye";
@@ -832,13 +834,13 @@ function eyebrow(ctx: TileCtx, r: TileRegionModel, parent: HTMLElement): HTMLSpa
     if (r.overflow) eye.title = label;
     ctx.applyTypography(eye, ls, { on: "700", off: "600" });
     const labelInk = ls.color.value?.value ?? "";
-    eye.style.color = ctx.hc ? ctx.fg : ctx.guardInk(labelInk, surfaceTokens(ctx.theme).muted, !labelInk);
+    eye.style.color = ctx.hc ? ctx.fg : ctx.guardInk(labelInk, surfaceTokens(ctx.theme).muted, !labelInk, fill);
     parent.appendChild(eye);
     return eye;
 }
 
 /** The headline: text ink in every style (value ink as visual.ts:809-817). */
-function headlineEl(ctx: TileCtx, text: string, isEmpty: boolean, parent: HTMLElement, cls: string): HTMLDivElement {
+function headlineEl(ctx: TileCtx, text: string, isEmpty: boolean, parent: HTMLElement, cls: string, fill: string): HTMLDivElement {
     const vs = ctx.s.valueStyle;
     const surf = surfaceTokens(ctx.theme);
     const val = div(`kw-tile-val ${cls}`, parent);
@@ -851,7 +853,7 @@ function headlineEl(ctx: TileCtx, text: string, isEmpty: boolean, parent: HTMLEl
     val.textContent = text;
     ctx.applyTypography(val, vs, { on: "700", off: "500" });
     const valueInk = vs.color.value?.value ?? "";
-    val.style.color = ctx.hc ? ctx.fg : ctx.guardInk(valueInk, surf.text, !valueInk);
+    val.style.color = ctx.hc ? ctx.fg : ctx.guardInk(valueInk, surf.text, !valueInk, fill);
     val.style.textShadow = ctx.codex.neon && !ctx.hc ? neonShadow(neonColorFor(val.style.color, ctx.codex), ctx.codex.glow) : "";
     return val;
 }
@@ -882,9 +884,9 @@ function drawA(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     }
     el.dataset.sign = v == null ? "none" : v > 0 ? "pos" : v < 0 ? "neg" : "zero";
     const head = div("kw-head kw-tile-head", el);
-    eyebrow(ctx, r, head);
+    eyebrow(ctx, r, head, tileBg);
     const text = isEmpty ? "" : textMode ? (textReading(ctx, cols, r.endpoint) as string) : signedHeadline(ctx, v as number, cols);
-    const val = headlineEl(ctx, text, isEmpty, head, "kw-tile-val-a");
+    const val = headlineEl(ctx, text, isEmpty, head, "kw-tile-val-a", tileBg);
     if (hc && v != null && v !== 0) {
         const g = document.createElement("span");
         g.className = "kw-tile-glyph";
@@ -951,7 +953,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
         }
     }
     const head = div("kw-head kw-tile-head", el);
-    eyebrow(ctx, r, head);
+    eyebrow(ctx, r, head, surf.card);
     if (kw.showDot.value) {
         const dot = document.createElement("span");
         dot.className = "kw-dot kw-tile-dot";
@@ -960,7 +962,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
         if (glow) dot.style.boxShadow = `0 0 6px ${toRgba(accentHex, glowPct)}`;
         head.appendChild(dot);
     }
-    headlineEl(ctx, headline, isEmpty, el, "kw-tile-val-b");
+    headlineEl(ctx, headline, isEmpty, el, "kw-tile-val-b", surf.card);
 
     const ch = r.change;
     const showChange = kw.showPill.value && !isEmpty && !textMode;
@@ -1015,7 +1017,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
             const sub = document.createElement("span");
             sub.className = "kw-sub kw-tile-sub";
             const subInk = ss.subtitleColor.value?.value ?? "";
-            sub.style.color = hc ? ctx.fg : ctx.guardInk(subInk, surf.muted, !subInk);
+            sub.style.color = hc ? ctx.fg : ctx.guardInk(subInk, surf.muted, !subInk, surf.card);
             ctx.applyTypography(sub, ss, { on: "700", off: "400" });
             const targetText = fitNumber(ctx, targetFull(ctx, target as number, cols));
             sub.textContent = zeroTarget ? ctx.text("TileMap_Target_Zero", { target: targetText })
@@ -1055,8 +1057,8 @@ function drawC(ctx: TileCtx, el: HTMLDivElement, r: TileRegionModel, model: Tile
     const colBg = mix(surf.card, surf.track, 0.45);
     el.style.background = hc ? ctx.bg : colBg;
     const head = div("kw-head kw-tile-head", el);
-    eyebrow(ctx, r, head);
-    headlineEl(ctx, headline, isEmpty, head, "kw-tile-val-c");
+    eyebrow(ctx, r, head, colBg);
+    headlineEl(ctx, headline, isEmpty, head, "kw-tile-val-c", colBg);
 
     const svg = trendSvg("kw-trend kw-cols");
     // Slots: the shared period union (latest 120), or one column when static.

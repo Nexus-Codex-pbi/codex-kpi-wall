@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Geographic tiles in Codex Theme Dark or Light with Surface transparency: a label, headline or subtitle colour you set is now judged against the tile it sits on, so it switches to the mode's readable ink where it would be dark on a dark tile or light on a light tile (it was judged against the page showing through and could stay unreadable, or switch when it read fine).
 - Bookmarks: restoring a bookmark with selected cards or tiles selects them again (ring, the others dim); it showed nothing selected.
 - In Codex Theme Dark, Light and Neon, a Card Border or Visual Border colour you set that would vanish into the card surface now switches to the mode's border colour (it was drawn as set and could not be seen); a border colour that still shows is kept as set.
 - In Codex Theme Dark, Light and Neon, a title, card label, headline or subtitle colour you set that would be dark on a dark card or light on a light card now switches to the mode's readable ink (it was drawn as set and could not be read); a colour that still reads is kept as set, and card fills, accents, status dots and data colours are unchanged.

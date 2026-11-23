@@ -390,6 +390,67 @@ def case_k03():
 MODES = ['auto', 'light', 'dark', 'neon']
 
 
+# K04 (desk7, 2026-11-24): a tile's author text is judged against the TILE's own fill, not the card surface. The two
+# part ways when the forced surface is see-through (Surface transparency 100 shows the page behind) while the tile
+# keeps its opaque mode fill: forced Dark over a light page paints dark tiles on a light surface, forced Light over a
+# dark page light tiles on a dark surface. Tile texts whose set colour reads >= 4.5:1 on the tile are kept as set,
+# the others flipped to a mode ink that reads; the opaque surface (transparency 0) is the in-between control. The
+# Card grid is rendered and reported (its cards share the defect, recorded under "needs a ruling"), not judged.
+K04_SCENES = [('dark', LIGHT_PAGE, None), ('light', DARK_PAGE, DARK_FG)]
+K04_INKS = ['#101018', '#f4f4f4', '#ff8c00']
+TILE_TEXT = ('kw-eye', 'kw-tile-val', 'kw-sub')
+
+
+def case_k04():
+    specs = {}
+    for d in ('grid', 'A', 'B', 'C'):
+        for m, page, fg in K04_SCENES:
+            for t in (100, 0):
+                for c in K04_INKS:
+                    specs[f'{d}/{m}/t{t}/{c}'] = spec(d, merge(TITLE, inks(c), {'codexTheme': {'mode': m, 'surfaceTransparency': t}}),
+                                                     page=page, fg=fg)
+
+    def judge(res):
+        lines, bad, kept, flipped, apart, grid_wrong = [], 0, 0, 0, 0, 0
+        for d in ('grid', 'A', 'B', 'C'):
+            for m, page, fg in K04_SCENES:
+                for t in (100, 0):
+                    for c in K04_INKS:
+                        r = res[f'{d}/{m}/t{t}/{c}']
+                        judged = [x for x in r['texts'] if any(k in x['cls'].split() for k in TILE_TEXT)
+                                  and 'kw-tile-src' not in x['cls'].split()]
+                        if not judged:
+                            bad += 1
+                            lines.append(f'    {d} {m} t{t} {c}: no author text measured')
+                        for x in judged:
+                            should_keep = contrast(c, x['on']) >= 4.5
+                            # The card surface the pre-fix guard judged against: the page when see-through.
+                            surface = page if t == 100 else x['on']
+                            apart += int(should_keep != (contrast(c, surface) >= 4.5))
+                            is_kept = x['color'] == c
+                            wrong = should_keep != is_kept or (not is_kept and x['ratio'] < 4.5)
+                            if d == 'grid':
+                                grid_wrong += int(wrong)
+                                continue
+                            if should_keep != is_kept:
+                                bad += 1
+                                lines.append(f'    {d} {m} t{t} {c}: "{x["text"]}" ({x["cls"]}) painted {x["color"]} on {x["on"]}; '
+                                             f'{c} reads {contrast(c, x["on"]):.2f}:1 there, want {"kept" if should_keep else "flipped"}')
+                            elif not is_kept and x['ratio'] < 4.5:
+                                bad += 1
+                                lines.append(f'    {d} {m} t{t} {c}: "{x["text"]}" flipped to {x["color"]} at {x["ratio"]}:1 < 4.5')
+                            kept += int(is_kept)
+                            flipped += int(not is_kept)
+        if kept == 0 or flipped == 0 or apart == 0:
+            bad += 1
+            lines.append(f'    sensitivity: kept {kept}, flipped {flipped}, tile-vs-surface verdicts apart {apart}; all must be non-zero')
+        lines = lines[:30] + ([f'    ... {len(lines) - 30} more'] if len(lines) > 30 else [])
+        lines.insert(0, f'    tiles: {kept} author text paints kept as set, {flipped} flipped; {apart} texts (all displays) where the '
+                        f'tile and the card surface give different verdicts; Card grid (reported, not judged): {grid_wrong} texts wrong')
+        return bad == 0, lines
+    return specs, judge
+
+
 def case_g01():
     specs = {}
     for d in ('grid', 'A', 'B', 'C', 'landing'):
@@ -625,7 +686,7 @@ def case_g04():
     return specs, judge
 
 
-CASES = {'K01': case_k01, 'K02': case_k02, 'K03': case_k03, 'G01': case_g01, 'G02': case_g02, 'G03': case_g03, 'G04': case_g04}
+CASES = {'K01': case_k01, 'K02': case_k02, 'K03': case_k03, 'K04': case_k04, 'G01': case_g01, 'G02': case_g02, 'G03': case_g03, 'G04': case_g04}
 
 
 def main():

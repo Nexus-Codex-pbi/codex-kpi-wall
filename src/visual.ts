@@ -1571,7 +1571,7 @@ export class Visual implements IVisual {
             showTrend: t?.showTrend?.value !== false,
             direction: (dir === "upIsGood" || dir === "downIsGood" ? dir : "neutral") as TileDirection,
             highlightActive: this.highlightActive,
-            guardInk: (userHex, modeDefaultHex, isDefault) => this.guardInk(userHex, modeDefaultHex, codex, isDefault),
+            guardInk: (userHex, modeDefaultHex, isDefault, surfaceHex) => this.guardInk(userHex, modeDefaultHex, codex, isDefault, surfaceHex),
             markInk: (hex, behind) => this.markInk(hex, behind),
             floorChrome: (token, behind) => this.floorChrome(token, behind),
             pageHex: this.wallSurfaceHex,
@@ -1731,10 +1731,10 @@ export class Visual implements IVisual {
      *  is judged by its #rrggbb (the guard reads hex only and took a name for black); when it is kept it is painted
      *  exactly as set. Card fills, accents, status dots and borders do not come through here. Callers keep high
      *  contrast ahead of this. */
-    private guardInk(userHex: string, modeDefaultHex: string, codex: ResolvedCodexTheme, isDefault: boolean): string {
+    private guardInk(userHex: string, modeDefaultHex: string, codex: ResolvedCodexTheme, isDefault: boolean, surfaceHex?: string): string {
         if (isDefault) return forcedInk(userHex, modeDefaultHex, codex, true);
         const judged = cssColourHex(userHex) ?? userHex;
-        const ink = forcedInk(judged, modeDefaultHex, codex, false);
+        const ink = forcedInk(judged, modeDefaultHex, codex, false, surfaceHex ?? codex.surfaceHex);
         return ink === judged ? userHex : ink;
     }
 
