@@ -87,3 +87,7 @@ about the product, not about the baseline.
   flipped to a mode ink that reads. At 91b1521 the grid texts were judged against the wall surface (the page showing
   through under Surface transparency), so a #101018 headline stayed on a dark card; K04 fails there. Mutant MK7
   (`fxbg_mutations.sh`) puts the wall-surface judge back on the grid headline.
+- **K11 with Content padding 32.** At 160x100, 120x80 and 200x120 (light/dark/hc) the too-small message is whole
+  inside its box and nothing scrolls: the padding gives way (proportionally, rounded down) before the wording or the
+  text size does. After 0bec609 put the message inside the padding, 160x100 cut its first line at the top of the box.
+  Mutant MT142 (`tile_mutations.sh`) stops the padding yielding.

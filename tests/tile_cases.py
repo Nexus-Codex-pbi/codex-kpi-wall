@@ -2696,6 +2696,20 @@ def k11(s, c):
                         c.eq((st['outside'], st['boxScrolls']), (0, False), f'{what}: every line inside the box, nothing to scroll')
                         c.true(st['minPx'] >= 8, f'{what}: 8px or larger ({st["minPx"]})')
                 c.clean(m, what)
+    # desk8: Content padding 32 at the too-small sizes: the padding gives way before the message is cut (at 160x100
+    # the first line was cut at the top of its box); the message stays whole and inside the box, nothing scrolls.
+    for theme in ('light', 'dark', 'hc'):
+        for vp in ((160, 100), (120, 80), (200, 120)):
+            what = f'padding 32 {theme} {vp[0]}x{vp[1]}'
+            objects = dict(OWNER_OBJECTS, valueFormat={'valueFormatType': 'text'}, **pad(32, 32, 32, 32))
+            m = s.mount(OWNER_ROWS, objects, theme=theme, vp=vp, formats={'value': '$#,0.00'})
+            g = m.js(GRID_SMALL_JS)
+            st = g['state']
+            c.true(st is not None and g['cards'] == 0 and not g['rootScrolls'], f'{what}: the too-small state, the root does not scroll ({g})')
+            if st:
+                c.eq((st['outside'], st['boxScrolls']), (0, False), f'{what}: every line inside the box, nothing to scroll')
+                c.true(st['minPx'] >= 8, f'{what}: 8px or larger ({st["minPx"]})')
+            c.clean(m, what)
 
 
 GEOM_JS = r"""

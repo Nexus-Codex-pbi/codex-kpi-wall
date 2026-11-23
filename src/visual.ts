@@ -816,6 +816,16 @@ export class Visual implements IVisual {
         box.appendChild(p);
         wrap.appendChild(box);
         if (!overflows(box)) return;
+        // desk8: under Content padding the padding gives way (each side proportionally, rounded down) before the
+        // wording or the text size does, as the grid's own starvation rule (fitGridInset); at 160x100 with padding 32
+        // the message was cut at the top of its box.
+        const inset = this.contentInset;
+        if (inset) {
+            for (const k of [0.75, 0.5, 0.25, 0]) {
+                wrap.style.padding = `${Math.floor(inset.top * k)}px ${Math.floor(inset.right * k)}px ${Math.floor(inset.bottom * k)}px ${Math.floor(inset.left * k)}px`;
+                if (!overflows(box)) return;
+            }
+        }
         box.setAttribute("title", p.textContent);
         box.setAttribute("aria-label", p.textContent);
         p.textContent = this.tileText("Grid_State_TooSmallShort");
