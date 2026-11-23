@@ -621,18 +621,20 @@ export class Visual implements IVisual {
     private formatExplicit(n: number, type: string): string {
         const vf = this.formattingSettings.valueFormat;
         const digits = Math.max(0, Math.min(6, vf.decimalPlaces.value ?? 0));
-        const opts = { minimumFractionDigits: digits, maximumFractionDigits: digits };
+        // Every number prints through the shared formatter (owner rule), with the format string equivalent to the
+        // pane: Percent "0.0%" (x100, ungrouped), Number and the Currency body "#,0.00" (grouped).
+        const frac = digits > 0 ? `.${"0".repeat(digits)}` : "";
         const locale = this.host?.locale;
         if (type === "percent") {
-            return `${(n * 100).toLocaleString(locale, { ...opts, useGrouping: false })}%`;
+            return formatModelNumber(n, `0${frac}%`, locale);
         }
         if (type === "currency") {
             const symbol = (vf.currencySymbol.value || "$").trim();
-            const body = Math.abs(n).toLocaleString(locale, opts);
+            const body = formatModelNumber(Math.abs(n), `#,0${frac}`, locale);
             const sign = n < 0 && /[1-9]/.test(body) ? "-" : "";
             return `${sign}${symbol}${body}`;
         }
-        return n.toLocaleString(locale, opts);
+        return formatModelNumber(n, `#,0${frac}`, locale);
     }
 
     /** Font/typography application shared by every text surface on a cell.
