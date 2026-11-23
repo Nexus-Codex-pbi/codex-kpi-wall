@@ -64,6 +64,8 @@ const KW_HARNESS_SENTINEL = "KW_HARNESS_SENTINEL_4e7a";
             const type = declared === 'dateTime' || (!declared && dated) ? { dateTime: true }
                 : declared === 'numeric' || (!declared && numeric) ? { numeric: true, integer: true } : { text: true };
             const source = { displayName: g.displayName, queryName: g.queryName, roles: { [g.role]: true }, type };
+            // A category column's model format only when a case passes one (formats.cardLabel), so recorded inputs stay byte-identical.
+            if ((options.formats || {})[key] !== undefined) source.format = options.formats[key];
             columns.push(source);
             let identity = rows.map((r, i) => ({ index: i, key: has(r, key + 'Key') ? r[key + 'Key'] : `${g.queryName}=${typedKey(values[i])}` }));
             if (options.mismatch && key === 'timeAxis') { values = values.slice(0, -1); identity = identity.slice(0, -1); }

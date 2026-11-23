@@ -481,7 +481,7 @@ export class Visual implements IVisual {
         const out: CardData[] = [];
         const n = labels.values?.length ?? 0;
         for (let i = 0; i < n; i++) {
-            const label = String(labels.values[i] ?? "");
+            const label = this.captionOf(labels.values[i], labels.source.format);
             const value = num(valueCol.values?.[i]);
             const target = num(targetCol?.values?.[i]);
             const highlight = num(valueCol.highlights?.[i]);
@@ -494,7 +494,7 @@ export class Visual implements IVisual {
             const changeHighlight = num(changeCol?.highlights?.[i]);
             const rawChangeLabel = highlighting ? changeLabelCol?.highlights?.[i] : changeLabelCol?.values?.[i];
             const changeLabel = rawChangeLabel == null || String(rawChangeLabel).trim() === ""
-                ? null : String(rawChangeLabel);
+                ? null : this.captionOf(rawChangeLabel, changeLabelCol?.source.format);
             const changeFormat = changeCol?.source.format ?? null;
 
             const selectionId = this.host.createSelectionIdBuilder()
@@ -515,7 +515,7 @@ export class Visual implements IVisual {
             const reading = highlighting ? highlight : value;
             const rawValue = valueCol.values?.[i] ?? null;
             if (this.valueFormatType() === "text") {
-                const text = this.textOf({ rawValue, highlight });
+                const text = this.textOf({ rawValue, highlight, valueFormat: fmt });
                 if (text != null) tooltipItems.push({ displayName: valueCol.source.displayName, value: text });
             } else if (reading != null) {
                 tooltipItems.push({ displayName: valueCol.source.displayName, value: this.headlineNumberText(reading, fmt) });
@@ -571,10 +571,18 @@ export class Visual implements IVisual {
         return (this.highlightActive && card.highlight != null) ? card.changeHighlight : card.changeValue;
     }
 
-    private textOf(card: Pick<CardData, "rawValue" | "highlight">): string | null {
+    private textOf(card: Pick<CardData, "rawValue" | "highlight" | "valueFormat">): string | null {
         const raw = this.highlightActive && card.highlight != null ? card.highlight : card.rawValue;
         // Whitespace-only text is no data, not a blank headline (scope §4).
-        return raw == null || String(raw).trim() === "" ? null : String(raw);
+        // A real string stays text; a number prints through the column's format.
+        return raw == null || String(raw).trim() === "" ? null : this.captionOf(raw, card.valueFormat);
+    }
+
+    /** A caption, label or Text-mode headline: a number prints through the shared formatter with its column
+     *  format (with none, a plain ungrouped number); anything else prints as itself. Identity keys stay raw. */
+    private captionOf(raw: powerbi.PrimitiveValue | undefined, format: string | null | undefined): string {
+        if (typeof raw === "number" && isFinite(raw)) return formatModelNumber(raw, format ?? null, this.host?.locale);
+        return String(raw ?? "");
     }
 
     /** The report's Direction Logic. "Up is Good" is the declared default and
@@ -1343,6 +1351,7 @@ export class Visual implements IVisual {
             highlightActive: this.highlightActive,
             changeSource,
             layout: TILE_LAYOUTS[country] || AU_LAYOUT,
+            locale: this.host?.locale,
         });
         this.tileModel = model;
         if (model.state !== "ok") {

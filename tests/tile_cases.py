@@ -2341,6 +2341,41 @@ def k01(s, c):
     c.eq((items.get('Value'), items.get('Target')), ('1235', '1000'), 'Model format: tooltips keep the column format')
     c.clean(m, 'grid')
 
+
+@case('K02', 'Numeric captions print through the column format: card label, change label, Text-mode headline (cards and tiles); a real string stays text; no format prints a plain ungrouped number')
+def k02(s, c):
+    card_js = "() => Array.from(document.querySelectorAll('.kw-card:not(.kw-tile)')).map(e => [e.querySelector('.kw-val') ? e.querySelector('.kw-val').textContent : null, e.textContent, e.getAttribute('aria-label')])"
+    rows = [{'cardLabel': 1234.5, 'value': 10, 'changeValue': 0.1, 'changeLabel': 0.25}]
+    fm = {'cardLabel': '#,0.0', 'changeLabel': '0.0%', 'value': '#,0'}
+    m = s.mount(rows, {'tileMap': {'mode': 'grid'}}, formats=fm)
+    cards = m.js(card_js)
+    c.true('1,234.5' in cards[0][1] and '1234.5' not in cards[0][1], f'Card grid: numeric card label in its column format ({cards[0][1]!r})')
+    c.true('25.0%' in cards[0][1], f'Card grid: numeric change label in its column format ({cards[0][1]!r})')
+    m.act('.kw-card', 0, 'focus')
+    items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+    c.eq((items.get('Region'), items.get('Change')), ('1,234.5', '25.0%'), 'Card grid tooltip: label and change label formatted')
+    c.clean(m, 'grid caption')
+    m = s.mount([{'cardLabel': 1234.5, 'value': 10}], {'tileMap': {'mode': 'grid'}}, formats={'value': '#,0'})
+    c.true('1234.5' in m.js(card_js)[0][1], 'Card grid: no label format prints a plain ungrouped number')
+    trows = [{'cardLabel': 'SA', 'value': 1234.5}, {'cardLabel': 'VIC', 'value': 'Amber'}]
+    m = s.mount(trows, {'tileMap': {'mode': 'grid'}, 'valueFormat': {'valueFormatType': 'text'}}, formats={'value': '#,0.00'})
+    vals = sorted(x[0] for x in m.js(card_js))
+    c.eq(vals, ['1,234.50', 'Amber'], 'Card grid Text mode: a number prints through its format, a real string stays text')
+    c.clean(m, 'grid text')
+    for L in 'BC':
+        m = s.mount([{'cardLabel': 'SA', 'timeAxis': 1, 'value': 1234.5}, {'cardLabel': 'VIC', 'timeAxis': 1, 'value': 'Amber'}],
+                    dict(tile(STYLE[L]), valueFormat={'valueFormatType': 'text'}), types=NUM, formats={'value': '#,0.00'})
+        t = {x['aria'].split(',')[0]: x['val'] for x in m.tiles()}
+        c.eq((t.get('SA'), t.get('VIC')), ('1,234.50', 'Amber'), f'{L} Text mode: number formatted, string as text')
+        c.clean(m, f'{L} text')
+    # An unplaced numeric region label prints through its format (identity stays raw).
+    m = s.mount([{'cardLabel': 1234.5, 'value': 10, 'changeValue': 0.1, 'changeLabel': 0.25}], tile('wallCards'), formats=fm)
+    m.act('.kw-tile', 0, 'focus')
+    items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+    c.eq(items.get('Region'), '1,234.5', 'B unplaced numeric label in its column format')
+    c.true('25.0%' in (m.tiles()[0].get('pill') or ''), f"B: numeric change label in its format ({m.tiles()[0].get('pill')!r})")
+    c.clean(m, 'B caption')
+
 GEOM_JS = r"""
 () => { const m = document.querySelector('.kw-map'), root = document.querySelector('.codex-visual-root');
   return { mapScroll: m.scrollWidth, rootOver: root.scrollWidth - root.clientWidth, scroll: m.classList.contains('kw-map-scroll'),

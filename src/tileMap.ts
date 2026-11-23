@@ -27,6 +27,13 @@ import DataViewCategoryColumn = powerbi.DataViewCategoryColumn;
 import DataViewValueColumn = powerbi.DataViewValueColumn;
 import PrimitiveValue = powerbi.PrimitiveValue;
 import { TileLayout, TileRegion, lookupRegion } from "./tileLayouts";
+import { formatModelNumber } from "./shared/numberFormat";
+
+/** A label or change label: a number prints through the shared formatter with its column format (with none, a
+ *  plain ungrouped number); anything else prints as itself. Identity keys (identityKeyOf) stay raw. */
+function captionOf(raw: PrimitiveValue, format: string | null | undefined, locale: string | undefined): string {
+    return typeof raw === "number" && isFinite(raw) ? formatModelNumber(raw, format ?? null, locale) : String(raw);
+}
 
 export const TILE_INPUT_ROW_CAP = 30000;
 export const TILE_REGION_CAP = 100;
@@ -126,6 +133,8 @@ export interface TileModelOptions {
     highlightActive: boolean;
     changeSource: ChangeSource;
     layout: TileLayout;
+    /** The report locale, for numeric labels and change labels printed through the shared formatter. */
+    locale?: string;
 }
 
 /** The legacy numeric reading rule (visual.ts parseCards `num`), verbatim. */
@@ -278,7 +287,7 @@ export function buildTileModel(dv: DataView | undefined, o: TileModelOptions): T
             rawReading: highlighting ? (valueCol.highlights?.[i] ?? null) : (valueCol.values?.[i] ?? null),
             target: tileNum(targetCol?.values?.[i]),
             change: highlighting ? tileNum(changeCol?.highlights?.[i]) : tileNum(changeCol?.values?.[i]),
-            changeLabel: rawChangeLabel == null || String(rawChangeLabel).trim() === "" ? null : String(rawChangeLabel),
+            changeLabel: rawChangeLabel == null || String(rawChangeLabel).trim() === "" ? null : captionOf(rawChangeLabel, changeLabelCol?.source?.format, o.locale),
             sortOrder: tileNum(sortCol?.values?.[i]),
         };
     };
@@ -316,7 +325,7 @@ export function buildTileModel(dv: DataView | undefined, o: TileModelOptions): T
             if (p.reading > hi) hi = p.reading;
         }
         return {
-            key, label: raw == null ? "" : String(raw), rawLabel: raw, delivered, firstRow: rows[0], obs, endpoint,
+            key, label: raw == null ? "" : captionOf(raw, labelCol.source?.format, o.locale), rawLabel: raw, delivered, firstRow: rows[0], obs, endpoint,
             contributes: !o.highlightActive || obs.some(p => p.highlighting),
             place: null, overflow: false, duplicateOf: null,
             change: { kind: "none", value: null, label: null, latest: null, previous: null, reason: "" },

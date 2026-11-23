@@ -430,7 +430,7 @@ function headlineOf(ctx: TileCtx, n: number, raw: powerbi.PrimitiveValue | null 
 /** The headline text unabbreviated (the tooltip's form of it). */
 function headlineFull(ctx: TileCtx, n: number, raw: powerbi.PrimitiveValue | null | undefined, cols: Cols): string {
     const type = ctx.valueFormatType();
-    if (type === "text" && raw !== undefined) return raw == null ? "" : String(raw);
+    if (type === "text" && raw !== undefined) return raw == null ? "" : captionText(ctx, raw, cols.valueFmt);
     const fmt = (x: number): string => type === "auto" || type === "text" ? ctx.formatModel(x, cols.valueFmt) : ctx.formatExplicit(x, type);
     const text = fmt(n);
     // A reading that rounds to zero at the displayed precision prints as the
@@ -480,10 +480,15 @@ function exactText(ctx: TileCtx, v: number): string {
     return v.toLocaleString(ctx.locale, { maximumSignificantDigits: 15 });
 }
 
-function textReading(ctx: TileCtx, p: TileObservation | null): string | null {
+function textReading(ctx: TileCtx, cols: Cols, p: TileObservation | null): string | null {
     if (!p) return null;
     const raw = p.highlighting ? p.highlight : p.rawReading;
-    return raw == null || String(raw).trim() === "" ? null : String(raw);
+    return raw == null || String(raw).trim() === "" ? null : captionText(ctx, raw, cols.valueFmt);
+}
+
+/** A Text-mode reading: a real string stays text; a number prints through the column's format. */
+function captionText(ctx: TileCtx, raw: powerbi.PrimitiveValue, format: string | null): string {
+    return typeof raw === "number" && isFinite(raw) ? ctx.formatModel(raw, format) : String(raw);
 }
 
 function periodText(ctx: TileCtx, cols: Cols, p: TileObservation): string {
@@ -506,10 +511,9 @@ function periodText(ctx: TileCtx, cols: Cols, p: TileObservation): string {
         return utc.toLocaleString(ctx.locale, Object.assign({ timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short" }, date) as Intl.DateTimeFormatOptions);
     }
     if (typeof raw === "number") {
-        // A bare integer period (a year, a week number) is a label, not a
-        // quantity: with no model format it prints without grouping (#1138 S6).
-        const format = cols.time?.source?.format ?? null;
-        return !format && Number.isInteger(raw) ? String(raw) : ctx.formatModel(raw, format);
+        // A bare integer period (a year, a week number) is a label: with no model
+        // format the shared formatter prints it without grouping (#1138 S6).
+        return ctx.formatModel(raw, cols.time?.source?.format ?? null);
     }
     return String(raw ?? "");
 }
@@ -556,7 +560,7 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
         }
     };
     if (textMode) {
-        const t = textReading(ctx, p);
+        const t = textReading(ctx, cols, p);
         items.push({ displayName: vName, value: t ?? ctx.text("TileMap_NoData") });
     } else if (p.reading != null) {
         pushValue(vName, p.reading);
@@ -640,7 +644,7 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
 
     const e = r.endpoint;
     const textMode = ctx.valueFormatType() === "text";
-    const textValue = textMode ? textReading(ctx, e) : null;
+    const textValue = textMode ? textReading(ctx, cols, e) : null;
     const reading = e ? e.reading : null;
     const isEmpty = textMode ? textValue == null : reading == null;
     const headline = isEmpty ? "" : textMode ? (textValue as string) : headlineOf(ctx, reading as number, undefined, cols);
@@ -805,7 +809,7 @@ function drawA(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     el.dataset.sign = v == null ? "none" : v > 0 ? "pos" : v < 0 ? "neg" : "zero";
     const head = div("kw-head kw-tile-head", el);
     eyebrow(ctx, r, head);
-    const text = isEmpty ? "" : textMode ? (textReading(ctx, r.endpoint) as string) : signedHeadline(ctx, v as number, cols);
+    const text = isEmpty ? "" : textMode ? (textReading(ctx, cols, r.endpoint) as string) : signedHeadline(ctx, v as number, cols);
     const val = headlineEl(ctx, text, isEmpty, head, "kw-tile-val-a");
     if (hc && v != null && v !== 0) {
         const g = document.createElement("span");
