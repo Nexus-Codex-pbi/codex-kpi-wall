@@ -542,8 +542,9 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
     if (cols.time && p.time != null) items.push({ displayName: cols.time.source.displayName || ctx.text("TileMap_Tip_Period"), value: periodText(ctx, cols, p) });
     const vName = cols.value.source.displayName;
     const textMode = ctx.valueFormatType() === "text";
-    // C's tooltip reads in the headline's format, like its column key (#1138 S9).
-    const valueText = (v: number): string => ctx.style === "sharedColumns" ? headlineFull(ctx, v, undefined, cols) : ctx.formatModel(v, cols.valueFmt);
+    // Every style's tooltip reads in the headline's format (C's column key, #1138 S9): under an explicit Value
+    // Format the A/B tooltip used the model format and read "1235" under a drawn "1,234.57".
+    const valueText = (v: number): string => headlineFull(ctx, v, undefined, cols);
     // A value shown as zero but not zero: the format's zero, then the true value (#1138 S11).
     const pushValue = (name: string, v: number): void => {
         const t = valueText(v);
@@ -565,7 +566,7 @@ function tipFor(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionModel, 
     if (p.highlighting && p.value != null && p.value !== p.highlight) {
         pushValue(ctx.text("TileMap_Tip_Unfiltered", { name: vName }), p.value);
     }
-    if (p.target != null && cols.target) items.push({ displayName: cols.target.source.displayName, value: ctx.formatModel(p.target, cols.targetFmt ?? cols.valueFmt) });
+    if (p.target != null && cols.target) items.push({ displayName: cols.target.source.displayName, value: targetFull(ctx, p.target, cols) });
     if (ctx.style === "wallCards" && isEnd) {
         const ch = r.change;
         if (ch.kind === "bound" && ch.value != null && cols.change) {

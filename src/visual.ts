@@ -518,12 +518,14 @@ export class Visual implements IVisual {
                 const text = this.textOf({ rawValue, highlight });
                 if (text != null) tooltipItems.push({ displayName: valueCol.source.displayName, value: text });
             } else if (reading != null) {
-                tooltipItems.push({ displayName: valueCol.source.displayName, value: this.formatValue(reading, fmt) });
+                tooltipItems.push({ displayName: valueCol.source.displayName, value: this.headlineNumberText(reading, fmt) });
             }
             if (highlighting && value != null && value !== highlight) {
-                tooltipItems.push({ displayName: `${valueCol.source.displayName} (unfiltered)`, value: this.formatValue(value, fmt) });
+                tooltipItems.push({ displayName: `${valueCol.source.displayName} (unfiltered)`, value: this.headlineNumberText(value, fmt) });
             }
-            if (target != null) tooltipItems.push({ displayName: targetCol!.source.displayName, value: this.formatValue(target, targetFormat ?? fmt) });
+            // The tooltip prints the same text as the drawn headline / target line: under an explicit Value Format
+            // it used the model format and read "1235" under a drawn "1,234.57" (tooltip coarser than the card).
+            if (target != null) tooltipItems.push({ displayName: targetCol!.source.displayName, value: this.targetLineText(target, targetFormat, fmt) });
             const changeReading = highlighting ? changeHighlight : changeValue;
             if (changeReading != null) {
                 tooltipItems.push({
@@ -601,6 +603,21 @@ export class Visual implements IVisual {
      *  x100 at every magnitude — KPI Card's percent helper changes
      *  interpretation above 1 and this review says not to copy that. Currency
      *  puts the sign OUTSIDE the symbol, matching shared/numberFormat.ts. */
+    /** A numeric headline as the card draws it: Model format through the column's format, an explicit Value
+     *  Format through formatExplicit. The tooltip prints this same text, so it is never coarser than the card. */
+    private headlineNumberText(n: number, valueFormat: string | null): string {
+        const type = this.valueFormatType();
+        // Text draws the model's own value, never this; its unfiltered tooltip line keeps the model format.
+        return type === "auto" || type === "text" ? this.formatValue(n, valueFormat) : this.formatExplicit(n, type);
+    }
+
+    /** The target as the target line draws it (and so the tooltip and screen-reader name): through the headline's
+     *  format; Model format keeps the Target's own model format (NEXUS cycle-08 §6). */
+    private targetLineText(n: number, targetFormat: string | null, valueFormat: string | null): string {
+        const type = this.valueFormatType();
+        return type === "auto" ? this.formatValue(n, targetFormat ?? valueFormat) : this.formatExplicit(n, type);
+    }
+
     private formatExplicit(n: number, type: string): string {
         const vf = this.formattingSettings.valueFormat;
         const digits = Math.max(0, Math.min(6, vf.decimalPlaces.value ?? 0));
@@ -892,9 +909,7 @@ export class Visual implements IVisual {
         // explicit Format overrides it, and Text renders the model's own value.
         val.textContent = textMode
             ? (textValue as string)
-            : formatType === "auto"
-                ? this.formatValue(reading as number, card.valueFormat)
-                : this.formatExplicit(reading as number, formatType);
+            : this.headlineNumberText(reading as number, card.valueFormat);
         this.applyTypography(val, vs, { on: "700", off: "500" });
         const valueInk = vs.color.value?.value ?? "";
         val.style.color = hc ? this.hcForeground
@@ -922,10 +937,7 @@ export class Visual implements IVisual {
         // The target prints through the headline's format: under an explicit Value Format (Currency: "$" and its
         // decimals) the target line used the model format and read "vs target 1,200,000" under "$1,234,567.89"
         // (coordinator ruling 2026-11-23). Model format keeps the Target's own model format (NEXUS cycle-08 §6).
-        const targetText = hasTarget
-            ? (formatType === "auto" ? this.formatValue(card.target as number, card.targetFormat ?? card.valueFormat)
-                : this.formatExplicit(card.target as number, formatType))
-            : "";
+        const targetText = hasTarget ? this.targetLineText(card.target as number, card.targetFormat, card.valueFormat) : "";
         const changeReading = this.changeOf(card);
         const hasChange = changeReading != null;
         const pillOn = kw.showPill.value && (card.changeBound ? hasChange : hasTarget);

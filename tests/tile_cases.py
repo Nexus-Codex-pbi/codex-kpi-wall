@@ -2313,6 +2313,34 @@ def s11(s, c):
                 c.clean(m, what)
 
 
+
+@case('K01', 'Tooltip never coarser than the drawn text: under an explicit Value Format the value and target tooltips print the drawn headline / target text (cards and every tile style)')
+def k01(s, c):
+    rows = [{'cardLabel': 'SA', 'timeAxis': 1, 'value': 1000, 'target': 900}, {'cardLabel': 'SA', 'timeAxis': 2, 'value': 1234.567, 'target': 1000.4}]
+    vf = {'valueFormatType': 'number', 'decimalPlaces': 2}
+    fm = {'value': '0', 'target': '0'}
+    for L in 'ABC':
+        m = s.mount(rows, dict(tile(STYLE[L]), valueFormat=vf), types=NUM, formats=fm)
+        m.act('.kw-tile', 0, 'focus')
+        items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+        # A draws a "+" on a positive headline; the tooltip prints the number without it.
+        c.eq((m.tiles()[0]['val'], items.get('Value')), ('+1,234.57' if L == 'A' else '1,234.57', '1,234.57'), f'{L}: tooltip value is the drawn headline (was "1235")')
+        c.eq(items.get('Target'), '1,000.40', f'{L}: tooltip target in the drawn target format (was "1000")')
+        c.clean(m, L)
+    m = s.mount([{'cardLabel': 'SA', 'value': 1234.567, 'target': 1000.4}], {'tileMap': {'mode': 'grid'}, 'valueFormat': vf}, formats=fm)
+    m.act('.kw-card', 0, 'focus')
+    items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+    drawn = m.js("() => [document.querySelector('.kw-card .kw-val').textContent, (document.querySelector('.kw-card .kw-sub') || {}).textContent]")
+    c.eq((drawn[0], items.get('Value')), ('1,234.57', '1,234.57'), 'Card grid: tooltip value is the drawn headline')
+    c.true('1,000.40' in (drawn[1] or ''), f'Card grid: target line draws 1,000.40 ({drawn[1]!r})')
+    c.eq(items.get('Target'), '1,000.40', 'Card grid: tooltip target is the drawn target text')
+    # Model format: unchanged, the column formats.
+    m = s.mount([{'cardLabel': 'SA', 'value': 1234.567, 'target': 1000.4}], {'tileMap': {'mode': 'grid'}}, formats=fm)
+    m.act('.kw-card', 0, 'focus')
+    items = dict(map(tuple, m.rx()['tooltipShows'][-1]['items']))
+    c.eq((items.get('Value'), items.get('Target')), ('1235', '1000'), 'Model format: tooltips keep the column format')
+    c.clean(m, 'grid')
+
 GEOM_JS = r"""
 () => { const m = document.querySelector('.kw-map'), root = document.querySelector('.codex-visual-root');
   return { mapScroll: m.scrollWidth, rootOver: root.scrollWidth - root.clientWidth, scroll: m.classList.contains('kw-map-scroll'),
