@@ -1630,7 +1630,8 @@ def f08(s, c):
     rows = series({'NSW': [5, -1234], 'VIC': [5, 987], 'QLD': [5, 0]})
     pct = series({'NSW': [0.1, -0.125], 'VIC': [0.1, 0.0987], 'QLD': [0.1, 0]})
     # (format, rows, NSW negative / VIC positive / QLD zero, each as the format prints it)
-    table = ((None, rows, '-1,234', '987', '0'), ('#,##0;(#,##0)', rows, '(1,234)', '987', '0'), ('0.0%', pct, '-12.5%', '9.9%', '0.0%'))
+    # No format string: the shared formatter prints a plain ungrouped number (owner: no comma by default).
+    table = ((None, rows, '-1234', '987', '0'), ('#,##0;(#,##0)', rows, '(1,234)', '987', '0'), ('0.0%', pct, '-12.5%', '9.9%', '0.0%'))
     for fmt, data, neg, pos, zero in table:
         heads = {}
         for L in 'ABC':
@@ -2152,11 +2153,12 @@ def s06(s, c):
                  'B: Calculated as names the previous period ungrouped')
         c.true(not any(',' in str(v) and k == 'Period' for k, v in items.items()), f'{L}: no grouping separator in the period')
         c.clean(m, L)
-    # A fractional period is a quantity: it still goes through the model formatter (grouping and all).
+    # A fractional period is a quantity: it still goes through the model formatter (with no format string that
+    # prints a plain ungrouped number; owner: no comma by default).
     rows = [{'cardLabel': 'SA', 'timeAxis': t, 'value': v} for t, v in ((1000.5, 5), (2000.5, 10))]
     m = s.mount(rows, tile('wallCards'), types=NUM, formats=FMT)
     m.act('.kw-tile', 0, 'focus')
-    c.eq(dict(map(tuple, m.rx()['tooltipShows'][-1]['items'])).get('Period'), '2,000.5', 'fractional period keeps the formatter')
+    c.eq(dict(map(tuple, m.rx()['tooltipShows'][-1]['items'])).get('Period'), '2000.5', 'fractional period keeps the formatter (no format: plain, ungrouped)')
     c.clean(m)
 
 
@@ -2273,7 +2275,8 @@ def s10(s, c):
 def s11(s, c):
     rows = [{'cardLabel': 'NT', 'timeAxis': 1, 'value': 0.1}, {'cardLabel': 'NT', 'timeAxis': 2, 'value': -0.0004},
             {'cardLabel': 'SA', 'timeAxis': 1, 'value': 3}, {'cardLabel': 'SA', 'timeAxis': 2, 'value': 0}]
-    zeros = {None: '0', '0.0%': '0.0%', '#,##0;(#,##0)': '0', '$#,0.00;-$#,0.00': '$0.00'}
+    # No format string prints the value as it is (-0.0004), so the rounds-to-zero leg runs at format "0.0".
+    zeros = {'0.0': '0.0', '0.0%': '0.0%', '#,##0;(#,##0)': '0', '$#,0.00;-$#,0.00': '$0.00'}
     for fmt, zero in zeros.items():
         for theme in ('light', 'hc'):
             for L in 'ABC':
