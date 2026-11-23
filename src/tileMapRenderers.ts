@@ -393,34 +393,9 @@ export function renderTileMap(ctx: TileCtx, dv: DataView, model: TileModel, wrap
         renderTooSmall(ctx, wrap);
         return { keyLines };
     }
-    viewOnRows(body);
     endOnRow(body);
     enableVCue(body);
     return { keyLines };
-}
-
-/** K09 (coordinator ruling 2026-11-23): the scrolling map region's viewport holds whole tile rows. At rest at the top
- *  its bottom edge fell inside a row (VIC half cut at 400x250); the viewport now ends at the top of the first row it
- *  cannot hold whole, so that row's tiles stay below the edge, in the DOM, and scroll in. The height it gives up stays
- *  under the key line. Row pitch is uniform, so every snap position (a row top at the scroll padding) rests the same. */
-function viewOnRows(body: HTMLDivElement): void {
-    if (!body.classList.contains("kw-map-vscroll")) return;
-    const origin = body.getBoundingClientRect().top + body.clientTop - body.scrollTop;
-    const items = Array.from(body.querySelectorAll(".kw-tile, .kw-map-overflow-caption")) as HTMLElement[];
-    if (!items.length) return;
-    const view = body.clientHeight;
-    const boxes = items.map(e => { const r = e.getBoundingClientRect(); return { top: r.top - origin, bottom: r.bottom - origin }; });
-    // The first item reaching past the viewport's bottom edge; its top is where the whole rows end.
-    const cut = boxes.filter(b => b.bottom > view + 0.5 && b.top < view - 0.5).sort((a, b) => a.top - b.top)[0];
-    if (!cut) return;
-    // Never above the bottom of a row that is already held whole (an item that starts higher but ends lower).
-    const held = Math.max(0, ...boxes.filter(b => b.bottom <= view + 0.5).map(b => b.bottom));
-    const end = Math.max(held, cut.top);
-    if (end <= 0 || view - end < 0.5) return;
-    const box = body.offsetHeight - (view - end);
-    body.style.flex = "0 0 auto";
-    body.style.boxSizing = "border-box";
-    body.style.height = `${box}px`;
 }
 
 /** Each bound overflows into its own notice; host reduction is separate. */

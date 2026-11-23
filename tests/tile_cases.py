@@ -2581,60 +2581,6 @@ def k08(s, c):
                 c.clean(m, what)
     c.true(compact >= 18, f'the short wording was used at 160x100 and 120x80 in every style and theme ({compact} renders)')
 
-
-# K09: at every rest position of the scrolling map region (the top, each tile row at the scroll padding, the end) no
-# tile is cut by the region's bottom (or top) edge; the tiles below stay in the DOM and scroll in.
-ROWS_VIEW_JS = r"""
-async () => {
-  const body = document.querySelector('.kw-map-body');
-  if (!body || document.querySelector('.kw-map-state')) return null;
-  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const pad = parseFloat(getComputedStyle(body).scrollPaddingTop) || 0;
-  const look = () => { const b = body.getBoundingClientRect(), top = b.top + body.clientTop, bottom = top + body.clientHeight;
-    const t = Array.from(body.querySelectorAll('.kw-tile')).map(e => e.getBoundingClientRect());
-    return { at: Math.round(body.scrollTop), cutB: t.filter(r => r.top < bottom - 1 && r.bottom > bottom + 1).length,
-             cutT: t.filter(r => r.top < top - 1 && r.bottom > top + 1).length, below: t.filter(r => r.top >= bottom - 1).length }; };
-  const vscroll = body.classList.contains('kw-map-vscroll') && body.scrollHeight > body.clientHeight + 1;
-  const rests = [look()];
-  if (vscroll) {
-    const origin = body.getBoundingClientRect().top + body.clientTop - body.scrollTop;
-    const tops = Array.from(new Set(Array.from(body.querySelectorAll('.kw-tile')).map(e => Math.round(e.getBoundingClientRect().top - origin)))).sort((a, b) => a - b);
-    for (const y of tops.slice(1).concat([body.scrollHeight])) {
-      body.scrollTo({ top: y - pad, behavior: 'instant' });
-      await frames(); await new Promise(r => setTimeout(r, 120)); await frames();
-      rests.push(look());
-    }
-    body.scrollTo({ top: 0, behavior: 'instant' }); await frames();
-  }
-  return { vscroll, tiles: body.querySelectorAll('.kw-tile').length, rests };
-}
-"""
-
-
-@case('K09', 'The scrolling map region holds whole tile rows at rest (coordinator ruling 2026-11-23): at the top, at each tile row and at the end no tile is cut by its bottom or top edge (Wall cards 400x250 dark cut VIC at the bottom edge); every tile stays in the DOM and the rows below scroll in; every style, light/dark/hc, 400x250, 360x240, 300x200, 480x360, 760x400')
-def k09(s, c):
-    seen, owner = 0, None
-    for L in 'ABC':
-        for theme in ('light', 'dark', 'hc'):
-            for vp in ((400, 250), (360, 240), (300, 200), (480, 360), (760, 400)):
-                what = f'{L} {theme} {vp[0]}x{vp[1]}'
-                m = s.mount(K08_ROWS, tile(STYLE[L]), theme=theme, vp=vp, types=NUM)
-                r = m.js(ROWS_VIEW_JS)
-                if r is None:
-                    c.clean(m, what)
-                    continue
-                c.eq(r['tiles'], 8, f'{what}: every tile is in the DOM')
-                bad = [x for x in r['rests'] if x['cutB'] or x['cutT']]
-                c.eq(bad, [], f'{what}: no tile cut by the region edge at any rest position ({r["rests"]})')
-                if r['vscroll']:
-                    seen += 1
-                    c.true(r['rests'][0]['below'] > 0, f'{what}: at the top, rows below the view stay in the DOM to scroll in ({r["rests"][0]})')
-                if (L, theme, vp) == ('B', 'dark', (400, 250)):
-                    owner = r
-                c.clean(m, what)
-    c.true(owner is not None and owner['vscroll'], f'the owner\'s case (Wall cards, dark, 400x250) scrolls vertically ({owner})')
-    c.true(seen >= 6, f'at least 6 scrolling renders judged ({seen})')
-
 GEOM_JS = r"""
 () => { const m = document.querySelector('.kw-map'), root = document.querySelector('.codex-visual-root');
   return { mapScroll: m.scrollWidth, rootOver: root.scrollWidth - root.clientWidth, scroll: m.classList.contains('kw-map-scroll'),

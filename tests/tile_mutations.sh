@@ -159,7 +159,6 @@ MT133-text-mode-computed-change-tip @@ src/tileMapRenderers.ts @@ } else if (ch.
 MT134-caption-big-keeps-format @@ src/tileMapRenderers.ts @@ if (Math.abs(n) >= 1e15 && PLAIN_DIGIT_FORMAT.test(format ?? "")) return null; @@ /* MT134 removed */ @@ K07
 MT135-too-small-never-compacts @@ src/tileMapRenderers.ts @@ if (!overflows(box)) return; @@ return; @@ K08
 MT136-currency-big-keeps-format @@ src/tileMapRenderers.ts @@ if (Math.abs(n) >= 1e21 && format) return currencyExponentFormat(format) ?? format; @@ /* MT136 removed */ @@ K07
-MT137-viewport-not-on-rows @@ src/tileMapRenderers.ts @@ viewOnRows(body); @@ /* MT137 removed */; @@ K09
 EOF
 )
 
