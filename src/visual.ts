@@ -911,6 +911,13 @@ export class Visual implements IVisual {
         // bound the pill reports THAT, coloured by Direction Logic, and Target
         // keeps the band colour, target line and strip. With no Change Value
         // bound this is the original target ratio, unchanged.
+        // The target prints through the headline's format: under an explicit Value Format (Currency: "$" and its
+        // decimals) the target line used the model format and read "vs target 1,200,000" under "$1,234,567.89"
+        // (coordinator ruling 2026-11-23). Model format keeps the Target's own model format (NEXUS cycle-08 §6).
+        const targetText = hasTarget
+            ? (formatType === "auto" ? this.formatValue(card.target as number, card.targetFormat ?? card.valueFormat)
+                : this.formatExplicit(card.target as number, formatType))
+            : "";
         const changeReading = this.changeOf(card);
         const hasChange = changeReading != null;
         const pillOn = kw.showPill.value && (card.changeBound ? hasChange : hasTarget);
@@ -968,7 +975,7 @@ export class Visual implements IVisual {
                 const subMargins = marginsFor(String(ss.subtitleAlign?.value ?? "left"));
                 sub.style.marginLeft = subMargins.left;
                 sub.style.marginRight = subMargins.right;
-                sub.textContent = `${delta >= 0 ? "vs" : "to"} target ${this.formatValue(card.target as number, card.targetFormat ?? card.valueFormat)}`;
+                sub.textContent = `${delta >= 0 ? "vs" : "to"} target ${targetText}`;
                 foot.appendChild(sub);
             }
             footWrap.appendChild(foot);
@@ -996,7 +1003,7 @@ export class Visual implements IVisual {
         // facts the cell shows — category, reading, and the target it is
         // judged against.
         const ariaLabel = hasTarget
-            ? `${card.label}: ${val.textContent}, target ${this.formatValue(card.target as number, card.targetFormat ?? card.valueFormat)}`
+            ? `${card.label}: ${val.textContent}, target ${targetText}`
             : `${card.label}: ${val.textContent}`;
         this.wireCard(el, index, card, ariaLabel, focusRing);
         return el;

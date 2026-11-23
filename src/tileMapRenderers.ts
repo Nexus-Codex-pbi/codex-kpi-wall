@@ -434,6 +434,14 @@ function headlineFull(ctx: TileCtx, n: number, raw: powerbi.PrimitiveValue | nul
     return n !== 0 && !shownNonZero(text) ? fmt(0) : text;
 }
 
+/** The target as the tile's target line and screen-reader name print it: through the headline's format.
+ *  An explicit Value Format (Currency: "$" and its decimals) applies to the target too (coordinator ruling
+ *  2026-11-23); Model format keeps the Target's own model format (NEXUS cycle-08 §6). */
+function targetFull(ctx: TileCtx, n: number, cols: Cols): string {
+    const type = ctx.valueFormatType();
+    return type === "auto" || type === "text" ? ctx.formatModel(n, cols.targetFmt ?? cols.valueFmt) : ctx.formatExplicit(n, type);
+}
+
 /** A printed number with 16 or more integer digits (1e308 prints 309) is
  *  abbreviated to three significant digits and an exponent, keeping the
  *  format's own sign, symbol, brackets and suffix: "$1.00E308", "(1.00E20)",
@@ -679,7 +687,7 @@ function renderTile(ctx: TileCtx, cols: Cols, model: TileModel, r: TileRegionMod
         : `${r.place.code}, ${regionTitle(ctx, r)}`;
     const shown = isEmpty ? ctx.text("TileMap_NoData") : (ctx.style === "signedTrend" && !textMode ? signedHeadline(ctx, reading as number, cols) : headline);
     let aria = `${name}: ${shown}`;
-    if (!isEmpty && !textMode && e && e.target != null && cols.target) aria += `, ${ctx.text("TileMap_Aria_Target", { target: ctx.formatModel(e.target, cols.targetFmt ?? cols.valueFmt) })}`;
+    if (!isEmpty && !textMode && e && e.target != null && cols.target) aria += `, ${ctx.text("TileMap_Aria_Target", { target: targetFull(ctx, e.target, cols) })}`;
     if (r.duplicateOf) aria += `, ${ctx.text("TileMap_Duplicate", { code: r.duplicateOf })}`;
     ctx.wire(el, {
         regionId: ctx.selectionId([cols.label], r.firstRow),
@@ -921,7 +929,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
             const subInk = ss.subtitleColor.value?.value ?? "";
             sub.style.color = hc ? ctx.fg : ctx.guardInk(subInk, surf.muted, !subInk);
             ctx.applyTypography(sub, ss, { on: "700", off: "400" });
-            const targetText = fitNumber(ctx, ctx.formatModel(target as number, cols.targetFmt ?? cols.valueFmt));
+            const targetText = fitNumber(ctx, targetFull(ctx, target as number, cols));
             sub.textContent = zeroTarget ? ctx.text("TileMap_Target_Zero", { target: targetText })
                 : ctx.text((reading as number) / (target as number) - 1 >= 0 ? "TileMap_Target_Vs" : "TileMap_Target_To", { target: targetText });
             foot.appendChild(sub);
