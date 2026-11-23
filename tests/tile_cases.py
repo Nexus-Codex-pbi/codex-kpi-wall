@@ -2420,6 +2420,29 @@ def k04(s, c):
     c.eq((items.get('Value'), items.get(S('TileMap_Tip_Exact', name='Value'))), ('0', '1E-20'), 'a tiny exact value in exponent form (was "0.00000000000000000001")')
     c.clean(m, 'B tiny')
 
+
+# Text mode over numbers that cross zero (SA), text strings (VIC) and a numeric region that stays positive (NSW).
+K_TEXT_ROWS = [{'cardLabel': 'SA', 'timeAxis': 1, 'value': -5}, {'cardLabel': 'SA', 'timeAxis': 2, 'value': 10},
+               {'cardLabel': 'VIC', 'timeAxis': 1, 'value': 'Amber'}, {'cardLabel': 'VIC', 'timeAxis': 2, 'value': 'Green'},
+               {'cardLabel': 'NSW', 'timeAxis': 1, 'value': 0}, {'cardLabel': 'NSW', 'timeAxis': 2, 'value': 40}]
+
+
+@case('K05', 'Value Format Text draws no number, so no tile draws a dashed zero line (Signed trend and Wall cards, numbers crossing zero and text strings, light/dark/hc) and no key line explains one; the same rows under Auto still draw it')
+def k05(s, c):
+    for L in 'AB':
+        for theme in ('light', 'dark', 'hc'):
+            m = s.mount(K_TEXT_ROWS, dict(tile(STYLE[L]), valueFormat={'valueFormatType': 'text'}), theme=theme, types=NUM)
+            zero = {(t['aria'] or '').split(',')[0]: t['zero'] for t in m.tiles() if t['zero']}
+            c.eq(zero, {}, f'{L} {theme} Text mode: no dashed zero line on any tile')
+            keys = m.wall()['keys']
+            c.true(not any('dashed' in k for k in keys), f'{L} {theme} Text mode: no key line explains a zero line ({keys!r})')
+            c.clean(m, f'{L} {theme} text')
+        m = s.mount(K_TEXT_ROWS, tile(STYLE[L]), types=NUM)
+        sa = by_aria(m.tiles(), 'SA')
+        c.true(bool(sa and sa['zero']), f'{L} Auto: the sign-crossing SA trend still draws its zero line (control)')
+        c.clean(m, f'{L} auto')
+
+
 GEOM_JS = r"""
 () => { const m = document.querySelector('.kw-map'), root = document.querySelector('.codex-visual-root');
   return { mapScroll: m.scrollWidth, rootOver: root.scrollWidth - root.clientWidth, scroll: m.classList.contains('kw-map-scroll'),

@@ -10,3 +10,4 @@
 - A numeric card label, change label or Text-mode value prints through its column format ("1,234.5", "25.0%"; it printed the raw "1234.5", "0.25"), on cards and tiles; with no column format it prints a plain number. Text stays text.
 - Under Value Format "Text" the target in a tile tooltip prints as it does on a card (the Value Format's decimals and grouping, "1,000.40"; it printed the model format, "1000").
 - The "(exact)" line a tile tooltip adds under a value or computed change that shows as zero prints through the same number formatter as every other number: no thousands separator ("400100.5"; it printed "400,100.5"), and a value too small for plain digits in exponent form ("1E-20").
+- Tile map under Value Format "Text": no tile draws a dashed zero line and the key line no longer explains one (a Text tile shows no number to measure against zero).

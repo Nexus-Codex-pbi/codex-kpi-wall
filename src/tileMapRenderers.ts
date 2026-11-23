@@ -204,10 +204,11 @@ function xOf(i: number, n: number): number {
  *  zero line is drawn only when zero lies inside [lo, hi]; returns whether it
  *  was. A constant series is a flat line mid-tile; all zeros draw the zero
  *  line only (no invented trend). */
-function drawTrend(svg: SVGSVGElement, obs: TileObservation[], domain: [number, number] | null, ink: string, zeroInk: string, hc: boolean): boolean {
+function drawTrend(svg: SVGSVGElement, obs: TileObservation[], domain: [number, number] | null, ink: string, zeroInk: string, hc: boolean, zeroLine: boolean): boolean {
     const n = obs.length;
     const lo = domain ? domain[0] : 0, hi = domain ? domain[1] : 0;
-    const zeroIn = lo <= 0 && hi >= 0;
+    // Value Format Text draws no number, so it draws no zero line either (zeroLine false).
+    const zeroIn = zeroLine && lo <= 0 && hi >= 0;
     // Normalise by the largest magnitude BEFORE taking the span: hi - lo of
     // finite readings overflows to Infinity at [-1e308, 1e308], which drew
     // every point on the bottom pad (Codex finding 3). Divided first, the span
@@ -835,7 +836,7 @@ function drawA(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     }
     if (ctx.showTrend && r.obs.length > 1) {
         const svg = trendSvg("kw-trend kw-trend-a");
-        if (drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : signInk, hc ? ctx.fg : surf.muted, hc)) keyState.zero = true;
+        if (drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : signInk, hc ? ctx.fg : surf.muted, hc, !textMode)) keyState.zero = true;
         el.appendChild(svg);
         out.trend = svg;
     }
@@ -981,7 +982,7 @@ function drawB(ctx: TileCtx, cols: Cols, el: HTMLDivElement, r: TileRegionModel,
     }
     if (ctx.showTrend && r.obs.length > 1) {
         const svg = trendSvg("kw-trend kw-trend-b");
-        if (drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : ctx.markInk(neonColorFor(accentToken(ctx.markTheme), codex), [surf.card]), hc ? ctx.fg : surf.muted, hc)) keyState.zero = true;
+        if (drawTrend(svg, r.obs, r.aDomain, hc ? ctx.fg : ctx.markInk(neonColorFor(accentToken(ctx.markTheme), codex), [surf.card]), hc ? ctx.fg : surf.muted, hc, !textMode)) keyState.zero = true;
         keyState.trend = true;
         el.appendChild(svg);
         out.trend = svg;
