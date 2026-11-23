@@ -1530,7 +1530,7 @@ function renderTooSmall(ctx: TileCtx, wrap: HTMLDivElement): void {
 
 /** Whether a box's text runs outside its content area (inside its padding): a child past the top or bottom, or a
  *  word wider than the box. */
-function overflows(box: HTMLElement): boolean {
+export function overflows(box: HTMLElement): boolean {
     const r = box.getBoundingClientRect(), cs = getComputedStyle(box);
     const top = r.top + box.clientTop + parseFloat(cs.paddingTop);
     const bottom = r.top + box.clientTop + box.clientHeight - parseFloat(cs.paddingBottom);

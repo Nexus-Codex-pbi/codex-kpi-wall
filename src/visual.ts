@@ -41,7 +41,7 @@ import { LicenseGate } from "./shared/licensing";
 import { formatModelNumber, formatModelNumberInUnitsCompact } from "./shared/numberFormat";
 import { buildTileModel, TileModel, ChangeSource } from "./tileMap";
 import { TILE_LAYOUTS, AU_LAYOUT } from "./tileLayouts";
-import { renderTileMap, TileCtx, TileWire, TileDirection, tileStateOf, TILE_STATE_FULL, FALLBACK_PERCENT_FORMAT, fitNumberText, captionFormat, currencyExponentFormat } from "./tileMapRenderers";
+import { renderTileMap, TileCtx, TileWire, TileDirection, tileStateOf, TILE_STATE_FULL, FALLBACK_PERCENT_FORMAT, fitNumberText, captionFormat, currencyExponentFormat, overflows } from "./tileMapRenderers";
 
 /** Luminance theme pick off the shared Background card (suite idiom). */
 function themeFor(hex: string): Theme {
@@ -461,6 +461,11 @@ export class Visual implements IVisual {
             this.valueFits = [];
             this.renderGrid(cards, theme, inkCodex);
             if (this.padHost) this.fitGridInset(this.padHost);
+            if (this.gridTooSmall()) {
+                this.renderGridTooSmall();
+                this.events.renderingFinished(options);
+                return;
+            }
             this.fitCardValues();
             this.syncSelectionFromHost();
             if (focusedKey != null) {
@@ -743,6 +748,52 @@ export class Visual implements IVisual {
         this.cardKeys = shown.map(c => this.keyOf(c.selectionId));
         shown.forEach((card, i) => grid.appendChild(this.renderCard(card, i, theme, codex)));
         host.appendChild(grid);
+    }
+
+    /** K11 (owner Desktop 2026-11-23): when a card cannot show, the Card grid states it is too small instead of
+     *  scrolling slivers of a card (Desktop showed both scrollbars and part of the first card at 160x100). A card
+     *  cannot show when the first one is cut sideways (the grid never scrolls sideways for a card it has room for)
+     *  or its headline is not whole at rest. A wall whose first headline shows scrolls down to the rest as before. */
+    private gridTooSmall(): boolean {
+        const first = this.rootDiv.querySelector<HTMLElement>(".kw-grid > *");
+        if (!first) return false;
+        const root = this.rootDiv.getBoundingClientRect();
+        const right = root.left + this.rootDiv.clientLeft + this.rootDiv.clientWidth;
+        const bottom = root.top + this.rootDiv.clientTop + this.rootDiv.clientHeight;
+        const r = first.getBoundingClientRect();
+        const head = (first.querySelector<HTMLElement>(".kw-val") ?? first).getBoundingClientRect();
+        return r.right > right + 0.5 || head.bottom > bottom + 0.5;
+    }
+
+    /** The Card grid's too-small state: the title stays; the message fills the rest in the tile map's state box (which
+     *  never makes the root scroll), short wording when the full one does not fit, as K08 does for the tile map. */
+    private renderGridTooSmall(): void {
+        const title = this.rootDiv.querySelector(".codex-visual-title");
+        if (title) this.rootDiv.appendChild(title);
+        for (const el of Array.from(this.rootDiv.children)) if (el !== title) el.remove();
+        this.rootDiv.scrollTop = 0;
+        this.rootDiv.scrollLeft = 0;
+        this.cardEls = [];
+        this.cardKeys = [];
+        this.valueFits = [];
+        this.padHost = null;
+        const wrap = this.tileRoot();
+        const box = document.createElement("div");
+        box.className = "kw-map-state";
+        box.setAttribute("role", "status");
+        const p = document.createElement("div");
+        p.className = "kw-map-state-body";
+        p.style.color = this.isHighContrast ? this.hcForeground : mutedInk(this.wallInk(surfaceTokens("light").text), this.wallSurfaceHex);
+        p.textContent = this.tileText("Grid_State_TooSmall");
+        box.appendChild(p);
+        wrap.appendChild(box);
+        if (!overflows(box)) return;
+        box.setAttribute("title", p.textContent);
+        box.setAttribute("aria-label", p.textContent);
+        p.textContent = this.tileText("Grid_State_TooSmallShort");
+        for (let px = 12; px > 8 && overflows(box); px--) p.style.fontSize = `${px - 1}px`;
+        // A titled 120x80 wall leaves under 20px inside the 16px padding: the padding gives way before the text scrolls.
+        if (overflows(box)) box.style.padding = "4px 6px";
     }
 
     /** K09 (owner Desktop 2026-11-23): a Card grid headline that prints a number is never ellipsized ("$1.50E+3…" at

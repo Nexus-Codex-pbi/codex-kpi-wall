@@ -52,6 +52,8 @@
     "TileMap_Target_Vs": "vs target {target}",
     "TileMap_Target_To": "to target {target}",
     "Grid_Notice_Capped": "Showing {shown} of {total} cards.",
+    "Grid_State_TooSmall": "The visual is too small to show a card. Enlarge it to see the cards.",
+    "Grid_State_TooSmallShort": "Too small. Enlarge to see the cards.",
     "TileMap_Key_A_NoZero": "Outline shows the sign of the latest period, not performance. Each trend has its own scale.",
     "TileMap_Tip_Region": "Region",
     "TileMap_Pill_Up": "▲ {change}",

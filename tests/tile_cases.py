@@ -2622,6 +2622,50 @@ def k10(s, c):
                 c.clean(m, what)
 
 
+GRID_SMALL_JS = r"""
+() => { const root = document.querySelector('.codex-visual-root'), box = document.querySelector('.kw-map-state');
+  const out = { rootScrolls: root.scrollWidth > root.clientWidth + 0.5 || root.scrollHeight > root.clientHeight + 0.5,
+                cards: document.querySelectorAll('.kw-card').length, state: null };
+  const first = document.querySelector('.kw-grid > *');
+  if (first) { const r = first.getBoundingClientRect(), q = root.getBoundingClientRect();
+    out.firstWhole = r.right <= q.left + root.clientWidth + 0.5 && r.bottom <= q.top + root.clientHeight + 0.5; }
+  if (box) { const b = box.getBoundingClientRect(), cs = getComputedStyle(box);
+    const content = [b.left + parseFloat(cs.paddingLeft), b.top + parseFloat(cs.paddingTop), b.right - parseFloat(cs.paddingRight), b.bottom - parseFloat(cs.paddingBottom)];
+    const lines = []; for (const el of box.children) { const rg = document.createRange(); rg.selectNodeContents(el);
+      for (const r of rg.getClientRects()) if (r.width > 0.5) lines.push([r.left, r.top, r.right, r.bottom, parseFloat(getComputedStyle(el).fontSize)]); }
+    out.state = { texts: Array.from(box.children).map(e => e.textContent), title: box.getAttribute('title'), role: box.getAttribute('role'),
+      outside: lines.filter(l => l[0] < content[0] - 0.5 || l[1] < content[1] - 0.5 || l[2] > content[2] + 0.5 || l[3] > content[3] + 0.5).length,
+      minPx: Math.min(...lines.map(l => l[4])), boxScrolls: box.scrollHeight > box.clientHeight + 1 }; }
+  return out; }
+"""
+
+
+@case('K11', 'The Card grid below one whole card states it is too small and never scrolls: the owner\'s page (Card grid, title on and off) at 160x100, 120x80 and 200x120, light/dark/hc: no card, the root does not scroll, the message from resources (the short wording with the full text in title and screen-reader name where the full one does not fit) inside the box at 8px or larger, nothing to scroll; at 400x250 and 600x500 the grid draws with its first card whole and scrolls as before')
+def k11(s, c):
+    full, short = S('Grid_State_TooSmall'), S('Grid_State_TooSmallShort')
+    for title in (True, False):
+        objects = dict(OWNER_OBJECTS, valueFormat={'valueFormatType': 'text'})
+        if not title:
+            objects = dict(objects, titleSettings={'showTitle': False})
+        for theme in ('light', 'dark', 'hc'):
+            for vp in ((160, 100), (120, 80), (200, 120), (400, 250), (600, 500)):
+                what = f'title={int(title)} {theme} {vp[0]}x{vp[1]}'
+                m = s.mount(OWNER_ROWS, objects, theme=theme, vp=vp, formats={'value': '$#,0.00'})
+                g = m.js(GRID_SMALL_JS)
+                if vp[0] >= 400:
+                    c.eq((g['state'], g['cards'] > 0, g.get('firstWhole')), (None, True, True), f'{what}: the grid draws, first card whole')
+                else:
+                    st = g['state']
+                    c.true(st is not None and g['cards'] == 0 and not g['rootScrolls'], f'{what}: the too-small state, no card, the root does not scroll ({g})')
+                    if st:
+                        c.true(st['texts'] in ([full], [short]) and st['role'] == 'status', f'{what}: the message from resources ({st["texts"]})')
+                        if st['texts'] == [short]:
+                            c.eq(st['title'], full, f'{what}: short wording carries the full text in its title')
+                        c.eq((st['outside'], st['boxScrolls']), (0, False), f'{what}: every line inside the box, nothing to scroll')
+                        c.true(st['minPx'] >= 8, f'{what}: 8px or larger ({st["minPx"]})')
+                c.clean(m, what)
+
+
 GEOM_JS = r"""
 () => { const m = document.querySelector('.kw-map'), root = document.querySelector('.codex-visual-root');
   return { mapScroll: m.scrollWidth, rootOver: root.scrollWidth - root.clientWidth, scroll: m.classList.contains('kw-map-scroll'),

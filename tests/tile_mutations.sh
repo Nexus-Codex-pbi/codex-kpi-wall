@@ -161,6 +161,8 @@ MT135-too-small-never-compacts @@ src/tileMapRenderers.ts @@ if (!overflows(box)
 MT136-currency-big-keeps-format @@ src/tileMapRenderers.ts @@ if (Math.abs(n) >= 1e21 && format) return currencyExponentFormat(format) ?? format; @@ /* MT136 removed */ @@ K07
 MT137-card-value-never-fitted @@ src/visual.ts @@ if (!el.isConnected || el.clientWidth <= 0 || fits(el)) continue; @@ continue; @@ K10
 MT138-card-value-no-compact-stage @@ src/visual.ts @@ if (compact && compact !== el.textContent) { el.textContent = compact; step(VALUE_MIN_PX); } @@ /* MT138 removed */ @@ K10
+MT139-grid-never-too-small @@ src/visual.ts @@ return r.right > right + 0.5 || head.bottom > bottom + 0.5; @@ return false; @@ K11
+MT140-grid-too-small-padding-never-gives-way @@ src/visual.ts @@ if (overflows(box)) box.style.padding = "4px 6px"; @@ /* MT140 removed */ @@ K11
 EOF
 )
 
