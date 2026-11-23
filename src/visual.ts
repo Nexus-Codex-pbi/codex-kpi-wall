@@ -41,7 +41,7 @@ import { LicenseGate } from "./shared/licensing";
 import { formatModelNumber } from "./shared/numberFormat";
 import { buildTileModel, TileModel, ChangeSource } from "./tileMap";
 import { TILE_LAYOUTS, AU_LAYOUT } from "./tileLayouts";
-import { renderTileMap, TileCtx, TileWire, TileDirection, tileStateOf, TILE_STATE_FULL, FALLBACK_PERCENT_FORMAT } from "./tileMapRenderers";
+import { renderTileMap, TileCtx, TileWire, TileDirection, tileStateOf, TILE_STATE_FULL, FALLBACK_PERCENT_FORMAT, fitNumberText } from "./tileMapRenderers";
 
 /** Luminance theme pick off the shared Background card (suite idiom). */
 function themeFor(hex: string): Theme {
@@ -645,7 +645,15 @@ export class Visual implements IVisual {
         // A format whose positive section prints a literal "+" ("+0.0%;-0.0%")
         // would read "▼ +7.0%": the arrow already carries the sign.
         if (format) return formatModelNumber(abs, format, this.host.locale).replace(/^\+/, "");
-        return formatModelNumber(abs, FALLBACK_PERCENT_FORMAT, this.host?.locale);
+        return this.fallbackPercent(abs);
+    }
+
+    /** A ratio with no format of its own, as the pill prints it: one-decimal percent through the shared formatter
+     *  (the locale's separator), a 16+ digit integer part abbreviated as the tiles do ("1.79E309%"); toFixed
+     *  printed "Infinity%" there. The tooltip keeps the full text (#1138 S12). */
+    private fallbackPercent(x: number): string {
+        const locale = this.host?.locale;
+        return fitNumberText(formatModelNumber(x, FALLBACK_PERCENT_FORMAT, locale), locale);
     }
 
     // ─── Render ────────────────────────────────────────────────
@@ -945,7 +953,7 @@ export class Visual implements IVisual {
                         ? `${arrow} ${card.changeLabel}`
                         : `${arrow} ${this.formatChange(cv, card.changeFormat)}`;
                 } else {
-                    pillText = `${delta >= 0 ? "▲" : "▼"} ${formatModelNumber(Math.abs(delta), FALLBACK_PERCENT_FORMAT, this.host?.locale)}`;
+                    pillText = `${delta >= 0 ? "▲" : "▼"} ${this.fallbackPercent(Math.abs(delta))}`;
                 }
                 const pillSurface = compositeOver(pillHex, 85, surf.card);
                 pill.style.color = hc ? this.hcForeground : contrastInk(pillSurface, pillHex, surf.text);

@@ -451,8 +451,13 @@ function targetFull(ctx: TileCtx, n: number, cols: Cols): string {
  *  format's own sign, symbol, brackets and suffix: "$1.00E308", "(1.00E20)",
  *  "1.00E310%". The tooltip keeps the full text (#1138 S12). */
 function fitNumber(ctx: TileCtx, text: string): string {
+    return fitNumberText(text, ctx.locale);
+}
+
+/** fitNumber for a caller without a tile context (the Card grid's pill). */
+export function fitNumberText(text: string, locale: string | undefined): string {
     if (text.length <= 18) return text;
-    const dec = (1.5).toLocaleString(ctx.locale).replace(/\d/g, "");
+    const dec = (1.5).toLocaleString(locale).replace(/\d/g, "");
     const m = /^([^0-9]*)([0-9][^]*[0-9]|[0-9])([^0-9]*)$/.exec(text);
     if (!m) return text;
     const body = m[2];
