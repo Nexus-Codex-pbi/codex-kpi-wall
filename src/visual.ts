@@ -799,6 +799,13 @@ export class Visual implements IVisual {
         this.valueFits = [];
         this.padHost = null;
         const wrap = this.tileRoot();
+        if (this.contentInset) {
+            // CP03 (9d4aa71 dropped the .kw-pad host here): the message sits inside the Content padding, as the tile
+            // map's state screens do (no starvation search: a stated problem is already the content state).
+            const i = this.contentInset;
+            wrap.classList.add("kw-pad");
+            wrap.style.padding = `${i.top}px ${i.right}px ${i.bottom}px ${i.left}px`;
+        }
         const box = document.createElement("div");
         box.className = "kw-map-state";
         box.setAttribute("role", "status");
